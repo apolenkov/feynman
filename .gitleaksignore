@@ -1,0 +1,6 @@
+# Synthetic workflow-token example used by the parser fixture; it is not a credential.
+8ade4ebc7092c92e8b79b76036aea52d5e83f75f:scripts/check-factory-workflows.ts:generic-api-key:121
+# Test canaries exercise redaction of dummy API keys and tokens.
+8ade4ebc7092c92e8b79b76036aea52d5e83f75f:tests/factory-control.test.ts:generic-api-key:2008
+# Planning-document example for a lint rule; it is not a configured credential.
+bd5650f883ab39691b62e81648bb121638082bae:.planning/phases/09-smallest-visual-first-lint-rules-l11-l12-l13-l14/09-06-PLAN.md:generic-api-key:110
