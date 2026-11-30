@@ -31,7 +31,13 @@ const withPhrase = `intro text ${phrase} trailing text`;
 function docsFixture(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-docs-'));
   for (const [file, content] of [
-    ['README.md', '# Readme\n'],
+    [
+      'README.md',
+      '# Readme\n\n## Install\n\n' +
+        'codex plugin marketplace add apolenkov/feynman --ref main\n' +
+        'codex plugin add feynman@feynman\n' +
+        'Start a new Codex session.\n',
+    ],
     ['CONTRIBUTING.md', '# Contributing\n'],
     ['CHANGELOG.md', '# Changelog\n'],
     ['docs/guide.md', '# Guide\n'],
@@ -150,6 +156,7 @@ describe('docs CLI boundary', { concurrency: false }, () => {
           ],
           lintFailures: [],
           hasInvalidPublicInstallExample: false,
+          missingNativeInstallInstructions: [],
           driftFindings: [],
           driftReadFailures: [],
         });

@@ -86,3 +86,82 @@ export function copyDirectory(src: string, dest: string): number {
       return copied + 1;
     }, 0);
 }
+
+export function sameDirectory(file: string, identity: fs.BigIntStats): boolean {
+  const current = fs.lstatSync(file, { bigint: true, throwIfNoEntry: false });
+  return (
+    current?.isDirectory() === true && current.dev === identity.dev && current.ino === identity.ino
+  );
+}
+
+function removePartialDirectory(out: string, staging: string, identity: fs.BigIntStats): void {
+  const partial = path.join(staging, 'partial');
+  if (!sameDirectory(out, identity)) throw new Error(`Bootstrap destination changed at ${out}`);
+  fs.renameSync(out, partial);
+  if (!sameDirectory(partial, identity)) {
+    throw new Error(`Bootstrap destination changed. Displaced entry preserved at ${partial}`);
+  }
+  fs.rmSync(partial, { recursive: true });
+}
+
+function failPublication(cause: unknown, ...cleanup: readonly (() => void)[]): never {
+  const failures = cleanup.flatMap((action) => {
+    try {
+      action();
+      return [];
+    } catch (error) {
+      return [error];
+    }
+  });
+  if (failures.length > 0) {
+    throw new AggregateError([cause, ...failures], 'Bootstrap transfer and cleanup failed', {
+      cause,
+    });
+  }
+  throw cause;
+}
+
+export function openPublicationDirectory(out: string, staging: string): number {
+  try {
+    return fs.openSync(
+      out,
+      fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW,
+    );
+  } catch (error) {
+    // Without a handle there is no inode to compare. Preserve the empty entry
+    // in staging so restoration can reclaim the public name without deleting it.
+    failPublication(error, () => {
+      if (!fs.lstatSync(out).isDirectory() || fs.readdirSync(out).length !== 0) {
+        throw new Error(`Bootstrap destination changed at ${out}`);
+      }
+      fs.renameSync(out, path.join(staging, 'unidentified'));
+    });
+  }
+}
+
+export function closePublicationDirectory(
+  fd: number,
+  out: string,
+  staging: string,
+  identity: fs.BigIntStats,
+): void {
+  try {
+    fs.closeSync(fd);
+  } catch (error) {
+    failPublication(error, () => {
+      removePartialDirectory(out, staging, identity);
+    });
+  }
+}
+
+export function abortPublication(out: string, staging: string, fd: number, error: unknown): never {
+  failPublication(
+    error,
+    () => {
+      removePartialDirectory(out, staging, fs.fstatSync(fd, { bigint: true }));
+    },
+    () => {
+      fs.closeSync(fd);
+    },
+  );
+}

@@ -14,7 +14,10 @@ function digest(file: string): string {
 function expectedRunnerHash(entry: string): string {
   const runner = path.join(scripts, entry + '.ts');
   // Before the ASCII runner was split, its manifest hashed only the entrypoint.
-  if (entry !== 'evaluate-ascii' || !fs.existsSync(path.join(scripts, 'ascii-evidence.ts'))) {
+  const splitRunner =
+    (entry === 'evaluate' && fs.existsSync(path.join(scripts, 'evaluation-tasks.ts'))) ||
+    (entry === 'evaluate-ascii' && fs.existsSync(path.join(scripts, 'ascii-evidence.ts')));
+  if (!splitRunner) {
     return digest(runner);
   }
 
