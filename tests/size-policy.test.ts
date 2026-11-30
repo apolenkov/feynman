@@ -76,6 +76,7 @@ function exception(candidate: SizeCandidate): Record<string, unknown> {
     symbol: candidate.symbol,
     identity: candidate.identity,
     lines: candidate.lines,
+    owner: 'lint core',
     reason: 'A reviewed exception records the size this symbol was approved at.',
     test: 'tests/owner.test.ts',
   };
@@ -95,7 +96,6 @@ function rulesOf(config: unknown): Record<string, unknown> {
 describe('size policy exception registry', () => {
   it('matches every implementation size violation to one reviewed exception', async () => {
     const candidates = await measureRepository(ROOT);
-    assert.ok(candidates.length > 0);
     assert.deepEqual(
       validateSizePolicy(candidates, repositoryFixture('tests/fixtures/size-policy.json'), ROOT),
       [],
@@ -110,20 +110,36 @@ describe('size policy exception registry', () => {
     assert.deepEqual(issues, []);
   });
 
+  it('accepts an empty registry after the last exception is removed', () => {
+    assert.deepEqual(validateSizePolicy([], { exceptions: [] }, ROOT), []);
+    assert.deepEqual(validateSuppressions({ exceptions: [] }, {}), []);
+  });
+
   it('applies the size rules to implementation files and not to tests', async () => {
     const eslint = new ESLint({ cwd: ROOT });
-    const implementation = rulesOf(await eslint.calculateConfigForFile('lib/lint/rules.ts'));
-    assert.deepEqual(implementation['max-lines'], [
-      2,
-      { max: 300, skipBlankLines: true, skipComments: true },
-    ]);
-    assert.deepEqual(implementation['max-lines-per-function'], [
-      2,
-      { max: 50, skipBlankLines: true, skipComments: true, IIFEs: true },
-    ]);
-    const test = rulesOf(await eslint.calculateConfigForFile('tests/lint.test.ts'));
-    assert.equal(test['max-lines'], undefined);
-    assert.equal(test['max-lines-per-function'], undefined);
+    const implementation = ['bin', 'hooks', 'lib', 'scripts'].flatMap((dir) =>
+      fs.globSync(`${dir}/**/*.ts`, { cwd: ROOT }),
+    );
+    const tests = fs.globSync('tests/**/*.ts', { cwd: ROOT });
+    for (const file of [...implementation, ...tests, 'lib/contracts.d.ts']) {
+      const rules = rulesOf(await eslint.calculateConfigForFile(file));
+      const exempt = file.split(path.sep)[0] === 'tests' || file.endsWith('.d.ts');
+      assert.deepEqual(
+        rules['max-lines'],
+        exempt ? undefined : [2, { max: 300, skipBlankLines: true, skipComments: true }],
+        file,
+      );
+      assert.deepEqual(
+        rules['max-lines-per-function'],
+        exempt
+          ? undefined
+          : [2, { max: 50, skipBlankLines: true, skipComments: true, IIFEs: true }],
+        file,
+      );
+    }
+    for (const path of ['tests/sample.ts', 'lib/contracts.d.ts']) {
+      assert.deepEqual(await measureSource(path, moduleSource(299)), [], path);
+    }
   });
 
   it('passes a function at exactly 50 lines and reports 51', async () => {
@@ -143,6 +159,7 @@ describe('size policy exception registry', () => {
     assert.equal(reported.file, 'lib/sample.ts');
     assert.equal(reported.symbol, '<file>');
     assert.equal(reported.lines, 301);
+    assert.equal(reported.line, 301);
   });
 
   it('rejects growth of a reviewed exception', async () => {
@@ -256,6 +273,22 @@ describe('size policy exception registry', () => {
       assert.deepEqual(validateSizePolicy([], { exceptions: {} }, root), [
         'policy.exceptions must be an array',
       ]);
+      const { owner, ...withoutOwner } = reviewed;
+      assert.equal(owner, 'lint core');
+      for (const entry of [withoutOwner, { ...reviewed, owner: '  ' }]) {
+        assert.match(
+          firstIssue(validateSizePolicy([candidate], { exceptions: [entry] }, root)),
+          /owner/,
+        );
+      }
+      for (const test of ['tests/fixtures/size-policy.json', 'tests/helpers/size-policy.ts']) {
+        assert.match(
+          firstIssue(
+            validateSizePolicy([candidate], { exceptions: [{ ...reviewed, test }] }, ROOT),
+          ),
+          /must match tests/,
+        );
+      }
       const badLines = validateSizePolicy(
         [candidate],
         { exceptions: [{ ...reviewed, lines: 0 }] },
@@ -286,6 +319,12 @@ describe('size policy exception registry', () => {
   });
 
   it('reports a suppression count mismatch', async () => {
+    for (const count of [0, -1, 1.5]) {
+      assert.ok(
+        validateSuppressions({ exceptions: [] }, { 'gone.ts': { arbitrary: { count } } }).length >
+          0,
+      );
+    }
     const candidate = firstCandidate(await measureSource('lib/sample.ts', fn('tally', 51)));
     const issues = validateSuppressions(
       { exceptions: [exception(candidate)] },

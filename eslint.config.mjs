@@ -95,7 +95,7 @@ export default [
     files: ['bin/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts', 'lib/**/*.ts'],
     rules: { '@typescript-eslint/explicit-module-boundary-types': 'error' },
   },
-  { files: SIZE_RULE_FILES, rules: SIZE_RULES },
+  { files: SIZE_RULE_FILES, ignores: ['**/*.d.ts'], rules: SIZE_RULES },
   {
     files: ['tests/**/*.ts'],
     rules: {
