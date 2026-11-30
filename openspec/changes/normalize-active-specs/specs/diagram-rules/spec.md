@@ -4,7 +4,7 @@
 
 Explicit ASCII-diagram requests SHALL override automatic suppression and
 `output_style` visual-form limits. Explicit prose-only requests SHALL override
-defaults. The user's latest explicit format instruction SHALL win.
+defaults. If explicit formats conflict, the user's latest instruction SHALL win.
 Absent an explicit diagram request, greetings, simple definitions,
 recommendations, single facts, simple lists and question-backs SHALL stay
 prose. False premises SHALL be corrected. One requested question SHALL yield
