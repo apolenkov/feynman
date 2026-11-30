@@ -1,0 +1,117 @@
+{
+  "bin/cli/lint-arguments.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "bin/commands/bootstrap.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "bin/feynman-lint.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "bin/feynman.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "lib/lint/autofix.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "lib/lint/frame-economy.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "lib/lint/frame-geometry.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "lib/lint/parser.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "lib/lint/rules.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "scripts/ascii-app-server.ts": {
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "scripts/ascii-call-plan.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/ascii-delivery.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 5
+    }
+  },
+  "scripts/ascii-evidence.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "scripts/build-package.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/capture-evaluation-hook.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/evaluate-ascii.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "scripts/evaluate.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "scripts/feynman-bump.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/release-smoke.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/verify-published-package.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  }
+}

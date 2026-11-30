@@ -69,7 +69,7 @@ function propertyNameText(name: ts.PropertyName | undefined): string | undefined
   return undefined;
 }
 
-function declaredFunctionName(node: ts.Node): string | undefined {
+export function declaredFunctionName(node: ts.Node): string | undefined {
   if (
     ts.isFunctionDeclaration(node) ||
     ts.isFunctionExpression(node) ||
@@ -246,7 +246,7 @@ function permissionFromUnknown(value: unknown, index: number): MutationPermissio
   };
 }
 
-function permissionTestIssue(repositoryRoot: string, testPath: string): string | undefined {
+export function permissionTestIssue(repositoryRoot: string, testPath: string): string | undefined {
   if (path.isAbsolute(testPath)) return `permission test must be repo-relative: ${testPath}`;
   const testsRoot = path.resolve(repositoryRoot, 'tests');
   const resolved = path.resolve(repositoryRoot, testPath);

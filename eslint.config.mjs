@@ -1,5 +1,18 @@
 import tsPlugin from '@typescript-eslint/eslint-plugin';
 
+// R08 size gate for implementation code. Tests and generated files stay outside.
+// Reviewed exceptions live in tests/fixtures/size-policy.json; tests/size-policy.test.ts
+// matches each one by rule, path, symbol and declaration identity.
+export const SIZE_RULES = {
+  'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+  'max-lines-per-function': [
+    'error',
+    { max: 50, skipBlankLines: true, skipComments: true, IIFEs: true },
+  ],
+};
+
+export const SIZE_RULE_FILES = ['bin/**/*.ts', 'hooks/**/*.ts', 'lib/**/*.ts', 'scripts/**/*.ts'];
+
 export default [
   // Ignores
   {
@@ -82,6 +95,7 @@ export default [
     files: ['bin/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts', 'lib/**/*.ts'],
     rules: { '@typescript-eslint/explicit-module-boundary-types': 'error' },
   },
+  { files: SIZE_RULE_FILES, ignores: ['**/*.d.ts'], rules: SIZE_RULES },
   {
     files: ['tests/**/*.ts'],
     rules: {
