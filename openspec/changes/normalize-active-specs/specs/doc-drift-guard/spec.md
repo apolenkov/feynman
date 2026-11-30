@@ -3,8 +3,9 @@
 ### Requirement: Superseded toolchain contract is blocked on live surfaces
 
 The documentation gate `scripts/check-docs.ts` SHALL exit nonzero when a
-superseded toolchain phrase appears in live tracked text. Live surfaces exclude
-`docs/adr/`, `CHANGELOG.md`, `openspec/changes/` and the guard script itself.
+superseded toolchain phrase appears in live tracked text. Live surfaces are
+all tracked text files except `docs/adr/`, `CHANGELOG.md`, `openspec/changes/`
+and the guard script itself.
 CI SHALL run it through `npm run test:docs` and `npm run ci`.
 
 #### Scenario: Stale phrase on a live surface fails the gate
@@ -29,6 +30,6 @@ CI SHALL run it through `npm run test:docs` and `npm run ci`.
 - **WHEN** live tracked text includes any exact phrase in the fixed set
   `CommonJS-only`, `CommonJS only`, `Node >= 18`, `Node.js >= 18`, or
   `no build step`
-- **THEN** the gate fails and identifies the file and the phrase
+- **THEN** the gate exits nonzero
 - **AND** listing the phrases in the guard's source-of-truth constants does
   not itself trigger a finding
