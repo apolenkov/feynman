@@ -2,7 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { BOOTSTRAP_HELP } from '../cli/help.ts';
-import { ensureDir, copyDirectory, copyFileIfExists, copyMarkdownDir } from '../adapters/fs.ts';
+import {
+  ensureDir,
+  closePublicationDirectory,
+  copyDirectory,
+  copyFileIfExists,
+  copyMarkdownDir,
+  sameDirectory,
+  abortPublication,
+  openPublicationDirectory,
+} from '../adapters/fs.ts';
 import { readPackageMetadata } from '../adapters/package-metadata.ts';
 
 const PKG = readPackageMetadata(path.resolve(import.meta.dirname, '..', '..', 'package.json'));
@@ -168,18 +177,10 @@ function exportBootstrap(bundle: string, out: string, previous: string, force: b
   }
 }
 
-function sameDirectory(file: string, identity: fs.BigIntStats): boolean {
-  const current = fs.lstatSync(file, { bigint: true, throwIfNoEntry: false });
-  return (
-    current?.isDirectory() === true && current.dev === identity.dev && current.ino === identity.ino
-  );
-}
-
 // Node's directory rename can replace an empty directory. Claim each name
 // exclusively and keep the source tree intact until the whole transfer succeeds.
 function linkDirectoryContents(source: string, destination: string, root = false): void {
-  const entries = fs.readdirSync(source, { withFileTypes: true });
-  for (const entry of entries) {
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
     if (root && entry.name === OWNERSHIP_MARKER) continue;
     const from = path.join(source, entry.name);
     const to = path.join(destination, entry.name);
@@ -197,27 +198,26 @@ function linkDirectoryContents(source: string, destination: string, root = false
   fs.chmodSync(destination, fs.statSync(source).mode & 0o777);
 }
 
+function transferDirectory(
+  source: string,
+  out: string,
+  staging: string,
+  fd: number,
+): fs.BigIntStats {
+  try {
+    const identity = fs.fstatSync(fd, { bigint: true });
+    if (!sameDirectory(out, identity)) throw new Error(`Bootstrap destination changed at ${out}`);
+    linkDirectoryContents(source, out, true);
+    return identity;
+  } catch (error) {
+    abortPublication(out, staging, fd, error);
+  }
+}
+
 function publishDirectory(source: string, out: string, staging: string): void {
   fs.mkdirSync(out, { mode: 0o700 });
-  const identity = fs.lstatSync(out, { bigint: true });
-  try {
-    linkDirectoryContents(source, out, true);
-  } catch (error) {
-    const partial = path.join(staging, 'partial');
-    try {
-      if (!sameDirectory(out, identity)) throw new Error(`Bootstrap destination changed at ${out}`);
-      fs.renameSync(out, partial);
-      if (!sameDirectory(partial, identity)) {
-        throw new Error(`Bootstrap destination changed. Displaced entry preserved at ${partial}`);
-      }
-      fs.rmSync(partial, { recursive: true });
-    } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], 'Bootstrap transfer and cleanup failed', {
-        cause: error,
-      });
-    }
-    throw error;
-  }
+  const fd = openPublicationDirectory(out, staging);
+  closePublicationDirectory(fd, out, staging, transferDirectory(source, out, staging, fd));
 }
 
 function promoteBootstrap(
