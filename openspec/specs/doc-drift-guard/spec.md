@@ -3,17 +3,16 @@
 ## Purpose
 Keep live documentation aligned with the supported Node.js and packaging
 contract by rejecting superseded toolchain statements.
+
 ## Requirements
+
 ### Requirement: Superseded toolchain contract is blocked on live surfaces
 
-The documentation gate `scripts/check-docs.ts` (run in CI via `npm run test:docs` and `npm run ci`) SHALL fail with a non-zero exit code when a superseded toolchain contract phrase appears on a live surface.
-
-The superseded phrases are the fixed set `CommonJS-only`, `CommonJS only`,
-`Node >= 18`, `Node.js >= 18`, and `no build step`. Live surfaces are all tracked
-text files EXCEPT the decision records under `docs/adr/`, `CHANGELOG.md`, and
-`openspec/changes/`, plus the guard script `scripts/check-docs.ts` itself (which
-holds the phrases as its source-of-truth constants and would otherwise flag
-itself).
+The documentation gate `scripts/check-docs.ts` SHALL exit nonzero when a
+superseded toolchain phrase appears in live tracked text. Live surfaces are
+all tracked text files except `docs/adr/`, `CHANGELOG.md`, `openspec/changes/`
+and the guard script itself.
+CI SHALL run it through `npm run test:docs` and `npm run ci`.
 
 #### Scenario: Stale phrase on a live surface fails the gate
 
@@ -31,6 +30,15 @@ itself).
 
 - **WHEN** no superseded phrase appears on any live surface
 - **THEN** `npm run test:docs` passes with no drift findings
+
+#### Scenario: The fixed set of superseded phrases
+
+- **WHEN** live tracked text includes any exact phrase in the fixed set
+  `CommonJS-only`, `CommonJS only`, `Node >= 18`, `Node.js >= 18`, or
+  `no build step`
+- **THEN** the gate exits nonzero
+- **AND** listing the phrases in the guard's source-of-truth constants does
+  not itself trigger a finding
 
 ### Requirement: Forbidden phrases are a single named constant
 

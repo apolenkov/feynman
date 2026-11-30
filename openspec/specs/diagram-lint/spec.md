@@ -3,19 +3,17 @@
 ## Purpose
 Define the diagnostics and layout rules that keep feynman's text diagrams
 consistent, readable, and economical.
+
 ## Requirements
+
 ### Requirement: L01 — box corners close at the same column
 
-The linter SHALL report an error (L01) when any `┌` corner has no matching `└` at the same
-display column below it, any `┐` has no matching `┘` at the same display column below it,
-or any bottom corner (`└`, `┘`) appears with no matching top corner at the same column above it.
-Severity: **error**. Matching uses the shared display-width model, including ANSI
-escape removal, supported zero-width marks and wide-character ranges. This
-prevents valid Unicode frames from receiving contradictory L01/L08/L09 results.
-Reported L01 diagnostic column numbers retain their historical meaning: one-based
-UTF-16 source offsets, including escape bytes, for editor consumers. L09 continues
-to report display columns. The width model is a code-point approximation, not a
-complete grapheme-cluster or terminal-emulator implementation.
+The linter SHALL report an error (L01) for any `┌` or `┐` without a matching
+`└` or `┘`, respectively, below it at the same display column, or for either
+bottom corner without the corresponding top corner above at the same display
+column. Matching SHALL use the width model shared with L08 and L09. L01 SHALL
+report one-based UTF-16 source offsets, including escape bytes. L09 SHALL report
+display columns.
 
 #### Scenario: unclosed top-left corner
 
@@ -26,6 +24,17 @@ complete grapheme-cluster or terminal-emulator implementation.
 
 - **WHEN** a Visual contains `└` at column 5 but no `┌` appears at column 5 on any earlier line
 - **THEN** L01 reports an error pointing at the `└` line
+
+#### Scenario: Display width and source offsets differ
+
+- **WHEN** L01 checks a line with ANSI escapes, supported zero-width marks or
+  wide characters
+- **THEN** it matches corners using the same width approximation as L08 and L09,
+  removing ANSI escapes and accounting for the supported zero-width marks and
+  wide-character ranges
+- **AND** L01 retains its historical UTF-16 source offsets for editor consumers
+- **AND** the width model approximates by code point without implementing
+  complete grapheme clusters or a terminal emulator
 
 ---
 
@@ -98,22 +107,13 @@ Severity: **error**.
 
 ### Requirement: L05 — flow boxes on the same line require a connection between them
 
-The linter SHALL report an error (L05) when two or more `[box]` tokens appear on
-the same line and the complete region between consecutive boxes is not one
-recognized connection. Connections MAY be bare directed arrows (`->`, `<-`,
-`-->`, `<--`, `<->`, `<-->`, `→`, `←`, `↔`, `─→`, `──>`, `->>`, or `-->>`),
-bare undirected dash runs of at least two dashes, or labels bounded by dash runs
-of at least two dashes. Bounded labels MAY be compact or spaced, forward
-(`--request-->`), reverse (`<--response--`), bidirectional (`<--sync-->`), or
-undirected (`--shares--`), and MAY contain numeric comparisons such as
-`-- load > 8 -->`. Longer bounding dash runs SHALL be valid. An arrow token
-inside a label, an arrow-like substring within prose, multiple conflicting
-arrows, or text outside a connector SHALL NOT count as a connection. A gap of
-three or more spaces between boxes is treated as a parallel layout column and
-is not flagged. A separate `+-->` branch connector after such a gap SHALL start
-the next parallel column and SHALL NOT imply an edge from the preceding box.
-L05 SHALL validate syntax without inferring a direction from label text.
-Severity: **error**.
+The linter SHALL report an error (L05) unless the full region between consecutive
+`[box]` tokens on one line is one connection or a parallel layout gap of at
+least three spaces, optionally followed by a separate `+-->` branch.
+Connections are the bare directed arrows of scenario "Bare arrow forms", bare
+undirected dash runs, or labels bounded by dash runs, each run two or more
+dashes long. L05 SHALL check syntax only, without inferring direction from a
+label or a gap edge to a separate branch.
 
 #### Scenario: two boxes connected by an arrow
 
@@ -152,8 +152,28 @@ Severity: **error**.
 
 #### Scenario: parallel columns have separate branch connectors
 
-- **WHEN** a box named Adopt is followed by a wide gap and a `+-->` branch into a box named Re-open path
-- **THEN** L05 treats `+-->` as the next column's branch and does not infer an edge from Adopt
+- **WHEN** a line reads `[Adopt]    +--> [Re-open path]`
+- **THEN** L05 emits no diagnostic and treats `+-->` as the next column's branch without inferring an edge from Adopt
+
+#### Scenario: Bare arrow forms
+
+- **WHEN** the whole connection between consecutive boxes is `->`, `<-`,
+  `-->`, `<--`, `<->`, `<-->`, `→`, `←`, `↔`, `─→`, `──>`, `->>` or `-->>`
+- **THEN** L05 accepts it as one connection
+
+#### Scenario: Bounded label forms
+
+- **WHEN** a compact or spaced label is bounded by at least two dashes on each
+  side, in forward (`--request-->`), reverse (`<--response--`), bidirectional
+  (`<--sync-->`) or undirected (`--shares--`) form
+- **THEN** L05 accepts each as one connection, including longer bounding dash
+  runs and numeric comparisons such as `-- load > 8 -->`
+
+#### Scenario: Embedded arrows and extra text
+
+- **WHEN** the region contains an arrow token inside a label, an arrow-like
+  substring within prose, multiple conflicting arrows or text outside a connector
+- **THEN** L05 does not count the region as a connection
 
 ---
 
@@ -251,23 +271,12 @@ Severity: **warn**.
 
 ### Requirement: L11, L12, L13, and L15 — frame-economy rules flag wasteful framing
 
-The linter SHALL report warnings for four related patterns of wasteful framing:
-- **L11** (warn): a `┌─…─┐` frame with 1–5 inner rows that contains no nested tree
-  (`├──`/`└──`) and no embedded table column (fewer than 3 `│` chars on any single row).
-  The Trigger-table prescribes a dot-leader Visual for lists of ≤5 items; a full frame
-  wastes roughly 50% of characters on borders and padding.
-- **L12** (warn): any frame whose padding characters exceed its content characters
-  (padding-dominated frame). The `--explain` CLI flag exposes the full cost breakdown.
-- **L13** (warn): a tree Visual wrapped inside a frame. The tree's indentation already
-  conveys hierarchy; adding a frame border adds zero information.
-- **L15** (warn): a frame whose inner lines are all the same content type — all bullet
-  items, all `key: value` pairs, or all plain prose — with no structural features that
-  justify the frame (no arrows, no nested trees, no embedded table columns, no
-  status-marker lines). Requires at least 2 inner lines.
-
-All four rules share a whitelist: frames that contain a nested tree (`├──`/`└──`) are
-exempt from L11 and L12; status-marker frames (lines ending with `← готов` / `✓` / `✗`
-markers) are exempt from L15 and deferred to L11.
+The linter SHALL warn about short frames without a nested tree or embedded table
+column (L11), frames with more padding than content (L12), framed trees (L13),
+and frames with no structural features and at least two inner lines, all of
+the same content type (all bullet items, all `key: value` pairs, or all plain
+prose) (L15). Nested trees SHALL exempt a frame from L11 and L12.
+Status-marker frames SHALL be exempt from L15 and considered under L11.
 
 #### Scenario: five-item list in a frame (L11)
 
@@ -294,6 +303,30 @@ markers) are exempt from L15 and deferred to L11.
 
 - **WHEN** a frame contains `├──` tree characters
 - **THEN** L11 and L12 do not report any issue on that frame
+
+#### Scenario: Short frame alternatives and table columns
+
+- **WHEN** a frame has one to five inner rows, no nested tree (`├──` or `└──`)
+  and fewer than three `│` characters on every row
+- **THEN** L11 reports a warning. The Trigger table prescribes a dot-leader
+  Visual for lists of at most five items, where a full frame can spend roughly
+  half its characters on borders and padding
+
+#### Scenario: Padding costs and redundant tree borders
+
+- **WHEN** a maintainer inspects a padding-dominated frame using `--explain`
+- **THEN** the CLI exposes the full cost breakdown
+- **AND** a frame around a tree does not add hierarchy beyond the tree's
+  indentation, which is why L13 warns about those borders
+
+#### Scenario: Homogeneous frame types and exemptions
+
+- **WHEN** two or more inner lines are all bullet items, all `key: value`
+  pairs or all plain prose, with no arrows, nested trees, embedded table
+  columns or status-marker lines
+- **THEN** L15 reports a warning
+- **AND** a frame with lines ending in `← готов`, `✓` or `✗` is exempt from
+  L15 and considered under L11
 
 ---
 
@@ -325,13 +358,12 @@ Severity: **warn**.
 
 ### Requirement: CLI accepts a file path or stdin and emits gcc-format or JSON output
 
-The linter CLI (`feynman-lint`) SHALL accept a single Markdown file path or `-` (stdin) as
-its primary input. It SHALL emit issues in gcc-compatible format by default and as a JSON
-object when `--json` is passed. It SHALL exit with code 0 when no errors are found, 1 when
-errors are found (or any issue when `--strict` is set), and 2 on usage errors.
-The `--fix` flag SHALL apply autofix in-place (requires a file path, not stdin).
-The `--explain` flag SHALL annotate each frame with its token-cost breakdown without
-modifying the file.
+`feynman-lint` SHALL accept one Markdown path or `-` for stdin, and report in
+gcc-compatible format by default or as a JSON object with `--json`. Exit status
+SHALL be 0 without errors, 1 for errors (any issue with `--strict`), or 2 for
+usage errors. `--fix` SHALL apply autofix in-place and requires a file path.
+`--explain` SHALL annotate each frame with its token-cost breakdown without
+modifying the input.
 
 #### Scenario: default gcc output
 
@@ -354,23 +386,25 @@ modifying the file.
 - **WHEN** `feynman-lint --fix file.md` is run
 - **THEN** misaligned ASCII frames are repaired and the file is written back; exit 0
 
+#### Scenario: Input from stdin
+
+- **WHEN** `feynman-lint -` receives Markdown on stdin
+- **THEN** it lints the input using the selected reporting format
+- **AND** `feynman-lint --fix -` exits with usage status 2
+
+#### Scenario: Token-cost explanation
+
+- **WHEN** `feynman-lint --explain file.md` checks a file containing frames
+- **THEN** it shows the cost breakdown for each frame and the file is unchanged
+
 ### Requirement: autofix and the linter share one frame definition
 
-The autofixer SHALL detect `┌─…─┐` frames using the same canonical frame
-definition as the lint rules (the `nextFrame` helper), so that `--fix` aligns
-exactly the frames the linter (L08/L11/L12/L15) recognises. A frame the linter
-treats as a frame SHALL be a frame to autofix, and vice versa.
-
-A frame's inner rows for this purpose are the fully-bordered `│ … │` lines
-between the opening `┌─…─┐` row and the matching closing `└─…─┘` row at the same
-indent; the closer is the first such row found scanning forward, even when
-non-inner lines (a blank line or stray prose) appear between. Empty non-inner
-lines may be collapsed during alignment. If any non-empty line cannot be
-classified as an inner row, autofix SHALL preserve its content and skip frame
-alignment and conversion; it SHALL NOT delete text to make a valid frame.
-The scan is bounded to the surrounding non-fence segment: a frame never
-spans a ` ``` ` fence boundary, so fenced sample frames are left untouched, the
-same way the linter only ever sees one fence-free block at a time.
+Autofix and L08/L11/L12/L15 SHALL share the canonical frame definition
+(`nextFrame`). A frame SHALL stay within a fence-free segment and end at the
+first matching same-indent closer. Its inner rows SHALL be fully bordered.
+Fenced sample frames are left untouched. Autofix MAY collapse empty non-inner
+lines during alignment. If any non-empty non-inner line is present, autofix
+SHALL preserve the content and skip alignment and conversion.
 
 #### Scenario: frame with a non-bordered inner line is still aligned
 
@@ -399,3 +433,12 @@ same way the linter only ever sees one fence-free block at a time.
 - **WHEN** autofix runs on a frame whose inner lines are all well-formed
   `│ … │` rows
 - **THEN** the aligned output is identical to the pre-consolidation output
+
+#### Scenario: Frame rows and closer selection
+
+- **WHEN** a frame opener is followed by inner lines, non-inner lines and
+  multiple matching closer rows
+- **THEN** the first matching closer at the same indent ends the frame even
+  after a blank line or stray prose
+- **AND** only fully bordered `│ … │` lines count as inner rows. If stray
+  prose is present, autofix preserves it and skips alignment and conversion
