@@ -1,0 +1,364 @@
+{
+  "exceptions": [
+    {
+      "rule": "max-lines-per-function",
+      "file": "bin/cli/lint-arguments.ts",
+      "symbol": "parseArguments",
+      "identity": "f001fcea9227af9becb3b802adccc5525473f70f84b6c3eae14185b0312c015e",
+      "lines": 55,
+      "reason": "One reduce over argv with a visible arm per flag and immutable terminal results (S03); splitting the arms would hide flag precedence.",
+      "test": "tests/lint-arguments.test.ts"
+    },
+    {
+      "rule": "max-lines",
+      "file": "bin/commands/bootstrap.ts",
+      "symbol": "<file>",
+      "identity": "4ea104b5a873e2e41bb7fb2b538741bb80dc1f1fd106fc3399f6a23e6de7ac0f",
+      "lines": 324,
+      "reason": "R11 added staging, ownership recheck, promotion and rollback to the export command; target-architecture keeps these R11 responsibilities with cmdBootstrap.",
+      "test": "tests/commands-coverage.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "bin/feynman-lint.ts",
+      "symbol": "main",
+      "identity": "f8877e1490438bfb8d4a62f68e1514730ce24d1ceb84f2bebf34d9fdf22310a9",
+      "lines": 108,
+      "reason": "CLI boundary for stdin, files, output mode and process.exitCode (R18); target-architecture keeps main and stdio at the existing bin.",
+      "test": "tests/lint-execution.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "bin/feynman.ts",
+      "symbol": "main",
+      "identity": "80be0c0a45e8c48666b7df2932f426bc2527a459d8f4c4eba1d0b75972708cba",
+      "lines": 81,
+      "reason": "Plain switch with one visible arm per public command; each arm delegates, as target-architecture retains it.",
+      "test": "tests/commands-coverage.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/autofix.ts",
+      "symbol": "autofix",
+      "identity": "18da32144e93bb3cde2e7856ce552abe2b5f9c2b887bc4909ed6964c567cfe91",
+      "lines": 94,
+      "reason": "Public autofix entry keeps frame transformation priority after R04 moved row alignment to align-rows.ts.",
+      "test": "tests/autofix-golden.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/frame-economy.ts",
+      "symbol": "L15_homogeneous_frame",
+      "identity": "b0000e14d85aadbf367c3c32fdd596ed94edd756d9e8d110d46862a19f5dcfb3",
+      "lines": 57,
+      "reason": "One frame traversal for the L15 rule; R04 kept frame economy together so shared traversal is not scattered.",
+      "test": "tests/lint-golden.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/frame-economy.ts",
+      "symbol": "L15_homogeneous_frame / Array.from(iterateFrames(lines)).flatMap argument 0",
+      "identity": "2570610b4a218ac69e5bced719ae12cbd3db9209e37f799d1bbb140fbc2b3196",
+      "lines": 51,
+      "reason": "Per-frame check of L15; counted inside its enclosing rule and independently, as the standard requires.",
+      "test": "tests/lint-golden.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/frame-geometry.ts",
+      "symbol": "L08_frame_width",
+      "identity": "a0d9d90084033d6830efcedd1e071563308cabae6e6ed2cc9a4f1f89bc4b78da",
+      "lines": 53,
+      "reason": "Width rule walks one frame with ordered diagnostics; R04 moved frame geometry as a unit.",
+      "test": "tests/lint-golden.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/frame-geometry.ts",
+      "symbol": "L09_right_edge_alignment",
+      "identity": "9eb37de5b3e4d0e22f023f7c3f6284a2328c8534f9ca3ac27f993c8c30f19966",
+      "lines": 60,
+      "reason": "Right-edge rule walks one frame with ordered diagnostics; R04 moved frame geometry as a unit.",
+      "test": "tests/lint-golden.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/parser.ts",
+      "symbol": "parse",
+      "identity": "6f163db4d8244df72aeaf5de065edf52abd8f321bd130ffc2171f5c325ea8403",
+      "lines": 111,
+      "reason": "Target-architecture retains parser and scanner; fence-block extraction waits for a test that distinguishes generic, language and unfenced blocks.",
+      "test": "tests/lint.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/rules.ts",
+      "symbol": "L01_box_closure",
+      "identity": "0a3b21df0a39f5d998c2226041dc4cdcf83ee752cf11b686b531829d1c462b9e",
+      "lines": 79,
+      "reason": "Box-closure rule stays in the registry facade after R04; one scan with ordered diagnostics pinned by golden cases.",
+      "test": "tests/lint-golden.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "lib/lint/rules.ts",
+      "symbol": "L14_blank_line_separation",
+      "identity": "250b82ee6fa51b22c8b063a37d6cccac608950c440942325288145befdb12c42",
+      "lines": 58,
+      "reason": "Blank-line rule stays in the registry facade after R04; one scan with ordered diagnostics pinned by golden cases.",
+      "test": "tests/lint-golden.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-app-server.ts",
+      "symbol": "discoverInstalledSkills",
+      "identity": "796da548aaefbd4e4f3416e8e460e7fcfec92f79c1ac78c7565346ddd15397fc",
+      "lines": 75,
+      "reason": "App-server discovery moved as a unit by R05; request, timeout and cleanup share one promise lifecycle.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-app-server.ts",
+      "symbol": "discoverInstalledSkills / new Promise argument 0",
+      "identity": "aa7837071a44bcb9db92a251c6549a0dfd21e0ed727dad8bc70b903887006f0d",
+      "lines": 55,
+      "reason": "Promise executor that owns the discovery child process, timeout and cleanup; counted separately from its caller.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-app-server.ts",
+      "symbol": "trustInstalledHooks",
+      "identity": "b12154f207a43973c99d80ba7e698d4c6f4d60cac99088aa8ff744b7e95a5607",
+      "lines": 96,
+      "reason": "App-server hook trust moved as a unit by R05; request, timeout and cleanup share one promise lifecycle.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-app-server.ts",
+      "symbol": "trustInstalledHooks / new Promise argument 0",
+      "identity": "8dc13ccf5ec5dcbd2a6cb739f2e03cd200ac70e2ba9595a0eb4871c45b6e6611",
+      "lines": 91,
+      "reason": "Promise executor that owns the trust child process, timeout and cleanup; counted separately from its caller.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-call-plan.ts",
+      "symbol": "buildCallPlan",
+      "identity": "83d9fb6c31c40438f979e675a3750dbf386b5c3a97c96f4efc9dee077f329462",
+      "lines": 63,
+      "reason": "Pure plan builder extracted first by R05; one table of arms and fixtures with selected calls compared in tests.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines",
+      "file": "scripts/ascii-delivery.ts",
+      "symbol": "<file>",
+      "identity": "7bc616bd5779c21723851282d98c4012196414a4163b30226fac9713c7af9385",
+      "lines": 552,
+      "reason": "R05 moved isolated environment, native and hook setup together; splitting further would separate setup steps whose order the lifecycle tests pin.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-delivery.ts",
+      "symbol": "configureDeliveries",
+      "identity": "2406b3667acd75bf841d4ecf586f763694d97035fc899ba84d1c88bb8c23056a",
+      "lines": 51,
+      "reason": "Delivery setup sequence moved by R05; effect order is pinned by the runner tests.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-delivery.ts",
+      "symbol": "extractPackagedArtifact",
+      "identity": "2da01eaa21cb673d68a56bdfc6e928f8e4aa3332ad6bfd097bed90bd22cbc847",
+      "lines": 52,
+      "reason": "Long failure and cleanup path; the standard keeps try/finally at the operation boundary.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-delivery.ts",
+      "symbol": "installHookCaptureWrapper",
+      "identity": "a63ae2dcfb8be5b441a7944db331ba0e99545e8bfe0e7ebfcdb6ad40d49e950f",
+      "lines": 56,
+      "reason": "Writes the hook capture wrapper with its permissions in one step; moved by R05 with delivery setup.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-delivery.ts",
+      "symbol": "setupHook",
+      "identity": "4ae851582b5c8d38eee5ee08cd31ecb4152330b61cefbb73f4980ab72faf5f90",
+      "lines": 58,
+      "reason": "Hook arm setup moved by R05; setup ordering is compared in the runner tests.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-delivery.ts",
+      "symbol": "setupNative",
+      "identity": "037d782f97d4989c11d917ca040ff923226696a676cdca7e753b5acf532099c7",
+      "lines": 62,
+      "reason": "Native arm setup moved by R05; setup ordering is compared in the runner tests.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines",
+      "file": "scripts/ascii-evidence.ts",
+      "symbol": "<file>",
+      "identity": "986bb3871bb7302c6172a9981e65c7cf12d81622b971d67c8b77a78dc2bd98e1",
+      "lines": 448,
+      "reason": "R05 moved manifest progress, event summary and command evidence together; persisted manifest bytes are pinned by fixtures.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-evidence.ts",
+      "symbol": "eventSummary",
+      "identity": "a05ba22b744037a58da9d61535366f36a367f8a8dfbbbf46d2d0ad1e9d5ca8f5",
+      "lines": 69,
+      "reason": "Single pass over app-server events into one summary record; manifest bytes are pinned by fixtures.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/ascii-evidence.ts",
+      "symbol": "newManifest",
+      "identity": "4d2b7c0b65342f10675bfe8477c417774a9edeb5208c3b9ddadc8835c4fd7be6",
+      "lines": 76,
+      "reason": "Builds the versioned manifest record field by field; its bytes are pinned by fixtures.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/build-package.ts",
+      "symbol": "buildPackage",
+      "identity": "6ed74659910fa867c733cbe65e9d972cef0d1fdcaa9f7c646fa0ccfac50f8f56",
+      "lines": 91,
+      "reason": "Long failure and cleanup path; the standard keeps try/finally at the operation boundary and extracts private result checks only.",
+      "test": "tests/packaging-failures.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/capture-evaluation-hook.ts",
+      "symbol": "captureHook",
+      "identity": "a200f440c79a2ebdddcaae8f91a5f5855cef6f4f618144394fe087d2ddbead88",
+      "lines": 54,
+      "reason": "Long failure and cleanup path; the standard keeps try/finally at the operation boundary.",
+      "test": "tests/capture-evaluation-hook.test.ts"
+    },
+    {
+      "rule": "max-lines",
+      "file": "scripts/evaluate-ascii.ts",
+      "symbol": "<file>",
+      "identity": "cb9c08e9e3d32b8c0a21291ea877811ad79f7add326dc1d0c71a48a09bec3305",
+      "lines": 809,
+      "reason": "runAsciiEvaluation orchestrates at the old entry after the R05 extractions; further splitting is follow-up work, not part of R08.",
+      "test": "tests/ascii-evaluation-lifecycle.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/evaluate-ascii.ts",
+      "symbol": "executeModelCall",
+      "identity": "9139d56d7ef9162bab13338587111b3aa4336505bea63a0b31b835ebc7f25870",
+      "lines": 142,
+      "reason": "One model call with retry, evidence and cleanup in effect order; R05 kept it with the orchestration.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/evaluate-ascii.ts",
+      "symbol": "executeSelectedCalls",
+      "identity": "e4078fb6d2ab041471668462504e6dda017e5faf4765a30b366f03f6a0b3b9c0",
+      "lines": 77,
+      "reason": "Schedules the selected calls and records progress in order; R05 kept it with the orchestration.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/evaluate-ascii.ts",
+      "symbol": "runAsciiEvaluation",
+      "identity": "e0359f9a894eb13f16af15bfe1fa2f41d78fba46de2bc9dca397a70a5528c6ab",
+      "lines": 230,
+      "reason": "Orchestration entry that target-architecture keeps at the old path; interrupted-run and cleanup order are characterized.",
+      "test": "tests/ascii-evaluation-lifecycle.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/evaluate-ascii.ts",
+      "symbol": "verifyHookCapture",
+      "identity": "0e9afe5d6c21dc2278eb517ca491f53318ce82fd31ce46c4ba413af989a57ed6",
+      "lines": 60,
+      "reason": "Checks captured hook evidence against the run; one verification with ordered refusals.",
+      "test": "tests/ascii-evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines",
+      "file": "scripts/evaluate.ts",
+      "symbol": "<file>",
+      "identity": "9780b1bfcdd3e927db93f267ebe69e17e1fae2dcbceede9901f026502ac743b5",
+      "lines": 334,
+      "reason": "Target-architecture moved task parsing out and keeps the outer schedule and cleanup of runEvaluation intact.",
+      "test": "tests/evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/evaluate.ts",
+      "symbol": "runEvaluation",
+      "identity": "37a447be0d606cac72fea8cce2ff3b802f8a04ca9de9b31c20b44d623fd330e5",
+      "lines": 204,
+      "reason": "Outer schedule and cleanup kept intact per target-architecture; the per-attempt operation is named runAttempt.",
+      "test": "tests/evaluation-lifecycle.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/evaluate.ts",
+      "symbol": "runEvaluation / runAttempt",
+      "identity": "c8d857057c73b8299421f0ca164b55f6d42532fc872dc50cb5b9ec8f95e963e5",
+      "lines": 106,
+      "reason": "Named per-attempt operation inside runEvaluation, as target-architecture prescribes; it shares the run state it closes over.",
+      "test": "tests/evaluation-runner.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/feynman-bump.ts",
+      "symbol": "executeBump",
+      "identity": "bf48f7bac39667bfaea7cfd95e782f4d60003bd5f1aa33890c2ab04fd0750078",
+      "lines": 56,
+      "reason": "Snapshot, restore, Git and npm execution stay with executeBump per target-architecture; rollback is characterized.",
+      "test": "tests/bump-lifecycle.test.ts"
+    },
+    {
+      "rule": "max-lines",
+      "file": "scripts/release-smoke.ts",
+      "symbol": "<file>",
+      "identity": "65a49378772f53f9842c73dcb4e36000023344efd90d2a4709361cb6fad873cb",
+      "lines": 307,
+      "reason": "Package inspection moved out by R05; isolated installation, hook invocation and cleanup remain together by design.",
+      "test": "tests/release-smoke-lifecycle.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/release-smoke.ts",
+      "symbol": "releaseSmoke",
+      "identity": "d3c63798dd01ce09055f270283a7e6d763e98492faae08e511859c305ae87819",
+      "lines": 77,
+      "reason": "Isolated installation, hook invocation and cleanup stay in releaseSmoke per target-architecture.",
+      "test": "tests/release-smoke-lifecycle.test.ts"
+    },
+    {
+      "rule": "max-lines-per-function",
+      "file": "scripts/verify-published-package.ts",
+      "symbol": "verifyPublishedPackage",
+      "identity": "ed8f1c8545d2c57dc4ed189ad8a6ec0f11a3d23c28f93baabe121ec5d75c48ec",
+      "lines": 75,
+      "reason": "Long failure and cleanup path; the standard keeps try/finally at the operation boundary.",
+      "test": "tests/packaging-failures.test.ts"
+    }
+  ]
+}

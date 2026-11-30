@@ -27,6 +27,17 @@ as records of unknown values. Test registration from `node:test` is owned by the
 runner; its exact declarations are allowed by the floating-Promise rule. Other
 asynchronous helpers must be awaited or handle rejection.
 
+Implementation code in `bin`, `hooks`, `lib` and `scripts` is limited to 300
+lines per file and 50 lines per function, not counting blank or comment lines.
+Tests are outside this gate. Each existing exception has a reviewed record in
+`tests/fixtures/size-policy.json` with its rule, path, qualified symbol,
+declaration identity, measured size, reason and protecting test.
+`tests/size-policy.test.ts` matches every current violation to its record. It
+fails on a new violation, any change in a recorded size, a stale record and a
+different symbol at the same count. `eslint-suppressions.json` holds ESLint's
+per-file counts for the same records. When a function drops below the limit,
+run `npx eslint . --prune-suppressions` and delete its record.
+
 Template interpolation permits numbers for diagnostic counts, but rejects
 implicit conversion of nullable values, booleans and arbitrary objects.
 Non-null assertions are forbidden in the CLI, hooks, automation and state core;
