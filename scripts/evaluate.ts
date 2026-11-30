@@ -15,6 +15,19 @@ import { pathToFileURL } from 'node:url';
 
 const COMMON = 'Answer the user using only the supplied facts. Do not call tools.';
 
+const hash = (text: string | Buffer): string => createHash('sha256').update(text).digest('hex');
+
+function runnerHash(): string {
+  const modules = [
+    path.resolve(import.meta.dirname, '../lib/state/model.ts'),
+    path.resolve(import.meta.dirname, '../lib/state/rules.ts'),
+    import.meta.filename,
+    path.resolve(import.meta.dirname, 'evaluation-tasks.ts'),
+  ];
+  const sourceHashes = modules.map((file) => hash(fs.readFileSync(file)));
+  return hash(sourceHashes.join(''));
+}
+
 export interface EvaluationCommandResult {
   readonly status: number | null;
   readonly signal: NodeJS.Signals | null;
@@ -48,14 +61,6 @@ export interface EvaluationOptions {
   readonly removeTemporaryHome?: (home: string) => void;
 }
 
-interface Conditions {
-  readonly baseline: string;
-  readonly skill: string;
-  readonly hook: string;
-}
-
-const hash = (text: string | Buffer): string => createHash('sha256').update(text).digest('hex');
-
 function textOutput(value: string | Buffer | null): string {
   return typeof value === 'string' ? value : (value?.toString() ?? '');
 }
@@ -63,13 +68,7 @@ function textOutput(value: string | Buffer | null): string {
 export function runEvaluationCommand(
   command: string,
   args: readonly string[],
-  options: Readonly<{
-    cwd?: string;
-    encoding: 'utf8';
-    env?: Readonly<NodeJS.ProcessEnv>;
-    timeout?: number;
-    maxBuffer?: number;
-  }>,
+  options: Parameters<EvaluationCommandRunner>[2],
 ): EvaluationCommandResult {
   const spawnOptions =
     options.env === undefined ? options : { ...options, env: { ...options.env } };
@@ -105,7 +104,7 @@ function checkedGit(
   return result.stdout.trim();
 }
 
-function readConditions(root: string): Conditions {
+function readConditions(root: string) {
   const skill = fs.readFileSync(path.join(root, 'plugins/feynman/skills/feynman/SKILL.md'), 'utf8');
   const hook = readRulesForIntensity(
     fs.readFileSync(path.join(root, 'rules/feynman-contract.md'), 'utf8'),
@@ -114,6 +113,8 @@ function readConditions(root: string): Conditions {
   if (hook.length === 0) throw new Error('Missing full-intensity Contract');
   return { baseline: '', skill, hook };
 }
+
+type Conditions = ReturnType<typeof readConditions>;
 
 function parseEvents(stdout: string): readonly unknown[] {
   if (stdout.trim().length === 0) return [];
@@ -152,11 +153,11 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
     ...parseUsefulnessTasks(usefulnessTasksText),
   ];
   const conditions = readConditions(root);
-  const entries: readonly (readonly [keyof Conditions, string])[] = [
+  const entries = [
     ['baseline', conditions.baseline],
     ['skill', conditions.skill],
     ['hook', conditions.hook],
-  ];
+  ] as const;
   const version = runner('codex', ['--version'], { encoding: 'utf8' });
   if (version.status !== 0 || version.error !== undefined || version.signal !== null) {
     const diagnostic = [
@@ -184,7 +185,7 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
     reasoning: 'medium',
     sourceHead,
     sourceDiffHash: hash(sourceDiff),
-    runnerHash: hash(fs.readFileSync(import.meta.filename)),
+    runnerHash: runnerHash(),
     originalTasksHash: hash(originalTasksText),
     usefulnessTasksHash: hash(usefulnessTasksText),
     usefulnessPromptTemplateHash: hash(

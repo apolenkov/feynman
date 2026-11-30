@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { events, fixture, ok, run, runnerForExec } from './helpers/evaluation-fixture.ts';
 import { assertManifestBytes } from './helpers/evaluation-manifest.ts';
+import { isRecord, parseJsonObject } from './helpers/assertions.ts';
 
 const preflight = [
   ['codex', '--version'],
@@ -17,6 +19,72 @@ const orders = [
   ['', 'skill', 'hook'],
   ['skill', 'hook', ''],
 ] as const;
+
+function copiedRunner(
+  value: unknown,
+): value is Pick<typeof import('../scripts/evaluate.ts'), 'runEvaluation'> {
+  return isRecord(value) && typeof value['runEvaluation'] === 'function';
+}
+
+function copyEvaluator(copyRoot: string, variant: string): void {
+  const sourceRoot = path.resolve(import.meta.dirname, '..');
+  const modules = [
+    'scripts/evaluate.ts',
+    'scripts/evaluation-tasks.ts',
+    'lib/state/model.ts',
+    'lib/state/rules.ts',
+  ];
+  for (const module of modules) {
+    const destination = path.join(copyRoot, module);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(path.join(sourceRoot, module), destination);
+  }
+  if (variant === 'changed') {
+    const taskFile = path.join(copyRoot, 'scripts/evaluation-tasks.ts');
+    const taskSource = fs.readFileSync(taskFile, 'utf8');
+    fs.writeFileSync(
+      taskFile,
+      taskSource.replace("prompt: task['prompt'],", "prompt: 'changed: ' + task['prompt'],"),
+    );
+  }
+}
+
+it('hashes extracted prompt builder changes in fake evaluation runs', async (t) => {
+  const fx = fixture();
+  t.after(fx.dispose);
+  const outputs: string[] = [];
+  const summaries: Record<string, unknown>[] = [];
+  for (const variant of ['original', 'changed']) {
+    const copyRoot = path.join(fx.root, `runner-${variant}`);
+    copyEvaluator(copyRoot, variant);
+    const output = `${fx.output}-${variant}`;
+    outputs.push(output);
+    const imported: unknown = await import(
+      pathToFileURL(path.join(copyRoot, 'scripts/evaluate.ts')).href
+    );
+    assert.ok(copiedRunner(imported));
+    assert.throws(() => {
+      imported.runEvaluation({
+        model: 'exact-model',
+        root: fx.root,
+        outputDirectory: output,
+        temporaryRoot: fx.temporaryRoot,
+        authSource: fx.authSource,
+        runCommand: runnerForExec(() => ({ ...ok(events()), status: 1 })),
+        now: () => new Date('2026-09-05T00:00:00.000Z'),
+        environment: { PATH: '/synthetic' },
+        onProgress: () => undefined,
+      });
+    }, /Evaluation stopped after failed attempt 1-1-hook/);
+    summaries.push(parseJsonObject(fs.readFileSync(path.join(output, '1-1-hook.json'), 'utf8')));
+  }
+  const manifests = outputs.map(
+    (output) =>
+      parseJsonObject(fs.readFileSync(path.join(output, 'manifest.json'), 'utf8'))['runnerHash'],
+  );
+  assert.notEqual(summaries[0]?.['promptHash'], summaries[1]?.['promptHash']);
+  assert.notEqual(manifests[0], manifests[1]);
+});
 
 function expectedExec(home: string, instructions: string, prompt: string): string[] {
   return [
