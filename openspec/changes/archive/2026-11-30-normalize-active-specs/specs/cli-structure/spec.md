@@ -3,9 +3,10 @@
 ### Requirement: The feynman CLI entrypoint is a thin dispatcher
 
 The entrypoint `bin/feynman.ts` SHALL contain only argument parsing and
-dispatch to imported subcommand modules and SHALL stay within a small fixed
-line cap. Command bodies SHALL live under `bin/commands/`, presentation
-under `bin/cli/`, and Codex/filesystem boundaries under `bin/adapters/`.
+dispatch, with each subcommand's implementation imported from its own module,
+and SHALL stay within a small fixed line cap. Command bodies SHALL live under
+`bin/commands/`, presentation under `bin/cli/`, and Codex/filesystem boundaries
+under `bin/adapters/`.
 Every subcommand SHALL behave exactly as it did before the split.
 
 #### Scenario: the entrypoint stays a dispatcher

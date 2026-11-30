@@ -2,11 +2,11 @@
 
 ### Requirement: Accurate ASCII explanations
 
-Whole-text transformations SHALL render all in-scope facts with zero inventions
-or changes. Relationships SHALL preserve identities, type, direction or its
-uncertainty, conditions, negation, and AND/OR prerequisites. The graph SHALL keep
-shared nodes and return edges. Width SHALL be checked against the supplied
-budget in display columns.
+Whole-text transformations SHALL render all in-scope facts, none invented or
+changed. Relationships SHALL preserve identities, type, direction or its
+uncertainty, conditions, negation, and AND/OR prerequisites. A graph SHALL NOT
+become an apparent tree by losing shared nodes or return edges. Width SHALL be
+checked against the supplied budget in display columns.
 
 New failures SHALL be retained and addressed with source changes;
 criteria SHALL NOT be relaxed after seeing outputs to obtain a pass.

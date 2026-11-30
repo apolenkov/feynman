@@ -35,11 +35,12 @@ display columns.
 ### Requirement: L05 — flow boxes on the same line require a connection between them
 
 The linter SHALL report an error (L05) unless the full region between consecutive
-`[box]` tokens on one line is one recognized connection or a parallel layout gap
-of at least three spaces, with or without a separate `+-->` branch connector
-after the gap. L05 SHALL accept bare arrows, undirected runs of at least two
-dashes, and bounded labels. It SHALL validate syntax without inferring direction
-from a label or an edge across the gap to a separate branch.
+`[box]` tokens on one line is one connection or a parallel layout gap of at
+least three spaces, optionally followed by a separate `+-->` branch.
+Connections are the bare directed arrows of scenario "Bare arrow forms", bare
+undirected dash runs, or labels bounded by dash runs, each run two or more
+dashes long. L05 SHALL check syntax only, without inferring direction from a
+label or a gap edge to a separate branch.
 
 #### Scenario: two boxes connected by an arrow
 
@@ -107,9 +108,10 @@ from a label or an edge across the gap to a separate branch.
 
 The linter SHALL warn about short frames without a nested tree or embedded table
 column (L11), frames with more padding than content (L12), framed trees (L13),
-and frames with at least two homogeneous inner lines and no structural features
-(L15). Nested trees SHALL exempt a frame from L11 and L12. Status-marker frames
-SHALL be exempt from L15 and considered under L11.
+and frames with no structural features and at least two inner lines, all of
+the same content type (all bullet items, all `key: value` pairs, or all plain
+prose) (L15). Nested trees SHALL exempt a frame from L11 and L12.
+Status-marker frames SHALL be exempt from L15 and considered under L11.
 
 #### Scenario: five-item list in a frame (L11)
 
@@ -209,8 +211,9 @@ modifying the input.
 Autofix and L08/L11/L12/L15 SHALL share the canonical frame definition
 (`nextFrame`). A frame SHALL stay within a fence-free segment and end at the
 first matching same-indent closer. Its inner rows SHALL be fully bordered.
-Autofix MAY collapse empty non-inner lines. If any non-empty non-inner line is
-present, autofix SHALL preserve the content and skip alignment and conversion.
+Fenced sample frames are left untouched. Autofix MAY collapse empty non-inner
+lines during alignment. If any non-empty non-inner line is present, autofix
+SHALL preserve the content and skip alignment and conversion.
 
 #### Scenario: frame with a non-bordered inner line is still aligned
 

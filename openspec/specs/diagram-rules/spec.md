@@ -92,13 +92,13 @@ lost branch semantics, and ambiguous or duplicated identities.
 
 ### Requirement: Explicit diagram requests take precedence
 
-An explicit ASCII-diagram request SHALL override automatic suppression and
+Explicit ASCII-diagram requests SHALL override automatic suppression and
 `output_style` visual-form limits. Explicit prose-only requests SHALL override
-defaults; if explicit format instructions conflict, the user's latest
-instruction SHALL win. Without an explicit diagram request, greetings, simple
-definitions, recommendations, single facts, simple lists, and question-backs
-SHALL remain prose. False premises SHALL be corrected. A request for one
-question SHALL produce exactly one independently answerable question.
+defaults. If explicit formats conflict, the user's latest instruction SHALL win.
+Absent an explicit diagram request, greetings, simple definitions,
+recommendations, single facts, simple lists and question-backs SHALL stay
+prose. False premises SHALL be corrected. One requested question SHALL yield
+exactly one independently answerable question.
 
 #### Scenario: Short style still honors an explicit diagram request
 
@@ -109,3 +109,14 @@ question SHALL produce exactly one independently answerable question.
 
 - **WHEN** the user asks for a simple definition without requesting a diagram
 - **THEN** the response stays prose
+
+#### Scenario: The user changes format
+
+- **WHEN** the user requests an ASCII diagram and then asks for prose only
+- **THEN** the response follows the latest format instruction
+
+#### Scenario: One clarification is requested
+
+- **WHEN** the user asks for one question to clarify an erroneous premise
+- **THEN** the response corrects the false premise and asks exactly one
+  independently answerable question
