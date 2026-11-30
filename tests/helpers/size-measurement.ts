@@ -22,28 +22,61 @@ function tokens(node: ts.Node, end = node.end): string[] {
   return node.getChildren().flatMap((child) => tokens(child, end));
 }
 
-function isLiteralArgument(node: ts.Expression): boolean {
-  return ts.isStringLiteral(node) || ts.isNumericLiteral(node);
+function joinTokens(parts: readonly string[]): string {
+  let text = '';
+  for (const part of parts) {
+    if (/[\p{L}\p{N}_$#]$/u.test(text) && /^[\p{L}\p{N}_$#]/u.test(part)) text += ' ';
+    text += part;
+  }
+  return text;
+}
+
+function isExpressionWrapper(node: ts.Node) {
+  return (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isTypeAssertionExpression(node)
+  );
+}
+
+function isFunctionArgument(node: ts.Expression): boolean {
+  return isExpressionWrapper(node) ? isFunctionArgument(node.expression) : ts.isFunctionLike(node);
+}
+
+function argumentText(node: ts.Expression): string {
+  if (isFunctionArgument(node)) return '<function>';
+  if (ts.isPropertyAccessExpression(node) || ts.isCallExpression(node)) return calleeText(node);
+  if (
+    ts.isIdentifier(node) ||
+    ts.isStringLiteral(node) ||
+    ts.isNumericLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node)
+  )
+    return node.getText();
+  return '…';
+}
+
+function callTarget(call: ts.CallExpression | ts.NewExpression): string {
+  const target = calleeText(call.expression);
+  return ts.isNewExpression(call) ? joinTokens(['new', target]) : target;
 }
 
 function calleeText(node: ts.Node): string {
   if (ts.isFunctionLike(node)) return '<function>';
   if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
-    const prefix = ts.isNewExpression(node) ? 'new ' : '';
-    const literals = node.arguments?.filter(isLiteralArgument).map((arg) => arg.getText()) ?? [];
-    return (
-      prefix +
-      calleeText(node.expression) +
-      (ts.isCallExpression(node) && node.questionDotToken !== undefined ? '?.' : '') +
-      `(${literals.join(',')})`
-    );
+    const args = node.arguments?.map(argumentText) ?? [];
+    const optional = ts.isCallExpression(node) && node.questionDotToken !== undefined ? '?.' : '';
+    return `${callTarget(node)}${optional}(${args.join(',')})`;
   }
   if (ts.isToken(node)) return node.getText();
-  return node
-    .getChildren()
-    .filter((child) => !ts.isJSDoc(child))
-    .map(calleeText)
-    .join('');
+  return joinTokens(
+    node
+      .getChildren()
+      .filter((child) => !ts.isJSDoc(child))
+      .map(calleeText),
+  );
 }
 
 function callRole(node: ts.Node): string | undefined {
@@ -53,10 +86,9 @@ function callRole(node: ts.Node): string | undefined {
   if (args === undefined) return undefined;
   const index = args.findIndex((arg) => arg === node);
   if (index < 0) return undefined;
-  const literal = args.find(isLiteralArgument);
-  const token = literal === undefined ? '' : `(${literal.getText()})`;
-  const prefix = ts.isNewExpression(call) ? 'new ' : '';
-  return `${prefix}${calleeText(call.expression)}${token} argument ${index}`;
+  const first = args.find((arg) => !isFunctionArgument(arg));
+  const token = first === undefined ? '' : `(${argumentText(first)})`;
+  return `${callTarget(call)}${token} argument ${index}`;
 }
 
 function isFunction(node: ts.Node): node is ts.FunctionLikeDeclaration {
@@ -80,14 +112,7 @@ function isBinding(
 
 function unwrapped(node: ts.Node): ts.Node {
   let current = node;
-  while (
-    ts.isParenthesizedExpression(current.parent) ||
-    ts.isAsExpression(current.parent) ||
-    ts.isSatisfiesExpression(current.parent) ||
-    ts.isNonNullExpression(current.parent) ||
-    ts.isTypeAssertionExpression(current.parent)
-  )
-    current = current.parent;
+  while (isExpressionWrapper(current.parent)) current = current.parent;
   return current;
 }
 
@@ -97,7 +122,7 @@ function initializerBinding(expression: ts.Node) {
 }
 
 function nameText(name: ts.DeclarationName | undefined): string | undefined {
-  return name === undefined ? undefined : tokens(name).join('');
+  return name === undefined ? undefined : joinTokens(tokens(name));
 }
 
 function bindingModifiers(node: ts.FunctionLikeDeclaration): string[] {

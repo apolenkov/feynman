@@ -22,6 +22,10 @@ function registry(candidates: readonly SizeCandidate[]) {
 async function rejectsMove(before: string, after: string, from: string, to: string) {
   const original = await measure(before);
   const moved = await measure(after);
+  const issues = validateSizePolicy(moved, registry(original), root);
+  assert.equal(issues.length, 2);
+  assert.match(issues.join('\n'), /stale size exception/);
+  assert.match(issues.join('\n'), /unexpected size violation/);
   assert.deepEqual(
     original.map((c) => [c.symbol, c.lines]),
     [[from, 52]],
@@ -30,10 +34,6 @@ async function rejectsMove(before: string, after: string, from: string, to: stri
     moved.map((c) => [c.symbol, c.lines]),
     [[to, 52]],
   );
-  const issues = validateSizePolicy(moved, registry(original), root);
-  assert.equal(issues.length, 2);
-  assert.match(issues.join('\n'), /stale size exception/);
-  assert.match(issues.join('\n'), /unexpected size violation/);
 }
 
 it('rejects moving a reviewed method between classes', async () => {
@@ -54,7 +54,7 @@ it('rejects moving a reviewed callback between literal event names', async () =>
 });
 
 it('records repeated callback roles separately in source order and detects ambiguous inputs', async () => {
-  const role = 'bus.on(17) argument 2';
+  const role = 'bus.on(event) argument 2';
   const handlers = [52, 51, 53].map((n) => `bus.on(event, 17, () => ${body(n)});`).join('\n');
   const found = await measure(handlers);
   assert.deepEqual(
@@ -135,7 +135,7 @@ it('keeps the downstream callback identity when an upstream call body changes', 
   const original = await measure(source(1));
   assert.deepEqual(
     original.map((c) => c.symbol),
-    ['items.map().filter argument 0'],
+    ['items.map(<function>).filter argument 0'],
   );
   assert.deepEqual(await measure(source(2)), original);
 });
@@ -146,8 +146,8 @@ it('rejects moving a reviewed callback between nonliteral event names', async ()
   await rejectsMove(
     handlers(52, 50),
     handlers(50, 52),
-    'bus.on argument 1',
-    'bus.on argument 1 #2',
+    'bus.on(openEvent) argument 1',
+    'bus.on(closeEvent) argument 1',
   );
 });
 
@@ -162,6 +162,29 @@ it('rejects swapping callback bodies between literal upstream channels', async (
   );
 });
 
+it('rejects transferring an exception after replacing the open listener with a named handler', async () => {
+  await rejectsMove(
+    `bus.on(openEvent, () => ${body(52)});\nbus.on(closeEvent, () => ${body(50)});`,
+    `bus.on(openEvent, handleOpen);\nbus.on(closeEvent, () => ${body(52)});`,
+    'bus.on(openEvent) argument 1',
+    'bus.on(closeEvent) argument 1',
+  );
+});
+
+it('uses the first non-function argument even after a wrapped callback', async () => {
+  for (const [argument, token] of [
+    ['events /* note */ .open', 'events.open'],
+    ['select(openEvent, (function () {}))', 'select(openEvent,<function>)'],
+    ['{ event: openEvent }', '…'],
+  ] as const) {
+    const measured = await measure(`register((() => ${body()}), ${argument}, "later");`);
+    assert.deepEqual(
+      measured.map((c) => c.symbol),
+      [`register(${token}) argument 0`],
+    );
+  }
+});
+
 it('rejects moving a reviewed arrow from a static to an instance field', async () => {
   const fields = (a: number, b: number) =>
     `class A { static run = () => ${body(a)};\nrun = () => ${body(b)}; }`;
@@ -174,7 +197,7 @@ it('preserves the second callback record when the first shrinks to the limit', a
   const reviewed = await measure(handlers(52));
   assert.deepEqual(
     reviewed.map((c) => c.symbol),
-    ['bus.on argument 1', 'bus.on argument 1 #2'],
+    ['bus.on(event) argument 1', 'bus.on(event) argument 1 #2'],
   );
   const pruned = registry(reviewed.slice(1));
   assert.deepEqual(validateSizePolicy(await measure(handlers(50)), pruned, root), []);
@@ -192,15 +215,20 @@ it('requires review only for a same-named function inserted before the violator'
   );
 });
 
-it('keeps all literal upstream arguments in order and drops other arguments', async () => {
+it('renders upstream arguments in order, including nested calls and function placeholders', async () => {
   const source = (other: string) =>
     `new Channel(17, ${other}, "open").select?.("next", 3).on(() => ${body()});`;
-  const reviewed = await measure(source('options'));
-  assert.deepEqual(
-    reviewed.map((c) => c.symbol),
-    ['new Channel(17,"open").select?.("next",3).on argument 0'],
-  );
-  assert.deepEqual(await measure(source('x => x + 1')), reviewed);
+  for (const [argument, rendered] of [
+    ['options', 'options'],
+    ['x => x + 1', '<function>'],
+    ['select(cfg /* note */ .key, {}, [], a + b, `x${v}`, `xyz`)', 'select(cfg.key,…,…,…,…,`xyz`)'],
+  ] as const) {
+    const reviewed = await measure(source(argument));
+    assert.deepEqual(
+      reviewed.map((c) => c.symbol),
+      [`new Channel(17,${rendered},"open").select?.("next",3).on argument 0`],
+    );
+  }
 });
 
 it('omits function bodies anywhere in a downstream callee', async () => {
@@ -230,6 +258,25 @@ it('ignores trivia in computed owner, binding and method names', async () => {
     ['api.[names.run].[names.run]', 'api.[names.run].[names.run] #2'],
   );
   assert.deepEqual(await measure(source('names /*note*/ . run')), reviewed);
+});
+
+it('rejects transferring an exception between constructor and factory computed owners', async () => {
+  const source = (owner: string) => `const api = { [${owner}.pathname]: { run() ${body()} } };`;
+  await rejectsMove(
+    source('new URL(route, base)'),
+    source('newURL(route, base)'),
+    'api.[new URL(route,base).pathname].run',
+    'api.[newURL(route,base).pathname].run',
+  );
+});
+
+it('preserves adjacent identifier characters in the callee', async () => {
+  await rejectsMove(
+    `(typeof /* note */ 𐐀).on(() => ${body()});`,
+    `(typeof𐐀).on(() => ${body()});`,
+    '(typeof 𐐀).on argument 0',
+    '(typeof𐐀).on argument 0',
+  );
 });
 
 it('includes field, variable statement and parameter modifiers in a bound function digest', async () => {

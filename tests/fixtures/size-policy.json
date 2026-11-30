@@ -63,8 +63,8 @@
     {
       "rule": "max-lines-per-function",
       "file": "lib/lint/frame-economy.ts",
-      "symbol": "L15_homogeneous_frame / Array.from().flatMap argument 0",
-      "identity": "8362354b622fe788f806c8005d652dda27e83a503c7feba44c6eb80c5ec06bcc",
+      "symbol": "L15_homogeneous_frame / Array.from(iterateFrames(lines)).flatMap argument 0",
+      "identity": "c91b269764576f28245bd10cd9d426093a495f01d8fa0c8b09ef50fbf83556cd",
       "lines": 51,
       "owner": "lint core",
       "reason": "Retained as baseline pending extraction. The L15 callback excludes structural and status frames before classifying content and reporting estimated savings. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",

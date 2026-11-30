@@ -38,9 +38,9 @@ reason and protecting suite (`tests/<name>.test.ts`). Tests reject ambiguous
 identities, unmatched violations, changed sizes and stale records.
 
 The digest covers the trivia-free qualified name, function header tokens and
-modifiers on the binding that supplies the name. Callback names use the callee
-(upstream string and numeric literals only, functions as `<function>`), argument
-index and first string or numeric literal argument. Shared names are numbered
+modifiers on the binding that supplies the name. Callback names include the
+callee (with upstream arguments), the first non-function argument of the same
+call when present, and the callback’s argument index. Shared names are numbered
 across all functions with bodies in file order (bare, ` #2`, ` #3`), so inserting
 an earlier namesake requires a record edit.
 
