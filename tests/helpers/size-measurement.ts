@@ -22,14 +22,20 @@ function tokens(node: ts.Node, end = node.end): string[] {
   return node.getChildren().flatMap((child) => tokens(child, end));
 }
 
+function isLiteralArgument(node: ts.Expression): boolean {
+  return ts.isStringLiteral(node) || ts.isNumericLiteral(node);
+}
+
 function calleeText(node: ts.Node): string {
+  if (ts.isFunctionLike(node)) return '<function>';
   if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
     const prefix = ts.isNewExpression(node) ? 'new ' : '';
+    const literals = node.arguments?.filter(isLiteralArgument).map((arg) => arg.getText()) ?? [];
     return (
       prefix +
       calleeText(node.expression) +
       (ts.isCallExpression(node) && node.questionDotToken !== undefined ? '?.' : '') +
-      '()'
+      `(${literals.join(',')})`
     );
   }
   if (ts.isToken(node)) return node.getText();
@@ -47,7 +53,7 @@ function callRole(node: ts.Node): string | undefined {
   if (args === undefined) return undefined;
   const index = args.findIndex((arg) => arg === node);
   if (index < 0) return undefined;
-  const literal = args.find((arg) => ts.isStringLiteral(arg) || ts.isNumericLiteral(arg));
+  const literal = args.find(isLiteralArgument);
   const token = literal === undefined ? '' : `(${literal.getText()})`;
   const prefix = ts.isNewExpression(call) ? 'new ' : '';
   return `${prefix}${calleeText(call.expression)}${token} argument ${index}`;
@@ -85,6 +91,27 @@ function unwrapped(node: ts.Node): ts.Node {
   return current;
 }
 
+function initializerBinding(expression: ts.Node) {
+  const binding = expression.parent;
+  return isBinding(binding) && binding.initializer === expression ? binding : undefined;
+}
+
+function nameText(name: ts.DeclarationName | undefined): string | undefined {
+  return name === undefined ? undefined : tokens(name).join('');
+}
+
+function bindingModifiers(node: ts.FunctionLikeDeclaration): string[] {
+  if (node.name !== undefined) return [];
+  const binding = initializerBinding(unwrapped(node));
+  if (binding === undefined) return [];
+  // Variable modifiers such as export and declare belong to the enclosing statement.
+  const owner =
+    ts.isVariableDeclaration(binding) && ts.isVariableDeclarationList(binding.parent)
+      ? binding.parent.parent
+      : binding;
+  return ts.canHaveModifiers(owner) ? (ts.getModifiers(owner) ?? []).map((m) => m.getText()) : [];
+}
+
 // Dots qualify namespace, class, binding and object members. A slash starts a
 // declaration or callback inside a function. A bound anonymous function uses
 // its binding's name once, so e.g. a class-field arrow is A.run.
@@ -97,20 +124,20 @@ function qualifiedSymbol(node: ts.Node): string {
     const fn = isFunction(declaration);
     if (fn) {
       name =
-        declaration.name?.getText() ??
+        nameText(declaration.name) ??
         (ts.isConstructorDeclaration(declaration) ? 'constructor' : undefined);
       if (name === undefined) {
         const expression = unwrapped(current);
-        const binding = expression.parent;
-        if (isBinding(binding) && binding.initializer === expression) {
-          name = binding.name.getText();
+        const binding = initializerBinding(expression);
+        if (binding !== undefined) {
+          name = nameText(binding.name);
           current = binding;
         } else {
           name = callRole(expression) ?? ts.SyntaxKind[current.kind];
         }
       }
     } else if (ts.isClassLike(current) || ts.isModuleDeclaration(current) || isBinding(current)) {
-      name = current.name?.getText();
+      name = nameText(current.name);
     }
     if (name !== undefined) parts.unshift({ name, function: fn });
     current = current.parent;
@@ -118,6 +145,21 @@ function qualifiedSymbol(node: ts.Node): string {
   return parts
     .map((part, i) => (i === 0 ? '' : parts[i - 1]?.function === true ? ' / ' : '.') + part.name)
     .join('');
+}
+
+function indexFunctionSymbols(source: ts.SourceFile, symbols: Map<ts.Node, string>): void {
+  const occurrences = new Map<string, number>();
+  function visit(node: ts.Node): void {
+    if (isFunction(node) && node.body !== undefined) {
+      const base = qualifiedSymbol(node);
+      const occurrence = (occurrences.get(base) ?? 0) + 1;
+      occurrences.set(base, occurrence);
+      symbols.set(node, occurrence === 1 ? base : `${base} #${occurrence}`);
+    }
+    // TypeScript visits children in source order, including default parameter initializers.
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
 }
 
 function hasNodeMap(
@@ -138,7 +180,11 @@ interface Overflow {
   lines: number;
 }
 
-function wrapRule(rule: SizeRule, reports: Overflow[]): Rule.RuleModule {
+function wrapRule(
+  rule: SizeRule,
+  reports: Overflow[],
+  symbols: Map<ts.Node, string>,
+): Rule.RuleModule {
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- This ESLint entry point exposes the actual built-in rules.
   const builtin = builtinRules.get(rule);
   if (builtin?.meta === undefined) throw new Error(`missing ESLint rule ${rule}`);
@@ -149,6 +195,12 @@ function wrapRule(rule: SizeRule, reports: Overflow[]): Rule.RuleModule {
       if (!hasNodeMap(services))
         throw new Error('size measurement requires the TypeScript node map');
       const servicesMap = services.esTreeNodeToTSNodeMap;
+      if (rule === 'max-lines-per-function') {
+        const source = servicesMap.get(context.sourceCode.ast);
+        if (source === undefined || !ts.isSourceFile(source))
+          throw new Error('missing parser source file');
+        indexFunctionSymbols(source, symbols);
+      }
       function report(descriptor: Rule.ReportDescriptor): void {
         // max-lines reports a location on the program without a node.
         const estree = 'node' in descriptor ? descriptor.node : context.sourceCode.ast;
@@ -167,8 +219,11 @@ function wrapRule(rule: SizeRule, reports: Overflow[]): Rule.RuleModule {
   };
 }
 
-function toCandidates(file: string, reports: Overflow[]): SizeCandidate[] {
-  const occurrences = new Map<string, number>();
+function toCandidates(
+  file: string,
+  reports: Overflow[],
+  symbols: ReadonlyMap<ts.Node, string>,
+): SizeCandidate[] {
   return reports
     .sort((a, b) => a.node.getStart() - b.node.getStart())
     .map(({ rule, node, lines, line }) => {
@@ -182,13 +237,10 @@ function toCandidates(file: string, reports: Overflow[]): SizeCandidate[] {
           line,
         };
       }
-      if (!isFunction(node) || node.body === undefined)
+      const symbol = symbols.get(node);
+      if (symbol === undefined || !isFunction(node) || node.body === undefined)
         throw new Error(`expected function in ${file} at ${line}`);
-      const base = qualifiedSymbol(node);
-      const occurrence = (occurrences.get(base) ?? 0) + 1;
-      occurrences.set(base, occurrence);
-      const symbol = occurrence === 1 ? base : `${base} #${occurrence}`;
-      const header = tokens(node, node.body.getStart()).join(' ');
+      const header = [...bindingModifiers(node), ...tokens(node, node.body.getStart())].join(' ');
       return { rule, file, symbol, identity: digest(rule, file, symbol, header), lines, line };
     });
 }
@@ -218,12 +270,13 @@ function configuredEntry(config: unknown, rule: SizeRule): Linter.RuleEntry | un
 export async function measureSource(file: string, text: string): Promise<readonly SizeCandidate[]> {
   const config: unknown = await settings.calculateConfigForFile(file);
   const reports: Overflow[] = [];
+  const symbols = new Map<ts.Node, string>();
   const rules: Linter.RulesRecord = {};
   const wrappers: Record<string, Rule.RuleModule> = {};
   for (const rule of sizeRules) {
     const entry = configuredEntry(config, rule);
     if (entry === undefined) continue;
-    wrappers[rule] = wrapRule(rule, reports);
+    wrappers[rule] = wrapRule(rule, reports, symbols);
     rules[`size/${rule}`] = entry;
   }
   if (Object.keys(rules).length === 0) return [];
@@ -238,5 +291,5 @@ export async function measureSource(file: string, text: string): Promise<readonl
     { filename: file, allowInlineConfig: false },
   );
   if (messages.length > 0) throw new Error(`${file}: ${messages.map((m) => m.message).join('\n')}`);
-  return toCandidates(file, reports);
+  return toCandidates(file, reports, symbols);
 }

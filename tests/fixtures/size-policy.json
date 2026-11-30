@@ -67,7 +67,7 @@
       "identity": "8362354b622fe788f806c8005d652dda27e83a503c7feba44c6eb80c5ec06bcc",
       "lines": 51,
       "owner": "lint core",
-      "reason": "Retained as baseline pending extraction. The L15 callback excludes structural and status frames before classifying content and reporting estimated savings.",
+      "reason": "Retained as baseline pending extraction. The L15 callback excludes structural and status frames before classifying content and reporting estimated savings. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/lint-golden.test.ts"
     },
     {
@@ -117,7 +117,7 @@
       "identity": "7b0b4626202fce68440630328ddadee9d53543ab5d294fdeff5bf3754bb75cc3",
       "lines": 58,
       "owner": "lint core",
-      "reason": "Retained as baseline pending extraction. L14 splits the text and checks the rows before and after a fenced block, returning warnings in that order.",
+      "reason": "Retained as baseline pending extraction. L14 splits the text and checks the rows before and after a fenced block, returning warnings in that order. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/lint-golden.test.ts"
     },
     {
@@ -197,7 +197,7 @@
       "identity": "5db2e7717871d4cc67ccc04f929e0aa3db4aef400ecd96f889d0ad6ee95b006d",
       "lines": 52,
       "owner": "evaluation automation",
-      "reason": "Retained as baseline pending extraction. Creates the extraction directory, runs tar, compares packaged files with source and writes verification evidence.",
+      "reason": "Retained as baseline pending extraction. Creates the extraction directory, runs tar, compares packaged files with source and writes verification evidence. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -207,7 +207,7 @@
       "identity": "94109a3edf4dce622d29b775a856a820043ec77b2dfc5a1e0d75dd3a53d49804",
       "lines": 56,
       "owner": "evaluation automation",
-      "reason": "Retained as baseline pending extraction. The runnable adapter and its evidence copy are written and verified before the hook command is replaced. Runner tests check bytes, hashes and command replacement.",
+      "reason": "Retained as baseline pending extraction. The runnable adapter and its evidence copy are written and verified before the hook command is replaced. Runner tests check bytes, hashes and command replacement. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -247,7 +247,7 @@
       "identity": "8993168e578f9c1a8d6d32a8d4052dac86085102f926a72f1f0d9a18774fc996",
       "lines": 69,
       "owner": "evaluation automation",
-      "reason": "Retained as baseline pending extraction. Filters and searches events and items to assemble per-call evidence, including tool activity, commands and the answer.",
+      "reason": "Retained as baseline pending extraction. Filters and searches events and items to assemble per-call evidence, including tool activity, commands and the answer. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -287,7 +287,7 @@
       "identity": "cb9c08e9e3d32b8c0a21291ea877811ad79f7add326dc1d0c71a48a09bec3305",
       "lines": 809,
       "owner": "evaluation automation",
-      "reason": "The target architecture retains the orchestration entry here. The rest of the module, including argument parsing, evidence verification and model-call processing, is retained as baseline pending extraction.",
+      "reason": "The target architecture retains the orchestration entry here. The rest of the module, including argument parsing, evidence verification and model-call processing, is retained as baseline pending extraction. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-lifecycle.test.ts"
     },
     {

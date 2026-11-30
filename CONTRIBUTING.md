@@ -34,13 +34,15 @@ both independently and within their enclosing function.
 
 Each violation needs one record in `tests/fixtures/size-policy.json` with its
 rule, path, qualified symbol, identity digest, measured size, area owner,
-reason and protecting suite (`tests/<name>.test.ts`). Function names include
-enclosing namespaces, classes, object bindings and functions. Callback names
-include the callee, argument index and first string or numeric literal argument
-when present. Upstream calls omit their arguments. Repeated symbols for the
-same rule and file get source-order suffixes (` #2`, ` #3`). The function digest
-includes the symbol and declaration header tokens. Tests reject ambiguous
+reason and protecting suite (`tests/<name>.test.ts`). Tests reject ambiguous
 identities, unmatched violations, changed sizes and stale records.
+
+The digest covers the trivia-free qualified name, function header tokens and
+modifiers on the binding that supplies the name. Callback names use the callee
+(upstream string and numeric literals only, functions as `<function>`), argument
+index and first string or numeric literal argument. Shared names are numbered
+across all functions with bodies in file order (bare, ` #2`, ` #3`), so inserting
+an earlier namesake requires a record edit.
 
 Editing a record is the explicit review point. ESLint suppression counts must
 match the registry for each file and rule. A record goes stale at 50 function

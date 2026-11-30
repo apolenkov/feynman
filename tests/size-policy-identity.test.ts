@@ -139,3 +139,114 @@ it('keeps the downstream callback identity when an upstream call body changes', 
   );
   assert.deepEqual(await measure(source(2)), original);
 });
+
+it('rejects moving a reviewed callback between nonliteral event names', async () => {
+  const handlers = (open: number, close: number) =>
+    `bus.on(openEvent, () => ${body(open)});\nbus.on(closeEvent, () => ${body(close)});`;
+  await rejectsMove(
+    handlers(52, 50),
+    handlers(50, 52),
+    'bus.on argument 1',
+    'bus.on argument 1 #2',
+  );
+});
+
+it('rejects swapping callback bodies between literal upstream channels', async () => {
+  const channels = (open: number, close: number) =>
+    `channel("open").on(() => ${body(open)});\nchannel("close").on(() => ${body(close)});`;
+  await rejectsMove(
+    channels(52, 50),
+    channels(50, 52),
+    'channel("open").on argument 0',
+    'channel("close").on argument 0',
+  );
+});
+
+it('rejects moving a reviewed arrow from a static to an instance field', async () => {
+  const fields = (a: number, b: number) =>
+    `class A { static run = () => ${body(a)};\nrun = () => ${body(b)}; }`;
+  await rejectsMove(fields(52, 50), fields(50, 52), 'A.run', 'A.run #2');
+});
+
+it('preserves the second callback record when the first shrinks to the limit', async () => {
+  const handlers = (first: number) =>
+    `bus.on(event, () => ${body(first)});\nbus.on(event, () => ${body(53)});`;
+  const reviewed = await measure(handlers(52));
+  assert.deepEqual(
+    reviewed.map((c) => c.symbol),
+    ['bus.on argument 1', 'bus.on argument 1 #2'],
+  );
+  const pruned = registry(reviewed.slice(1));
+  assert.deepEqual(validateSizePolicy(await measure(handlers(50)), pruned, root), []);
+});
+
+it('requires review only for a same-named function inserted before the violator', async () => {
+  const reviewed = `{ function run() ${body()} }`;
+  const small = '{ function run() {} }';
+  await rejectsMove(reviewed, small + reviewed, 'run', 'run #2');
+  const policy = registry(await measure(reviewed));
+  assert.deepEqual(validateSizePolicy(await measure(reviewed + small), policy, root), []);
+  assert.deepEqual(
+    validateSizePolicy(await measure('declare function run(): void;\n' + reviewed), policy, root),
+    [],
+  );
+});
+
+it('keeps all literal upstream arguments in order and drops other arguments', async () => {
+  const source = (other: string) =>
+    `new Channel(17, ${other}, "open").select?.("next", 3).on(() => ${body()});`;
+  const reviewed = await measure(source('options'));
+  assert.deepEqual(
+    reviewed.map((c) => c.symbol),
+    ['new Channel(17,"open").select?.("next",3).on argument 0'],
+  );
+  assert.deepEqual(await measure(source('x => x + 1')), reviewed);
+});
+
+it('omits function bodies anywhere in a downstream callee', async () => {
+  for (const [expression, callee] of [
+    ['(() => lists[INDEX])()', '(<function>)()'],
+    ['(function () { return lists[INDEX]; })()', '(<function>)()'],
+    ['({ get list() { return lists[INDEX]; } }).list', '({<function>}).list'],
+  ] as const) {
+    const source = (index: string) =>
+      `${expression.replace('INDEX', index)}.filter(x => ${body()});`;
+    const reviewed = await measure(source('0'));
+    assert.deepEqual(
+      reviewed.map((c) => c.symbol),
+      [callee + '.filter argument 0'],
+    );
+    assert.deepEqual(await measure(source('1')), reviewed);
+  }
+});
+
+it('ignores trivia in computed owner, binding and method names', async () => {
+  const source = (name: string) => `const api = { [${name}]: {
+    [${name}]() ${body()}, [${name}]: () => ${body()}
+  } };`;
+  const reviewed = await measure(source('names.run'));
+  assert.deepEqual(
+    reviewed.map((c) => c.symbol),
+    ['api.[names.run].[names.run]', 'api.[names.run].[names.run] #2'],
+  );
+  assert.deepEqual(await measure(source('names /*note*/ . run')), reviewed);
+});
+
+it('includes field, variable statement and parameter modifiers in a bound function digest', async () => {
+  for (const [template, modifier, symbol] of [
+    ['class A { MOD run = (() => BODY); }', 'static', 'A.run'],
+    ['class A { MOD run = () => BODY; }', 'private readonly', 'A.run'],
+    ['MOD const run = () => BODY;', 'export', 'run'],
+    ['class A { constructor(MOD run = () => BODY) {} }', 'readonly', 'A.constructor / run'],
+  ] as const) {
+    const bound = async (prefix: string) =>
+      (await measure(template.replace('MOD', prefix).replace('BODY', body()))).filter(
+        (c) => c.symbol === symbol,
+      );
+    const reviewed = await bound(modifier);
+    const changed = await bound('');
+    assert.equal(reviewed.length, 1);
+    assert.equal(changed.length, 1);
+    assert.notEqual(changed[0]?.identity, reviewed[0]?.identity, template);
+  }
+});
