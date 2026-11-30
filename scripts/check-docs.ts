@@ -59,8 +59,20 @@ export interface DocsCheckResult {
     readonly stderr: string;
   }[];
   readonly hasInvalidPublicInstallExample: boolean;
+  readonly missingNativeInstallInstructions: readonly string[];
   readonly driftFindings: readonly string[];
   readonly driftReadFailures: readonly string[];
+}
+
+function missingNativeInstallInstructions(readme: string): string[] {
+  const section =
+    readme.split(/^##[ \t]+/m).find((part) => /^Install[ \t]*(?:\r?\n|$)/i.test(part)) ?? '';
+  const requirements: readonly [string, RegExp][] = [
+    ['marketplace command', /^codex plugin marketplace add apolenkov\/feynman --ref main$/m],
+    ['plugin install command', /^codex plugin add feynman@feynman$/m],
+    ['new-session step', /\b(?:start|open|begin|launch)\s+(?:a\s+)?new\s+(?:Codex\s+)?session\b/i],
+  ];
+  return requirements.flatMap(([name, pattern]) => (pattern.test(section) ? [] : [name]));
 }
 
 interface DocsCheckOutput {
@@ -150,6 +162,9 @@ export function checkDocs(root = ROOT): DocsCheckResult {
   });
   const publicText = publicFiles.map((file) => inputs.get(file) ?? '').join('\n');
   const hasInvalidPublicInstallExample = publicText.includes('npx feynman ');
+  const missingInstallInstructions = missingNativeInstallInstructions(
+    inputs.get('README.md') ?? '',
+  );
   const driftFindings = detectDrift(
     tracked.flatMap((rel) => {
       const content = inputs.get(rel);
@@ -157,7 +172,14 @@ export function checkDocs(root = ROOT): DocsCheckResult {
     }),
   );
 
-  return { files, lintFailures, hasInvalidPublicInstallExample, driftFindings, driftReadFailures };
+  return {
+    files,
+    lintFailures,
+    hasInvalidPublicInstallExample,
+    missingNativeInstallInstructions: missingInstallInstructions,
+    driftFindings,
+    driftReadFailures,
+  };
 }
 
 export function runDocsCheck(
@@ -176,6 +198,11 @@ export function runDocsCheck(
   if (result.hasInvalidPublicInstallExample) {
     output.stderr('docs lint failed: public install examples must use npx @albinocrabs/feynman\n');
   }
+  if (result.missingNativeInstallInstructions.length > 0) {
+    output.stderr(
+      `docs lint failed: README is missing native Codex install instructions (${result.missingNativeInstallInstructions.join(', ')})\n`,
+    );
+  }
   for (const file of result.driftReadFailures) {
     output.stderr(`doc-drift guard: cannot read ${file}\n`);
   }
@@ -189,6 +216,7 @@ export function runDocsCheck(
   if (
     result.lintFailures.length > 0 ||
     result.hasInvalidPublicInstallExample ||
+    result.missingNativeInstallInstructions.length > 0 ||
     result.driftReadFailures.length > 0 ||
     result.driftFindings.length > 0
   ) {
