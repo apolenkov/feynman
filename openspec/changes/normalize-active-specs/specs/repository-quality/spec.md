@@ -2,8 +2,8 @@
 
 ### Requirement: Accurate ASCII explanations
 
-Whole-text transformations SHALL render all in-scope facts with zero inventions
-or changes. Relationships SHALL preserve identities, type, direction or its
+Whole-text transformations SHALL render all in-scope facts, none invented or
+changed. Relationships SHALL preserve identities, type, direction or its
 uncertainty, conditions, negation, and AND/OR prerequisites. A graph SHALL NOT
 become an apparent tree by losing shared nodes or return edges. Width SHALL be
 checked against the supplied budget in display columns.

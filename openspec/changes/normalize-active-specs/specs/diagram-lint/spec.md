@@ -35,13 +35,12 @@ display columns.
 ### Requirement: L05 — flow boxes on the same line require a connection between them
 
 The linter SHALL report an error (L05) unless the full region between consecutive
-`[box]` tokens on one line is one recognized connection or a parallel layout gap
-of at least three spaces, with or without a separate `+-->` branch connector
-after the gap. L05 SHALL accept bare directed arrows (`->`, `<-`, `-->`, `<--`,
-`<->`, `<-->`, `→`, `←`, `↔`, `─→`, `──>`, `->>`, or `-->>`), bare undirected
-dash runs of at least two dashes, or labels bounded by dash runs of at least
-two dashes. It SHALL validate syntax without inferring direction from a label
-or an edge across the gap to a separate branch.
+`[box]` tokens on one line is one connection or a parallel layout gap of at
+least three spaces, optionally followed by a separate `+-->` branch.
+Connections are the bare directed arrows of scenario "Bare arrow forms", bare
+undirected dash runs, or labels bounded by dash runs, each run two or more
+dashes long. L05 SHALL check syntax only, without inferring direction from a
+label or a gap edge to a separate branch.
 
 #### Scenario: two boxes connected by an arrow
 
