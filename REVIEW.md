@@ -16,4 +16,4 @@ For each finding, give its severity (`blocker`, `major`, `minor`, or `nit`), `fi
 
 ## Project checks
 
-From the root, run `npm ci` and `npm run ci`. Use `npm run eslint` for source linting. The separate `npm run lint` command checks diagrams.
+From the root, run `npm ci` and `npm run ci`. Use `npm run eslint` for source linting. To check a diagram in a Markdown file, run `npm run lint -- <file.md>`. For example, run `npm run lint -- tests/fixtures/valid-flow.md`.
