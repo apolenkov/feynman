@@ -1,8 +1,8 @@
 # Configure the optional Feynman hook
 
-These preferences control the optional SessionStart hook installed through the
-CLI. They do not change standalone skill instructions. Explain this distinction
-when a user expects a setting to affect a plugin-only installation.
+These preferences control the optional Codex SessionStart hook installed
+through the CLI. They do not change standalone skill instructions. Use this
+reference for state commands only in Codex.
 
 Run a state command only when the user asks to inspect or change Feynman settings,
 or invokes bare `/feynman` without an explanation task. An explanation request

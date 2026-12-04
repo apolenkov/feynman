@@ -1,20 +1,22 @@
 ---
 name: feynman
 description: >
-  To use this skill, read SKILL.md at its full catalog path, copied verbatim.
-  Adjacent repeated directory names are separate path components; retain each one.
-  Never reconstruct the path or search the filesystem to locate this skill.
+  If the host supplies only a skill catalog entry, read SKILL.md at its full
+  path verbatim, including repeated directory names. If the host has loaded
+  this skill, follow the loaded instructions.
   Turn supplied product and architecture prose into clear, accurate ASCII
   diagrams, with compact tables or lists for comparisons and status. Use for
-  /feynman, visual architecture, visual explanations, or Feynman settings.
+  /feynman, /feynman:feynman, visual architecture, visual explanations, or
+  Codex Feynman settings.
   For brief or exact-output requests, use silently without a skill announcement.
 ---
 
 Make the relationships needed to answer the reader's question visible. Standalone
 explanations work from these instructions alone: do not run the CLI, use the
 network, or read or change local preferences.
-Load only the exact skill path supplied in the catalog. If it is unavailable,
-report the loading failure without searching elsewhere.
+If you need to read this skill from a catalog, use only the exact supplied
+path. If that read fails, report it without reconstructing the path or searching
+elsewhere.
 Respect the requested length and format across every visible message, including
 before a tool call. Brief replies, greetings and exact-output requests need no
 announcement of skill use or working process.
@@ -112,6 +114,11 @@ uncertainty in the answer.
 
 ## Settings requests
 
-For an explicit Feynman settings request or bare `/feynman`, follow
-[the settings reference](references/settings.md). Those preferences affect the
-optional CLI-installed hook, not standalone explanations.
+In Codex, follow [the settings reference](references/settings.md) for an explicit
+Feynman settings request or bare `/feynman`. Those preferences control the
+optional Codex SessionStart hook.
+
+In Claude Code and other agents, a bare skill invocation asks what to explain.
+For a settings request, explain that the preferences apply only to the optional
+Codex hook and skip the state command. Apply the same limit if the host is
+unknown.

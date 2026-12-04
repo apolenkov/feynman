@@ -74,7 +74,7 @@ rewritten. Archived change records are historical and excluded from formatting.
 - `lib/state/` — state model and pure rule parsing; no filesystem access.
 - `lib/lint/` — lint core, including the parser, diagnostics, and reporter.
 - `scripts/` — evaluation automation and release automation, by operation.
-- `plugins/feynman/` — native Codex marketplace metadata and skill.
+- `plugins/feynman/` — native Codex and Claude Code manifests and shared skill.
 - `tests/` — behavior and structural tests.
 - `docs/`, `CONTEXT.md`, `openspec/specs/` — architecture and requirements.
 
