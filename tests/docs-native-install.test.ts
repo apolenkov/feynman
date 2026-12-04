@@ -31,7 +31,7 @@ describe('docs native install gate', { concurrency: false }, () => {
 
   it('fails clearly when both native installation sections disappear', (t) => {
     const withoutNativeSections = readme
-      .replace(/^## Install\n[\s\S]*?(?=^!\[feynman lint)/m, '')
+      .replace(/^## Install\n[\s\S]*?(?=^## )/m, '')
       .replace(
         /^### Native Codex plugin via the in-app installer\n[\s\S]*?(?=^### skills\.sh)/m,
         '',
