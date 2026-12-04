@@ -17,6 +17,8 @@
 
 **feynman turns relationships into ASCII diagrams in Codex, Claude Code, and compatible agents. The CLI includes a diagram linter and an optional Codex session hook.**
 
+![feynman lint detects an unclosed ASCII box, then checks the corrected frame](.github/assets/demo.gif)
+
 ## Install
 
 Install the native Codex plugin from your terminal.
@@ -30,9 +32,7 @@ Start a new Codex session to use the skill. See
 [Installation options](#installation-options) for Claude Code, skills.sh,
 the Codex in-app installer, and the local hook and CLI.
 
-![feynman lint catching a broken box and passing a clean flow](.github/assets/demo.gif)
-
-From the repository root, run the GIF’s broken-box example with Node.js 22.18 or newer:
+From the repository root, run the demo’s broken-box example with Node.js 22.18 or newer:
 
 ```bash
 node bin/feynman.ts lint tests/fixtures/invalid-l01-unclosed-box.md
@@ -45,7 +45,8 @@ tests/fixtures/invalid-l01-unclosed-box.md:6:1: L01 error Unclosed box: '┌' at
 ```
 
 Close the frame and align both edges as in the [valid frame](tests/fixtures/valid-frame.md).
-The GIF ends with a separate [clean flow diagram](tests/fixtures/valid-flow.md).
+The demo reruns the check on the corrected frame. The CLI reports no errors and
+offers style suggestions. See also the [clean flow diagram](tests/fixtures/valid-flow.md).
 
 ## Why
 
