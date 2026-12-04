@@ -1,8 +1,8 @@
 schema: spec-driven
 
 context: |
-  Project: feynman — an open-source Codex-only plugin that injects a compact
-  Contract at SessionStart and provides a local ASCII Visual linter.
+  Project: feynman — an open-source ASCII visual explanation skill, with an
+  optional Codex SessionStart Contract and a local ASCII Visual linter.
 
   Canonical sources:
     - Repository conventions → AGENTS.md
@@ -16,9 +16,10 @@ context: |
   runtime is Node.js 22.18 or newer and the published package has zero runtime
   dependencies.
 
-  The supported target is Codex. The native marketplace plugin and npm CLI are
-  delivery paths for the same Contract. Planning is OpenSpec; archived change
-  records are historical context, not active requirements.
+  Codex and Claude Code have native plugins for the same standalone skill.
+  Compatible agents can also install that skill via the skills CLI. The
+  npm CLI and SessionStart hook target Codex. Planning is OpenSpec; archived
+  change records are historical context, not active requirements.
 
 rules:
   proposal:

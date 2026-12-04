@@ -1,0 +1,11 @@
+{
+  "name": "feynman",
+  "description": "Visual architecture, flows, trees, comparisons, and status diagrams for Claude Code.",
+  "author": {
+    "name": "apolenkov",
+    "url": "https://github.com/apolenkov/feynman"
+  },
+  "homepage": "https://github.com/apolenkov/feynman",
+  "repository": "https://github.com/apolenkov/feynman",
+  "license": "MIT"
+}

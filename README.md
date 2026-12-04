@@ -15,7 +15,7 @@
   <a href="https://skills.sh/apolenkov/feynman"><img alt="skills.sh" src="https://skills.sh/b/apolenkov/feynman"></a>
 </p>
 
-**feynman adds visual-explanation instructions to Codex: a skill that turns relationships into diagrams, an optional session hook, and an ASCII diagram linter.**
+**feynman turns relationships into ASCII diagrams in Codex, Claude Code, and compatible agents. The CLI includes a diagram linter and an optional Codex session hook.**
 
 ## Install
 
@@ -26,8 +26,9 @@ codex plugin marketplace add apolenkov/feynman --ref main
 codex plugin add feynman@feynman
 ```
 
-Start a new Codex session to use the skill. For the in-app installer, skills.sh,
-or the local hook and CLI, see [Installation options](#installation-options).
+Start a new Codex session to use the skill. See
+[Installation options](#installation-options) for Claude Code, skills.sh,
+the Codex in-app installer, and the local hook and CLI.
 
 ![feynman lint catching a broken box and passing a clean flow](.github/assets/demo.gif)
 
@@ -50,7 +51,7 @@ The GIF ends with a separate [clean flow diagram](tests/fixtures/valid-flow.md).
 
 Some answers are about relationships: what calls what, what happens first,
 which branch is taken. A diagram shows those at a glance. The native skill
-guides Codex through extracting relationships from text, choosing a readable
+guides the agent through extracting relationships from text, choosing a readable
 layout, and checking the finished diagram against the supplied facts. An
 optional local CLI installs session-wide diagram guidance and provides an ASCII
 linter.
@@ -63,7 +64,7 @@ establish explanation quality.
 
 ## Features
 
-- **Codex skill.** Extracts entities, relationship verbs, conditions and
+- **Visual explanation skill.** Extracts entities, relationship verbs, conditions and
   uncertainty from text, then picks a flow, graph, hierarchy, table or list.
 - **SessionStart hook (optional).** Restores the diagram rules on `startup`,
   `resume`, `compact` and `clear`, so they survive context compaction without
@@ -85,20 +86,29 @@ flows, trees, comparisons, priorities, and status summaries.
 Explanation requests work directly from the packaged skill; they do not need
 the CLI, a hook, network access, or local state setup.
 
-### skills.sh (Codex)
+### Native Claude Code plugin
 
-For teams that distribute skills through [skills.sh](https://www.skills.sh/),
-install the same Codex-only skill directly from this repository:
+In Claude Code, run:
 
-```bash
-npx skills add apolenkov/feynman --skill feynman --agent codex --global --yes
+```text
+/plugin marketplace add apolenkov/feynman
+/plugin install feynman@feynman
 ```
 
-For settings, the skill invokes an already installed local `feynman` executable
-from `PATH`, or an absolute executable path supplied by the user. It never uses
-a remote package runner or installs or updates the CLI as a side effect. The
-skills.sh catalog is indexed asynchronously after installations, so a newly
-released source can take a short time to appear in search.
+Start a new session and use `/feynman:feynman` followed by what you want to
+explain. The plugin includes the standalone visual explanation skill.
+
+### Other agents via skills.sh
+
+Run this from your project to install the same skill for OpenCode, or change
+`--agent opencode` to `--agent cursor` for Cursor:
+
+```bash
+npx skills add apolenkov/feynman --skill feynman --agent opencode
+```
+
+The [skills CLI](https://www.skills.sh/docs/cli) installs from this repository.
+Its anonymous install counts feed the skills.sh leaderboard.
 
 ### Local hook and CLI
 
@@ -115,10 +125,11 @@ idempotent. Uninstall with:
 feynman uninstall
 ```
 
-This persistent CLI setup is optional. Upgrade it only as a separate explicit
-action by installing the intended version; skill settings never trigger an
-install or upgrade. The GitHub project `apolenkov/feynman` and npm package
-`@albinocrabs/feynman` are the two distribution paths for the same project.
+This persistent CLI setup is optional. Feynman settings control the Codex
+hook. For a Codex settings request, the skill uses an existing `feynman`
+executable from `PATH` or an absolute executable path you provide. Upgrade by
+installing the intended version explicitly. The npm package
+`@albinocrabs/feynman` is built from `apolenkov/feynman`.
 Get the attestation URL with
 `npm view @albinocrabs/feynman@2.1.1 dist.attestations.url`. Open that URL and
 decode the SLSA attestation's base64 `bundle.dsseEnvelope.payload`; its
@@ -126,8 +137,8 @@ decode the SLSA attestation's base64 `bundle.dsseEnvelope.payload`; its
 source commit. Check these against the intended GitHub release. Provenance
 identifies the source and build; it does not establish that the code is safe.
 
-The native plugin supplies the Codex skill. The CLI installer registers the
-`SessionStart` hook that injects the selected ruleset into a session.
+The CLI installer registers the `SessionStart` hook that injects the selected
+ruleset into a Codex session.
 After installing or updating the hook, open `/hooks` in Codex, review and trust
 its current definition, then start a new session. Codex skips new or changed
 hooks until they are trusted. This step applies to the optional hook; standalone
@@ -135,7 +146,7 @@ skill explanations need no hook setup.
 
 ## Usage
 
-In Codex, ask for a visual explanation: architecture, a flow, a tree, a
+Ask for a visual explanation: architecture, a flow, a tree, a
 comparison, priorities or a status summary. The instructions separate meaning
 from layout: preserve entities, relationship verbs, conditions and uncertainty,
 then choose a flow, graph, hierarchy, table or list. Whole-text transformations
@@ -196,7 +207,7 @@ application         bin/commands/          CLI use cases
 adapters            bin/adapters/, hooks/  Codex filesystem and SessionStart integration
 lint subsystem      lib/lint/              parser, rules, reporter
 quality             tests/, scripts/       tests, checks, package build
-Codex distribution  plugins/feynman/       native marketplace plugin
+skill distribution  plugins/feynman/       native plugin manifests and shared skill
 documentation       docs/, CONTEXT.md      architecture, decisions, vocabulary
 specifications      openspec/specs/        active testable requirements
 ```

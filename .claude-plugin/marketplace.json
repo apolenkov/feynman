@@ -1,0 +1,13 @@
+{
+  "name": "feynman",
+  "description": "Feynman visual explanation and ASCII diagrams for Claude Code.",
+  "owner": {
+    "name": "apolenkov"
+  },
+  "plugins": [
+    {
+      "name": "feynman",
+      "source": "./plugins/feynman"
+    }
+  ]
+}

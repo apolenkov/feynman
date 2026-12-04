@@ -1,7 +1,9 @@
 # Launch guide
 
-feynman makes structured Codex answers readable with small terminal-native
-visuals. It is distributed as a native Codex plugin and an npm CLI.
+feynman makes structured answers readable with small terminal-native visuals.
+Install the standalone skill as a native Codex or Claude Code plugin, or use
+the skills CLI for another compatible agent. The npm CLI supplies the optional
+Codex hook and the diagram linter.
 
 ## Install
 
@@ -17,17 +19,26 @@ The optional CLI installation is persistent. The installer writes only to
 `~/.codex` and is idempotent. Verify the installed CLI with `feynman version`.
 Install a newer pinned version only as a separate explicit upgrade.
 
-## skills.sh discovery
+## Claude Code marketplace
 
-Feynman is also a public Codex skill source for skills.sh:
-
-```bash
-npx skills add apolenkov/feynman --skill feynman --agent codex --global --yes
+```text
+/plugin marketplace add apolenkov/feynman
+/plugin install feynman@feynman
 ```
 
-This installs the skill only for Codex. The catalog is populated from public
-sources and anonymous install telemetry, so search visibility is asynchronous;
-the repository remains the source of truth.
+In a new session, use `/feynman:feynman` followed by a visual explanation request.
+
+## skills.sh discovery
+
+Install the same standalone skill for a compatible agent:
+
+```bash
+npx skills add apolenkov/feynman --skill feynman --agent opencode
+```
+
+Use `--agent cursor` for Cursor or `--global` for a user-wide installation.
+The repository is the install source. Anonymous installs feed the catalog
+rankings without a separate submission.
 
 ## Release checklist
 

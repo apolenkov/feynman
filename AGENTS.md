@@ -28,9 +28,9 @@ TypeScript code linter.
 
 ## Scope
 
-feynman supports Codex only. The native marketplace plugin and npm CLI are the
-two delivery paths; the CLI always operates on `~/.codex` and has no target
-selection option.
+The standalone skill supports Codex, Claude Code, and compatible agents via
+the skills CLI. The npm CLI and SessionStart hook support Codex only. The CLI
+always operates on `~/.codex` and has no target selection option.
 
 ## Commits
 

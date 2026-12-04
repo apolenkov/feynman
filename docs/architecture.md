@@ -1,8 +1,8 @@
 # Architecture
 
-feynman is a small Codex-only plugin with a compact Onion / Ports-and-Adapters
-shape. The core has no knowledge of Codex or the filesystem; commands and
-adapters depend on that core, never the other way around.
+feynman combines a standalone visual explanation skill with a Codex runtime
+integration. The runtime uses ports and adapters. Commands and adapters depend
+on a core that has no knowledge of Codex or the filesystem.
 
 ```text
 Core — no I/O
@@ -69,10 +69,11 @@ feynman uninstall → remove feynman hook and active flag; keep state.json
 feynman lint      → lib/lint/ parser → rules → reporter
 ```
 
-The native marketplace package under `plugins/feynman/` exposes the Codex
-skill's self-contained visual-explanation instructions. The npm package supplies
-the linter, preferences CLI and compiled hook. The optional hook injects the
-separately maintained Contract; both delivery paths support Codex only.
+The Codex and Claude Code marketplaces both point to `plugins/feynman/`.
+Their manifests expose one self-contained skill, which the skills CLI can
+also install from the repository. The npm package supplies the linter, Codex
+preferences CLI and compiled hook. The optional Codex hook injects the
+separately maintained Contract.
 
 ## Explanation workflow
 
@@ -162,5 +163,5 @@ dependencies.
 See [CONTEXT.md](../CONTEXT.md) for domain vocabulary and
 [docs/adr/0001-typescript-source-with-packaging-build.md](adr/0001-typescript-source-with-packaging-build.md)
 for the source/package trade-off.
-See [ADR-0006](adr/0006-codex-only-ports-and-adapters.md) for the boundary
-decision.
+See [ADR-0006](adr/0006-codex-only-ports-and-adapters.md) for the runtime
+boundary and [ADR-0008](adr/0008-portable-native-skill.md) for skill distribution.

@@ -15,38 +15,28 @@ function read(rel: string): string {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
-const ACTIVE_SURFACES = [
+const RUNTIME_SURFACES = [
   '.agents',
   '.github',
-  'AGENTS.md',
-  'CONTEXT.md',
-  'CONTRIBUTING.md',
-  'PRIVACY.md',
-  'README.md',
-  'SECURITY.md',
   'bin',
-  'docs',
   'evals',
   'hooks',
   'install.sh',
   'lib',
-  'openspec',
   'package.json',
-  'plugins',
   'rules',
   'scripts',
   'uninstall.sh',
 ];
 
-function activeTextFiles(rel: string): string[] {
+function runtimeFiles(rel: string): string[] {
   const absolute = path.join(ROOT, rel);
   if (!fs.existsSync(absolute)) return [];
   const stat = fs.statSync(absolute);
   if (!stat.isDirectory()) return [rel];
-  if (rel === 'docs/adr' || rel === 'openspec/changes') return [];
   return fs
     .readdirSync(absolute, { withFileTypes: true })
-    .flatMap((entry) => activeTextFiles(path.join(rel, entry.name)));
+    .flatMap((entry) => runtimeFiles(path.join(rel, entry.name)));
 }
 
 describe('Codex-only package contract', () => {
@@ -132,8 +122,34 @@ describe('Codex-only package contract', () => {
     assert.equal(manifest['hooks'], undefined);
   });
 
-  it('keeps active product surfaces free of retired integrations', () => {
-    const files = ACTIVE_SURFACES.flatMap(activeTextFiles);
+  it('publishes a skill-only Claude Code plugin from the same root', () => {
+    const marketplace = parseJsonObject(read('.claude-plugin/marketplace.json'));
+    assert.equal(marketplace['name'], 'feynman');
+    assert.deepEqual(marketplace['plugins'], [{ name: 'feynman', source: './plugins/feynman' }]);
+    const manifest = parseJsonObject(read('plugins/feynman/.claude-plugin/plugin.json'));
+    assert.equal(manifest['name'], 'feynman');
+    for (const field of ['skills', 'commands', 'hooks', 'mcpServers', 'dependencies']) {
+      assert.equal(manifest[field], undefined);
+    }
+    assert.match(read('plugins/feynman/skills/feynman/SKILL.md'), /^name: feynman$/m);
+    for (const component of ['commands', 'hooks', '.mcp.json']) {
+      assert.equal(fs.existsSync(path.join(ROOT, 'plugins/feynman', component)), false);
+    }
+  });
+
+  it('keeps shared skill settings commands scoped to Codex', () => {
+    const skill = read('plugins/feynman/skills/feynman/SKILL.md');
+    const settings = read('plugins/feynman/skills/feynman/references/settings.md');
+    assert.match(skill, /In Codex, follow \[the settings reference\]\(references\/settings\.md\)/);
+    assert.match(
+      skill,
+      /In Claude Code and other agents,[\s\S]+?skip the state command\. Apply the same limit if the host is\s+unknown\./,
+    );
+    assert.match(settings, /state commands only in Codex\./);
+  });
+
+  it('keeps the CLI and hook free of retired runtime integrations', () => {
+    const files = RUNTIME_SURFACES.flatMap(runtimeFiles);
     for (const file of files) {
       const source = read(file);
       assert.doesNotMatch(
@@ -144,7 +160,6 @@ describe('Codex-only package contract', () => {
     }
     for (const retiredPath of [
       '.claude',
-      '.claude-plugin',
       'CLAUDE.md',
       'hooks/hooks.json',
       'hooks/feynman-lint.ts',

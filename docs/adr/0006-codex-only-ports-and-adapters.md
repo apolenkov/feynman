@@ -4,6 +4,9 @@ status: accepted
 
 # Keep feynman Codex-only with compact ports and adapters
 
+[ADR-0008](0008-portable-native-skill.md) narrows the Codex-only scope to the
+CLI and SessionStart integration.
+
 ## Context
 
 feynman used to carry several client-specific installation paths. That made a
