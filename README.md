@@ -242,10 +242,11 @@ of the project:
   Codex-only.
 - [ADR 0007](docs/adr/0007-disabled-issue-driven-night-factory.md) records an
   automated repair pipeline that was built with activation switched off. Its
-  trial runs, a manual one in October and scheduled ones from 2026-11-20,
-  failed closed. The schedule was disabled on 2026-11-22. On 2026-11-25 the
-  maintainer removed the pipeline from the repository (commit `407cd8b`)
-  instead of repairing it.
+  first manual scan in October failed closed and was fixed (`6e9cc7d`). After
+  the repository was recreated on 2026-11-19, the nightly run failed from
+  2026-11-20 because its pinned commit SHAs returned 404, and the schedule was
+  disabled on 2026-11-22. On 2026-11-25 the maintainer removed the pipeline
+  from the repository (commit `407cd8b`) instead of repairing it.
 
 Three controlled comparisons with and without the skill did not pass their
 acceptance gates. Their reports stay published with those results, starting
