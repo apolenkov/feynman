@@ -132,8 +132,8 @@ export function L01_box_closure(ast: ASTNode): Issue[] {
 // rules without disturbing them.
 
 export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined): Issue[] {
-  // Accept both raw text and AST shapes — most callers in this file pass the
-  // AST that the harness built; some pass plain text via fixtures harness.
+  // Accept both shapes: the linter passes the full document text (lib/lint/index.ts);
+  // a diagram node offsets reported lines by its startLine.
   const text = typeof textOrAst === 'string' ? textOrAst : (textOrAst?.content ?? '');
   const lineOffset = typeof textOrAst === 'string' ? 0 : (textOrAst?.startLine ?? 1) - 1;
   const lines = text.split('\n');
@@ -142,8 +142,8 @@ export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined)
   return lines.flatMap((line, i) =>
     Array.from(line.matchAll(tokenRe)).flatMap((m) => {
       const token = m[0];
-      // Hyphenated kebab tokens are project identifiers (worktree-agent-X,
-      // gsd-sdk, etc.) — whitelist regardless of script.
+      // Hyphenated kebab tokens are identifiers (package, branch or service
+      // names) — whitelist regardless of script.
       if (token.includes('-')) return [];
       // Numeric-suffixed alpha (foo123) — code identifier, whitelist.
       if (/^[A-Za-zА-Яа-яЁё]+\d+$/.test(token)) return [];
