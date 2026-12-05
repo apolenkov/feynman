@@ -19,7 +19,7 @@ Migration ladder:
 [Dual-run mode]
       |
       v
-[Replay 30 days of traffic] --> [Compare divergence < 1%] --> [Pilot 5% users]
+[Replay 30 days of traffic] --> [Compare divergence <= 1%] --> [Pilot 5% users]
       |
       v
 [Auto-scaling smoke] --> [Pilot 30% users] --> [100% rollout]
