@@ -220,14 +220,15 @@ sharing only small domain-neutral utilities. See
 
 ## How this project is built
 
-The maintainer sets each task, approves its requirements in
-[OpenSpec](openspec/specs/), and accepts every change. Coding agents write most
-of the code and documents: at commit `2c7c528` (2026-12-04), 243 of the 413
-commits on `main` carry a Claude co-author trailer. Since late November 2026
-each change goes through a pull request, the full `npm run ci` gate and a
-review in a fresh context, by default from another model family
-([review rules](REVIEW.md)); the maintainer merges. Earlier commits, including
-the removal described below, went to `main` directly.
+The maintainer sets the work, approves its requirements in
+[OpenSpec](openspec/specs/), and accepts every change; Dependabot opens
+dependency updates on its own schedule. Coding agents write most of the code
+and documents. At commit `2c7c528` (2026-12-04), 243 of the 413 commits on
+`main` carry a Claude co-author trailer. Since late November 2026 each change
+goes through a pull request and the full `npm run ci` gate, and the maintainer
+merges. The [review rules](REVIEW.md) ask for a review in a fresh context, by
+default from another model family. Many earlier commits, including the removal
+described below, went to `main` directly.
 
 Decisions are recorded in [docs/adr/](docs/adr/). These changed the direction
 of the project:
@@ -237,11 +238,14 @@ of the project:
   contract that can be checked.
 - [ADR 0006](docs/adr/0006-codex-only-ports-and-adapters.md) dropped the other
   client runtimes; [ADR 0008](docs/adr/0008-portable-native-skill.md) kept one
-  skill for every agent and left the CLI and hook Codex-only.
+  skill for Codex, Claude Code and compatible agents and left the CLI and hook
+  Codex-only.
 - [ADR 0007](docs/adr/0007-disabled-issue-driven-night-factory.md) records an
-  automated repair pipeline that was built with activation switched off. It was
-  never enabled. On 2026-11-25 the maintainer removed it from the repository
-  (commit `407cd8b`) instead of enabling it.
+  automated repair pipeline that was built with activation switched off. Its
+  trial runs, a manual one in October and scheduled ones from 2026-11-20,
+  failed closed. The schedule was disabled on 2026-11-22. On 2026-11-25 the
+  maintainer removed the pipeline from the repository (commit `407cd8b`)
+  instead of repairing it.
 
 Three controlled comparisons with and without the skill did not pass their
 acceptance gates. Their reports stay published with those results, starting
