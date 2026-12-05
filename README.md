@@ -218,6 +218,36 @@ the local Codex/filesystem adapters. The linter is a separate application path
 sharing only small domain-neutral utilities. See
 [Architecture](docs/architecture.md) for the full map and boundaries.
 
+## How this project is built
+
+The maintainer sets each task, approves its requirements in
+[OpenSpec](openspec/specs/), and accepts every change. Coding agents write most
+of the code and documents: 243 of the 413 commits on `main` carry a
+`Co-Authored-By: Claude` trailer. Each change goes through a pull request, the
+full `npm run ci` gate and a review in a fresh context, by default from another
+model family ([review rules](REVIEW.md)). The maintainer merges.
+
+Decisions are recorded in [docs/adr/](docs/adr/). Three of them changed the
+direction of the project:
+
+- [ADR 0002](docs/adr/0002-retire-gsd-adopt-openspec.md) retired the earlier
+  planning system and moved requirements to OpenSpec, so shipped behavior has a
+  contract that can be checked.
+- [ADR 0006](docs/adr/0006-codex-only-ports-and-adapters.md) dropped the other
+  client runtimes; [ADR 0008](docs/adr/0008-portable-native-skill.md) kept one
+  skill for every agent and left the CLI and hook Codex-only.
+- [ADR 0007](docs/adr/0007-disabled-issue-driven-night-factory.md) records an
+  automated repair pipeline that was built with activation switched off. It was
+  never enabled. On 2026-11-25 the maintainer removed it from the repository
+  (commit `407cd8b`) instead of enabling it.
+
+Three controlled comparisons with and without the skill did not pass their
+acceptance gates. Their reports stay published unchanged, starting with
+[the latest one](docs/evaluation-3ab9de4.md).
+
+A longer write-up in Russian:
+[how I run open source with coding agents](https://apolenkov.github.io/open-source/).
+
 ## Development
 
 ```bash
