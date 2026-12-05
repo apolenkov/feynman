@@ -1,5 +1,10 @@
 # Token Economy in Planning
 
+> Historical design note for v0.5.0. The figures below compare character counts
+> of simulated responses; they do not measure explanation quality. Later controlled
+> comparisons did not show clearer answers than ordinary Codex responses: see the
+> [evaluation report](evaluation-3ab9de4.md).
+
 ## Why plan documents bloat
 
 When a model describes a pipeline or decision tree in prose, the reader has to
@@ -51,7 +56,7 @@ v0.3.x baseline  █████████████████████
 v0.5.x-A         █████████████████████████                     245  −43.8%
 v0.5.x-B         ████████████████████████████                  275  −36.9%
 v0.5.x-C         ██████████████████████████                    259  −40.6%
-v0.5.x-ABC  ▶    ████████████████████                          197  −54.7%  ← winner
+v0.5.x-ABC  ▶    ████████████████████                          197  −54.7%  ← shortest
 ```
 
 All four candidates passed ≥ 95% lint compliance. ABC is the production rule

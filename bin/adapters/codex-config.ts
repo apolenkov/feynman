@@ -43,7 +43,7 @@ export interface CodexConfig {
   readonly flagPath: string;
 }
 
-// Resolve paths using os.homedir() — never tilde literal (bug #8810)
+// Resolve paths using os.homedir(), never a tilde literal (see ADR 0003).
 const HOME = os.homedir();
 
 export function codexConfig(): CodexConfig {

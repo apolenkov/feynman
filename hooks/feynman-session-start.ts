@@ -25,7 +25,7 @@ const RULES_PATH =
 function readRules(intensity: string): string {
   const rulesContent = fs.readFileSync(RULES_PATH, 'utf8');
 
-  // Sanity: <intensity> tag pairs must balance (WR-02).
+  // Sanity: <intensity> tag pairs must balance.
   if (!assertTagPairs(rulesContent)) return '';
 
   return readRulesForIntensity(rulesContent, intensity);
@@ -59,7 +59,7 @@ function handleSessionStart(input: string): void {
     const rulesText = readRules(state.intensity);
     if (rulesText === '') process.exit(0);
 
-    // Apply output_style suffix (Phase 10 STYLE-03).
+    // Apply the output_style suffix.
     // Shared helper: invalid values fall back to 'full' (no suffix) for safety.
     const styledRules = applyOutputStyle(rulesText, state.output_style);
 
@@ -72,7 +72,7 @@ function handleSessionStart(input: string): void {
       // Keep injection available when local state bookkeeping cannot be updated.
     }
 
-    // SessionStart accepts plain stdout as context, matching caveman's hook shape.
+    // SessionStart accepts plain stdout as context.
     process.stdout.write(styledRules);
   } catch (_) {
     process.exit(0);
