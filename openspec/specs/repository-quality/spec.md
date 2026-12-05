@@ -88,6 +88,57 @@ mutation and hidden state changes are not permitted.
 - **THEN** prepare the concrete change and request the necessary user decision
 - **AND** continue independent authorized local work.
 
+### Requirement: Reproducible workflow tool installation
+
+CI and release workflows SHALL install their npm-distributed tools from integrity-locked dependencies.
+
+#### Scenario: Release rehearsal and publication
+
+- **WHEN** the release workflow installs dependencies and builds or publishes a package
+- **THEN** both jobs use the same exact Node version and its bundled npm, check the executing npm meets the Trusted Publishing minimum before release writes, and run native tests with the locked Codex CLI
+
+### Requirement: Preserve diagram behavior with linear token matching
+
+The parser, linter and autofixer SHALL preserve diagram recognition, issue details and corrected text. Bracket label and flow arrow matching SHALL take linear time in the input length.
+
+#### Scenario: Mixed and unfinished labels
+
+- **WHEN** a diagram contains nested openings, empty labels, multiple arrows or an unfinished label
+- **THEN** the parser, linter and autofixer produce the same results as before remediation
+
+#### Scenario: Long unfinished label
+
+- **WHEN** a generic or Mermaid fence contains 100,000 consecutive opening brackets
+- **THEN** parsing, linting and autofixing complete within the regression time budget
+
+### Requirement: Inspect and read files through the opened descriptor
+
+Repository maintenance tools SHALL inspect metadata and read content through the same descriptor. Size-limited readers SHALL enforce their byte limit even when the source grows.
+
+#### Scenario: Source snapshot
+
+- **WHEN** the reproducibility check hashes a regular source file
+- **THEN** its mode and contents come from the same opened file
+
+#### Scenario: Source exceeds its read limit
+
+- **WHEN** a factory input exceeds its limit at open time or during reading
+- **THEN** the reader refuses the input and closes the descriptor
+
+### Requirement: Review growth of implementation units
+
+The project SHALL review implementation modules above 300 significant lines and functions above 50 significant lines. A retained exception SHALL identify the rule, path, symbol, reason, stable fingerprint and verification that protects its behavior. A reduction elsewhere SHALL NOT offset a new exception.
+
+#### Scenario: A change introduces a long function
+
+- **WHEN** a production or automation function exceeds the review threshold for the first time
+- **THEN** the change must either separate cohesive responsibilities with characterization tests or document a specific reviewed exception
+
+#### Scenario: An existing exception changes identity
+
+- **WHEN** a reviewed exception disappears and another symbol crosses the same threshold
+- **THEN** the new symbol requires its own review even if the total violation count stays constant
+
 ## Acceptance matrix
 
 | ID | Required outcome | Acceptance evidence |
