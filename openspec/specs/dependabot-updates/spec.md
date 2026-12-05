@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change monthly-dependabot-single-pr. Update Purpose after archive.
+Keep dependency updates predictable: Dependabot raises version updates once a month in one grouped pull request with a small open pull request limit, while security updates stay separate.
 
 ## Requirements
 

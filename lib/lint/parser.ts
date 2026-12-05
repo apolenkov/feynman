@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // lib/lint/parser.ts — ASCII diagram block parser
 // Returns AST: [{type:'diagram', content, startLine, endLine, indent}]
-// Detection: ``` fences (generic only) OR standalone blocks ≥15% box-drawing chars, ≥3 lines
+// Detection: ``` fences (generic only) OR standalone blocks ≥15% box-drawing chars, ≥3 non-space chars
 // Zero deps. ESM only.
 
 import { hasFlowArrow } from './arrows.ts';

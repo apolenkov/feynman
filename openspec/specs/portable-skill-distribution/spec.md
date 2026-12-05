@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-claude-code-plugin. Update Purpose after archive.
+Ship one visual explanation skill to Codex, Claude Code and other agents from a single checked-in skill tree, without requiring the CLI, the hook or local state.
 
 ## Requirements
 
