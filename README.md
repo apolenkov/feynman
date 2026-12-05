@@ -222,13 +222,15 @@ sharing only small domain-neutral utilities. See
 
 The maintainer sets each task, approves its requirements in
 [OpenSpec](openspec/specs/), and accepts every change. Coding agents write most
-of the code and documents: 243 of the 413 commits on `main` carry a
-`Co-Authored-By: Claude` trailer. Each change goes through a pull request, the
-full `npm run ci` gate and a review in a fresh context, by default from another
-model family ([review rules](REVIEW.md)). The maintainer merges.
+of the code and documents: at commit `2c7c528` (2026-12-04), 243 of the 413
+commits on `main` carry a Claude co-author trailer. Since late November 2026
+each change goes through a pull request, the full `npm run ci` gate and a
+review in a fresh context, by default from another model family
+([review rules](REVIEW.md)); the maintainer merges. Earlier commits, including
+the removal described below, went to `main` directly.
 
-Decisions are recorded in [docs/adr/](docs/adr/). Three of them changed the
-direction of the project:
+Decisions are recorded in [docs/adr/](docs/adr/). These changed the direction
+of the project:
 
 - [ADR 0002](docs/adr/0002-retire-gsd-adopt-openspec.md) retired the earlier
   planning system and moved requirements to OpenSpec, so shipped behavior has a
@@ -242,8 +244,8 @@ direction of the project:
   (commit `407cd8b`) instead of enabling it.
 
 Three controlled comparisons with and without the skill did not pass their
-acceptance gates. Their reports stay published unchanged, starting with
-[the latest one](docs/evaluation-3ab9de4.md).
+acceptance gates. Their reports stay published with those results, starting
+with [the latest one](docs/evaluation-3ab9de4.md).
 
 A longer write-up in Russian:
 [how I run open source with coding agents](https://apolenkov.github.io/open-source/).
