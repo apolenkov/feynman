@@ -21,6 +21,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         node: [22, 24, 26]
+        # Hosted macOS runners are scarce: on 2026-12-04 two macOS jobs were cancelled
+        # after 15 minutes without a runner. Ubuntu covers every supported Node release;
+        # macOS runs the oldest supported major (22), which is also the required status check.
+        exclude:
+          - os: macos-latest
+            node: 24
+          - os: macos-latest
+            node: 26
 
     steps:
       - name: Checkout
