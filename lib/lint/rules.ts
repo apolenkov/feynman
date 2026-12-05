@@ -142,8 +142,8 @@ export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined)
   return lines.flatMap((line, i) =>
     Array.from(line.matchAll(tokenRe)).flatMap((m) => {
       const token = m[0];
-      // Hyphenated kebab tokens are identifiers (package, branch or service
-      // names) — whitelist regardless of script.
+      // Any token with a hyphen counts as an identifier (package, branch or
+      // service name) and is skipped regardless of script.
       if (token.includes('-')) return [];
       // Numeric-suffixed alpha (foo123) — code identifier, whitelist.
       if (/^[A-Za-zА-Яа-яЁё]+\d+$/.test(token)) return [];
