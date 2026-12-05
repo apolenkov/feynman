@@ -222,8 +222,8 @@ sharing only small domain-neutral utilities. See
 
 The maintainer sets the work, approves its requirements in
 [OpenSpec](openspec/specs/), and accepts every change; Dependabot opens
-dependency updates on its own schedule. Coding agents write most of the code
-and documents. At commit `2c7c528` (2026-12-04), 243 of the 413 commits on
+dependency updates on its own schedule. Coding agents write code and
+documents. At commit `2c7c528` (2026-12-04), 243 of the 413 commits on
 `main` carry a Claude co-author trailer. Since late November 2026 each change
 goes through a pull request and the full `npm run ci` gate, and the maintainer
 merges. The [review rules](REVIEW.md) ask for a review in a fresh context, by
