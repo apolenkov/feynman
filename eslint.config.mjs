@@ -1,6 +1,6 @@
 import tsPlugin from '@typescript-eslint/eslint-plugin';
 
-// R08 size gate for implementation code. Tests and generated files stay outside.
+// Size gate for implementation code. Tests and generated files stay outside.
 // Reviewed exceptions live in tests/fixtures/size-policy.json; tests/size-policy.test.ts
 // matches each one by rule, path, symbol and declaration identity.
 export const SIZE_RULES = {

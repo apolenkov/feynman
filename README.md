@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/apolenkov/feynman/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/apolenkov/feynman/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/@albinocrabs/feynman"><img alt="npm" src="https://img.shields.io/npm/v/@albinocrabs/feynman?color=2563EB"></a>
-  <a href="https://api.npmjs.org/downloads/point/2026-01-01:2026-11-22/@albinocrabs%2Ffeynman">npm downloads, Jan 1 to Nov 22, 2026</a>
+  <a href="https://www.npmjs.com/package/@albinocrabs/feynman"><img alt="npm downloads, last 18 months" src="https://img.shields.io/npm/d18m/@albinocrabs/feynman?color=2563EB"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/apolenkov/feynman?color=2563EB"></a>
   <img alt="Node.js 22.18+" src="https://img.shields.io/badge/node-%E2%89%A522.18-2563EB">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-2563EB">
@@ -18,6 +18,9 @@
 **feynman turns relationships into ASCII diagrams in Codex, Claude Code, and compatible agents. The CLI includes a diagram linter and an optional Codex session hook.**
 
 ![feynman lint detects an unclosed ASCII box, then checks the corrected frame](.github/assets/demo.gif)
+
+The demo shows the linter. To see what the skill changes in an answer, compare the
+same question answered [without and with feynman](examples/service-migration.md).
 
 ## Install
 
