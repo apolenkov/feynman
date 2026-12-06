@@ -102,7 +102,7 @@ it('inspects packed members, then runs the installed CLI, registered hook and li
         settings,
         stale.replace(JSON.stringify('node /stale/feynman-session-start.ts'), JSON.stringify(hook)),
       );
-      return fx.ok(`│ hook:     ${hookScript}\n`);
+      return fx.ok(`│ hook:     ${hookScript} │\n`);
     }
     if (command === hook) {
       assert.equal(options.env['HOME'], home);

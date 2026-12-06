@@ -375,7 +375,7 @@
       "file": "scripts/release-smoke.ts",
       "symbol": "<file>",
       "identity": "65a49378772f53f9842c73dcb4e36000023344efd90d2a4709361cb6fad873cb",
-      "lines": 307,
+      "lines": 308,
       "owner": "release automation",
       "reason": "Package inspection moved out by R05; isolated installation, hook invocation and cleanup remain together by design.",
       "test": "tests/release-smoke-lifecycle.test.ts"

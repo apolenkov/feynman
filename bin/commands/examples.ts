@@ -144,9 +144,9 @@ export function cmdExamples(args: readonly string[]): void {
 
   console.log('Available examples:\n');
   for (const entry of entries) {
-    const q = entry.question !== '' ? ` — ${entry.question}` : '';
+    const suffix = entry.question !== '' ? ` — ${entry.question}` : '';
     console.log(`- ${entry.name}`);
-    console.log(`  ${entry.title}${q !== '' ? ` — ${q}` : ''}`);
+    console.log(`  ${entry.title}${suffix}`);
   }
   process.exit(0);
 }
