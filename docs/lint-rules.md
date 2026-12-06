@@ -349,10 +349,10 @@ column-precise drift on every offending row, including the bottom `┘`.
 **Source:** [`L09_right_edge_alignment`](../lib/lint/frame-geometry.ts)
 
 L09 uses visual-column indexing via the shared `lib/lint/width.ts` helper:
-ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F), zero-width
-joiners (U+200B..U+200F), variation selectors (U+FE00..U+FE0F), and BOM strip
+ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F and U+20D0..U+20FF),
+zero-width joiners (U+200B..U+200F), variation selectors (U+FE00..U+FE0F), and BOM strip
 to width 0; East Asian Width W and F characters (CJK, emoji) count as 2 cols,
-and so does a narrow symbol followed by U+FE0F, such as `⚠️`. Lines with no
+and so does any narrow character followed by U+FE0F, such as `⚠️`. Lines with no
 `│` (decorative gap lines) are skipped. Frames that never close are not
 flagged here — L01 reports unclosed frames separately.
 

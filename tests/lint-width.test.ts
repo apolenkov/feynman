@@ -103,6 +103,12 @@ describe('visualWidth: variation selectors', () => {
     assert.equal(codes.includes('L09'), false);
   });
 
+  it('counts a keycap emoji as two columns', () => {
+    for (const keycap of ['1\ufe0f\u20e3', '#\ufe0f\u20e3', '*\ufe0f\u20e3']) {
+      assert.equal(visualWidth(keycap), 2);
+    }
+  });
+
   it('counts the text-presentation selector U+FE0E as zero columns', () => {
     assert.equal(visualWidth('\u2192\ufe0e'), 1);
   });
