@@ -31,12 +31,12 @@ All notable changes to this project are documented here.
   before (#44).
 - The `install`, `bootstrap` and `doctor` banners print closed frames of equal
   width, and `feynman examples` prints one dash before the question (#45).
-- `feynman-lint` counts `⌛`, other emoji and the other characters with East
-  Asian Width W or F in Unicode 17 as two columns, as terminals draw them. A
-  character followed by U+FE0F, such as `⚠️`, and keycaps such as `1️⃣` count
-  as two columns too. A frame that is level on screen no longer gets L01, L08
-  or L09 errors, and `--fix` aligns it correctly. Frames padded for the old
-  one-column count now get L08 and L09 and need realigning (#49).
+- `feynman-lint` counts `⌛` and the other characters with East Asian Width W
+  or F in Unicode 17, such as `✅` and `🚀`, as two columns, as terminals draw
+  them. A character followed by U+FE0F counts as two columns, so `😀️` and
+  keycaps such as `1️⃣` are no longer three. A frame that is level on screen no
+  longer gets L01, L08 or L09 errors, and `--fix` aligns it correctly. Frames
+  padded for the old count now get the same errors and need realigning (#49).
 - L02 reports a last `├──` at depth 2 or deeper that should be `└──`; before,
   another branch below with the same prefix hid it (#49).
 
