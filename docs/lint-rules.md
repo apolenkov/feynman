@@ -615,11 +615,13 @@ fixes — L11 silent (whitelisted), L13 fires. A unit test
 
 **What:** A diagram block that touches prose without a blank line. The rule
 checks fenced blocks opened with a bare ``` fence (no language tag) that the
-parser classifies as diagrams (`looksLikeDiagram` in
-[`lib/lint/parser.ts`](../lib/lint/parser.ts): a high share of box-drawing or
-arrow characters, tree branches, labeled boxes with arrows, or pipe-table
-rows) and that also contain a line-drawing character or a flow arrow
-(`DIAGRAM_CHAR_RE` in [`lib/lint/frame-economy.ts`](../lib/lint/frame-economy.ts)).
+parser classifies as diagrams (`looksLikeDiagram` and the `hasFencedBoxPattern`
+check in [`lib/lint/parser.ts`](../lib/lint/parser.ts): a high share of box-drawing or
+arrow characters, tree branches, labeled boxes with arrows, pipe-table rows,
+or two bracketed labels on one line) and that also contain a line-drawing
+character (`DIAGRAM_CHAR_RE` in
+[`lib/lint/frame-economy.ts`](../lib/lint/frame-economy.ts)) or a flow arrow
+(`hasFlowArrow` in [`lib/lint/arrows.ts`](../lib/lint/arrows.ts)).
 It warns when the line directly before the opening fence, or directly after
 the closing fence, is prose. For borderline blocks the code is the reference.
 
@@ -697,9 +699,11 @@ ambiguous to auto-convert.
 - Every inner line matches a state marker (`← готов`, `✓ done`, `done`, etc.).
   This is a status frame; L11 handles its conversion path.
 
-**Known limitation:** a frame whose bottom border contains `┴` is not recognised
-as a frame (`BOT_RE` in [`lib/lint/frames.ts`](../lib/lint/frames.ts)), so L15
-does not check it.
+**Known limitation:** a bottom border that contains `┴` is not recognised
+(`BOT_RE` in [`lib/lint/frames.ts`](../lib/lint/frames.ts)), so such a frame is
+not checked on its own. If another frame at the same indent follows in the same
+block, L15 pairs the first top border with that frame's bottom border and
+checks both as one.
 
 **Source:** [`L15_homogeneous_frame`](../lib/lint/frame-economy.ts)
 
