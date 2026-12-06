@@ -7,9 +7,9 @@ source-fact preservation and actual installed delivery paths. The comparisons
 below remain historical evidence, including their failures; they are not
 retroactively passed by the new protocol.
 
-The rewritten skill is compared with a plain answer under the
-[paired comparison plan](paired-comparison-plan.md), fixed on 2026-12-06 before
-any generation.
+The rewritten skill is compared with answers from the same model without
+Feynman under the [paired comparison plan](paired-comparison-plan.md), fixed on
+2026-12-06 before any generation.
 
 `evals.json` preserves the original 20 scenario IDs and categories. Version 1
 replaces open-ended and time-dependent assumptions with supplied facts and

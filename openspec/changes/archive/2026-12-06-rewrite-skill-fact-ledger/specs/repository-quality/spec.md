@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: a rewritten skill is compared with a plain answer under a plan fixed in advance
+### Requirement: a rewritten skill is compared with answers without Feynman under a plan fixed in advance
 
 A rewritten skill SHALL be compared with the same model answering without Feynman under a plan committed before generation. The plan SHALL fix the conditions, task files, per-task outcome and pass rule, and the hashes of the task files SHALL be recorded before the first model call. Tasks SHALL include tasks written by someone who has not seen the skill. Every attempt SHALL be kept, and the rule SHALL NOT change after outputs are seen.
 

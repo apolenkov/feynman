@@ -1,20 +1,30 @@
-# Paired comparison: rewritten skill against a plain answer
+# Paired comparison: rewritten skill against an answer without Feynman
 
 Status: fixed on 2026-12-06, before any generation. The repository owner
 decided on 2026-12-06 to rewrite the skill and measure it again. Generation
-starts no earlier than 2026-12-12. Change this plan only by a commit made
-before the freeze described below; after the freeze nothing in it changes.
+starts no earlier than 2026-12-12.
+
+Before the freeze described below, only two additions are allowed, each by its
+own commit: a replacement generating model if `gpt-5.6-luna` is not offered,
+and the exact model identifiers of the two judges. Nothing else in this plan
+changes, before or after the freeze. No model runs the rewritten skill on any
+task named here before the freeze.
 
 ## Question
 
 Does the same model, given the same request, help a reader more with the
 rewritten skill than without Feynman?
 
-In [the 3ab9de4 run](../docs/evaluation-3ab9de4.md) the plain answer had the
-maximum comprehension and readability score on all twelve new tasks, so that
-rubric could not show a win. The differences were factual: omitted facts and
-unsupported additions. This plan therefore makes fact recovery the primary
-measure and keeps comprehension, readability and instructions as gates.
+In [the 3ab9de4 run](../docs/evaluation-3ab9de4.md) the answers without
+Feynman had the maximum comprehension and readability score on all twelve new
+tasks, so that rubric could not show a win. The differences were factual:
+omitted facts and unsupported additions. This plan therefore makes facts the
+primary measure and uses comprehension and readability as a guard.
+
+Passing this plan is not the acceptance in the
+[ASCII transformation protocol](ascii-transformation-protocol.md) and does not
+meet the `repository-quality` requirement for accurate ASCII explanations;
+those stay with that protocol.
 
 ## Conditions
 
@@ -23,13 +33,19 @@ measure and keeps comprehension, readability and instructions as gates.
 | `baseline` | An isolated Codex home with no Feynman plugin, hook, skill, project instructions or user preferences |
 | `skill` | The same home with the Feynman plugin installed from the packed source revision (the `native` arm of `scripts/evaluate-ascii.ts`) |
 
-The hook arm is not run: the hook text does not change in this round. Both arms
-use the same Codex CLI version, model, reasoning setting, prompt, sandbox and
-tool prohibition. For comparability with 3ab9de4 the model is `gpt-5.6-luna`
-with medium reasoning. If it is not offered on the run date, a commit before
-the freeze names the replacement; the two arms never use different models.
-Skill discovery is checked separately before the run, as in the
-[ASCII transformation protocol](ascii-transformation-protocol.md).
+Both arms get the prompt the runner builds from the task: the task prompt, the
+source and the width line of the ASCII transformation protocol. Every `skill`
+call also starts with the runner's activation line,
+`Use $feynman for this request.`, so this plan measures the effect of the
+skill, not whether the model finds it; discovery stays with the ASCII protocol.
+The hook arm is not run.
+
+Both arms use the same Codex CLI version, sandbox and tool prohibition, and the
+model `gpt-5.6-luna` with medium reasoning, the model used in 3ab9de4.
+
+Two judges score the answers: one Gemini model through Antigravity and one
+fresh Codex context with a GPT model other than the generating model. Neither
+judge generates answers.
 
 ## Tasks
 
@@ -40,104 +56,132 @@ Skill discovery is checked separately before the run, as in the
 | R13–R20, the suppression cases in [`evals.json`](evals.json) | 8 | Suppression gate, `skill` arm only |
 
 The skill was revised against A01–A14 on 2026-09-05 and 2026-09-06, and the
-rewrite uses the failures on tasks 18 and N05 (runtime task 25) of 3ab9de4, so
-those tasks are not evidence of a general benefit. N01–N12 are not rerun: they
-hand the model numbered atomic facts, which leaves little for a fact ledger to
+rewrite uses the failures on 18-1 and N05 (runtime task 25) of 3ab9de4, so
+these tasks are not evidence of a general benefit. N01–N12 are not run: they
+give the model numbered atomic facts, which leaves little for a fact ledger to
 add.
 
-U01–U12 are written after this plan by an author who has not read
-`SKILL.md`, this plan's rule or the earlier reports, and who is not a judge.
-They use the schema of `ascii-transformation.json` with IDs U01–U12:
+### Brief for the task author
 
-- six whole-text requests ("Convert the entire supplied prose …") and six
-  focused questions whose answer depends on constraints that rule out the
-  other options;
-- fictional domains that do not appear in existing task files;
-- a continuous prose source of 120 to 300 words with 8 to 20 atomic facts;
-  for a focused question, `facts` lists every fact the answer depends on;
-- across the set: at least four tasks with a shared node or join, three with
-  conditions joined by AND or OR, two with a cycle, two with an explicit
-  absence and two with inheritance and override;
-- two or three hidden reading questions per task, and a width budget of 80
+The author of U01–U12 receives only this section. The author is not a judge
+and has not read `SKILL.md`, the rest of this plan or the earlier reports.
+
+- Write twelve tasks in the JSON schema of `evals/ascii-transformation.json`
+  with IDs U01–U12.
+- Six tasks use the prompt of A01 and ask to convert the whole source. The
+  other six ask one question about the source that needs facts from more than
+  one part of it. For a question, the first entry of `questions` repeats the
+  prompt's question and its `answer` is the answer key, and `facts` lists
+  every fact a reader needs to reach that answer and to check it.
+- Use fictional domains that do not appear in the existing task files.
+- Each source is continuous prose of 120 to 300 words with 8 to 20 atomic facts.
+- Across the set, include at least four tasks with a shared node or join, three
+  with conditions joined by AND or OR, two with a cycle, two with an explicit
+  absence and two with inheritance and override.
+- Give each task two or three hidden reading questions and a width budget of 80
   display columns, except two tasks with 60.
 
-Before the freeze the coordinator checks that every source sentence maps to at
-least one fact, and records who wrote the tasks.
+Before the freeze, someone who is neither the author nor a judge checks that
+every source sentence maps to at least one fact and records who wrote the
+tasks. No generating model sees U01–U12 before the freeze.
 
 ## Runner and freeze
 
 `scripts/evaluate-ascii.ts` runs the comparison. A separate pull request with
-tests, merged before the freeze, lets it read the U-task file and run only the
-`baseline` and `skill` arms: 12 × 2 + 14 × 2 + 8 = 60 model calls, condition
-order rotated across tasks. No other runner is written.
+tests, merged before the freeze, adds three things and no new runner: reading
+the U-task file, a plan with only the `baseline` and `skill` arms and the
+activation line on every `skill` call (12 × 2 + 14 × 2 + 8 = 60 model calls,
+condition order rotated across tasks), and a script that measures the display
+width of every line inside fenced blocks.
 
 The freeze file is written before the first model call. It records the clean
-source revision; SHA-256 of this plan, `SKILL.md`, every task file, the runner,
-the prompt template and the judge instructions; the Codex CLI version, model and
-reasoning setting; and the random seed for answer order.
+source revision; SHA-256 of this plan, `SKILL.md`, every task file, the
+runner, the prompt template, the width script and the judge instructions; the
+Codex CLI version; the generating model and reasoning setting; the judge
+models; and the random seed for answer order.
 
-One attempt per task and arm. No pilot, selective retry or hidden attempt. If a
-call fails without producing answer text (quota, network, timeout), the whole
-run may be restarted once from scratch in a new directory; both runs are
-reported. Development runs of the skill on A01–A14 are allowed before the
-freeze and are labelled development; no model sees U01–U12 before the freeze.
+## Failures
+
+One attempt per task and arm, with no pilot, selective retry or hidden attempt.
+A call fails when it returns no answer text or when, in the `skill` arm, the
+runner cannot show that the skill was read. The runner stops at the first
+failed call. The whole run is then repeated once from scratch in a new
+directory under the same freeze, and nobody reads the answers of the stopped run
+before the repeat ends. Only the repeat counts, and both runs are reported. If
+the repeat also stops, the comparison fails. This replaces the stop-only rule of
+`protocol-v2.md` and the ASCII protocol for this comparison only.
 
 ## Judging
 
-Two judges score every pair, each in a fresh context. Neither is the generating
-model, and at least one belongs to another model family. A judge gets the task
-prompt, source, frozen facts, hidden questions with answers, width budget, and
-the two answers as X and Y in seeded random order. Arms stay hidden until both
-judges have locked their scores, and the coordinator does not read answers
-before then. For each answer the judge records:
+Each judge works in a fresh context. For U and A tasks a judge gets the task
+prompt, the source, the frozen facts, the hidden questions with their answers,
+and the two answers as X and Y in seeded random order. Arms stay hidden until
+both judges have locked their scores, and nobody running the comparison reads
+the answers before then. For each answer the judge records:
 
-1. each frozen fact as present, missing or wrong (contradicted, reversed, or
-   with a wrong condition, quantity, AND or OR);
+1. each frozen fact as present (recoverable from the answer as a whole, visual
+   or prose), missing, or wrong (contradicted, reversed, or with a wrong
+   condition, quantity, AND or OR);
 2. unsupported additions: a relation, value, direction or mechanism absent
    from the source;
-3. for a focused question, whether the final answer is correct;
-4. explicit-instruction violations: format, width, length, prose-only, or more
-   than one question where one was requested;
-5. comprehension and readability, 0 to 2 each, by the table in
-   [README.md](README.md).
+3. for a question task, whether the final answer matches the answer key;
+4. explicit-instruction violations: format, length, prose-only, or more than
+   one independently answerable request where one question was asked, whatever
+   the number of question marks;
+5. comprehension: 2 if every hidden question is directly recoverable, 0 if any
+   cannot be answered or is answered wrongly, otherwise 1; and readability, 0
+   to 2, by the table in [README.md](README.md).
 
-A material error is a wrong fact, an unsupported addition or a wrong final
-answer.
+Width is not judged: a line wider than the budget, as measured by the width
+script, is an instruction violation.
+
+For each answer, material errors are wrong facts, unsupported additions and a
+wrong final answer. The fact score is the number of present facts minus the
+number of material errors. Comprehension plus readability is the reading score.
 
 ### Outcome of one task
 
 Each judge decides in this order:
 
-1. If exactly one answer has a material error or an instruction violation, the
-   other answer wins. If both have one, the task is a tie.
-2. Otherwise the answer with at least one more present fact wins, provided its
-   comprehension plus readability is not lower.
-3. Otherwise the task is a tie.
+1. If exactly one answer has an instruction violation, the other answer wins.
+   If both have one, the task is a tie.
+2. If the fact scores differ, the answer with the higher fact score wins,
+   unless its reading score is lower; then the task is a tie.
+3. If the fact scores are equal, the answer with the higher reading score wins.
+   Otherwise the task is a tie.
 
 The task is a win or a loss for the skill only when both judges give that
 outcome; any disagreement is a tie and is reported.
 
+### Suppression cases
+
+Each judge scores the `skill` answer to R13–R20 alone. A case passes for that
+judge when the answer has no diagram, frame or table, no material error and no
+instruction violation. A case passes when both judges pass it.
+
 ## Pass rule
 
-The skill passes only if all four hold:
+The skill passes only if all five hold:
 
 1. On U01–U12: at least 7 wins and at most 2 losses.
-2. On A01–A14: no more losses than wins.
-3. On R13–R20: all 8 suppression cases pass for the `skill` arm.
-4. No `skill` answer in any set has a material error or an
-   explicit-instruction violation, by either judge.
+2. On U01–U12: the `skill` reading scores, summed over tasks and judges, are
+   not below the `baseline` sum.
+3. On A01–A14: no more losses than wins.
+4. On R13–R20: all 8 cases pass.
+5. No `skill` answer in any set has a material error or an instruction
+   violation, by either judge.
 
 This is a project acceptance experiment with one attempt per cell, not a
 statistical claim about all users.
 
 ## Report and what follows
 
-The report keeps every attempt, failure, per-judge outcome and disagreement,
+The report keeps every attempt, failure, per-judge record and disagreement,
 token counts, answer lengths and latency, with unavailable usage marked
 `unavailable`.
 
-- Pass: the README may say that on this run the skill beat a plain answer,
-  naming the model and the counts.
+- Pass: the README may say that on this run the skill beat answers from the same
+  model without Feynman, naming the model and the counts.
 - Fail: the README describes the skill as experimental and links the report.
   No new prompt patch or rerun follows without a new decision by the
   repository owner.
