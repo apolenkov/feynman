@@ -137,6 +137,14 @@
       "test": "tests/diagram-properties.test.ts"
     },
     {
+      "file": "lib/lint/arrows.ts",
+      "owner": "arrowStart",
+      "mutationHash": "db677e6d9d84442e843ad74285df383d0303c0f8d7e7221a96ca17cfe6a37572",
+      "count": 2,
+      "reason": "A local cursor walks back over the arrow shaft and reads each character once, so a long run of - or ─ costs linear time.",
+      "test": "tests/lint-bounded-work.test.ts"
+    },
+    {
       "file": "lib/lint/boxes.ts",
       "owner": "boxes",
       "mutationHash": "04977f03a00416f26a01afac0d05b3ed644cce705783643f78f8afb77ad47a6d",

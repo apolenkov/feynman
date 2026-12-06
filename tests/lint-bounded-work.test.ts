@@ -59,6 +59,28 @@ describe('F25 labeled connections', () => {
       );
     });
   }
+
+  // An arrow starts at its shaft. A run of the shaft character apart from the
+  // arrow, on another line or before other text, must not make finding that
+  // start superlinear in lint or in --fix.
+  for (const [shaft, arrow] of [
+    ['-', '-->'],
+    ['─', '→'],
+  ] as const) {
+    for (const [where, row] of [
+      ['line', (n: number) => `${shaft.repeat(n)}\n[A] ${arrow} [B]`],
+      ['row', (n: number) => `${shaft.repeat(n)} x${arrow} ok`],
+    ] as const) {
+      it(`bounds work for a ${shaft} run before ${arrow} on the same ${where}`, () => {
+        assertBoundedWork(
+          1024,
+          (n) => fenced(row(n)),
+          (input) => [lint(input), autofix(input, { processFenced: true })],
+          [shaft],
+        );
+      });
+    }
+  }
 });
 
 describe('F26 frame iteration', () => {
