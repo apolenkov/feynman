@@ -18,6 +18,13 @@ frames to dot-leader, or convert L15 homogeneous frames to plain text:
 [L11](#l11-overdecoration-severity-warn),
 and [L15](#l15-homogeneous-frame-severity-warn).
 
+`--fix` also lines up arrow heads in consecutive one-arrow rows when they lie
+within three columns, changing only the gap before each arrow. It never pads
+inside a flow arrow of [L03](#l03-arrow-style-severity-error) with a shaft of
+any length, after a box-drawing connector (`├──→`) or before an arrow that
+starts its row; the other rows line up with such a row, or the group is left
+as it is. Other shapes, such as `<──→`, can still be split.
+
 Add `--explain` to annotate each frame with a token-cost breakdown:
 `feynman lint --explain <file.md>` — emits per-frame
 `framing: ~N chars; dot-leader: ~M chars; saving: -K`.
