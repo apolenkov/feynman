@@ -15,10 +15,9 @@
   <a href="https://skills.sh/apolenkov/feynman"><img alt="skills.sh" src="https://skills.sh/b/apolenkov/feynman"></a>
 </p>
 
-**feynman is a linter for ASCII diagrams in Markdown.** `feynman lint` reports
-unclosed boxes, bad trees, mixed arrows, column widths and frame-width
-mismatches (rules L01 to L15) with the line and column of each problem, and
-`--fix` repairs misaligned frame borders.
+**feynman is a linter for ASCII diagrams in Markdown.** `feynman lint` runs
+fifteen rules (L01 to L15) and reports problems such as unclosed boxes, bad
+trees, mixed arrows and frame-width mismatches, each with its line and column.
 
 ![feynman lint detects an unclosed ASCII box, then checks the corrected frame](.github/assets/demo.gif)
 
@@ -27,8 +26,11 @@ Code and compatible agents to answer with a diagram, and an optional Codex
 session hook. Neither has been shown to make answers better. In the latest of
 three controlled comparisons with ordinary Codex answers, the skill won 0 of 12
 new tasks and tied 12; the hook won 0, tied 10 and lost 2. Both failed the
-acceptance gates. See the [evaluation report](docs/evaluation-3ab9de4.md) and
-one question answered [without and with the skill](examples/service-migration.md).
+acceptance gates, and over the three runs the skill's answers had 6 material
+factual errors and 4 explicit instruction violations. Two model reviewers graded
+the answers; in the latest run they gave the ordinary answers the top score on
+all 12 new tasks. See the [evaluation report](docs/evaluation-3ab9de4.md) and an
+illustrative question answered [without and with the skill](examples/service-migration.md).
 
 ## Install
 
@@ -37,6 +39,8 @@ Lint a Markdown file with Node.js 22.18 or newer:
 ```bash
 npx @albinocrabs/feynman@2.1.1 lint README.md
 ```
+
+No output means that no problems were found.
 
 From the repository root, run the demo’s broken-box example:
 
@@ -70,8 +74,10 @@ the Codex in-app installer, and the local hook and CLI.
 ## Features
 
 - **ASCII linter.** `feynman lint` checks the diagrams in a Markdown file
-  against rules L01 to L15, with `--strict` and `--json` modes for CI and
-  `--fix` for frame borders. See [lint rules](docs/lint-rules.md).
+  against rules L01 to L15, with `--strict` and `--json` modes for CI. `--fix`
+  rewrites frames in place: it realigns borders and turns over-decorated or
+  homogeneous frames into dot-leader lists or plain text (L11, L15). Review its
+  diff before you commit. See [lint rules](docs/lint-rules.md).
 - **Local only.** The CLI has zero third-party runtime dependencies, and the
   hook writes no telemetry.
 - **Visual explanation skill (experimental).** Asks the agent to extract
@@ -153,6 +159,8 @@ skill explanations need no hook setup.
 
 ## Usage
 
+### Skill (experimental)
+
 Ask for a visual explanation: architecture, a flow, a tree, a
 comparison, priorities or a status summary. The instructions separate meaning
 from layout: preserve entities, relationship verbs, conditions and uncertainty,
@@ -171,14 +179,15 @@ prose-only requests remain prose. Model compliance is not guaranteed.
 ### CLI
 
 ```bash
+feynman lint README.md      # lint ASCII visuals in a file
+feynman lint --strict FILE  # treat warnings as errors
+feynman lint --json FILE    # print issues as JSON
 feynman install             # register the Codex hook
 feynman doctor              # inspect the local Codex installation
 feynman state lite          # set diagram intensity
 feynman state style short   # choose an output-style preset
 feynman status              # show current state
 feynman uninstall           # remove feynman registration, keep state
-feynman lint README.md      # lint ASCII visuals in a file
-feynman lint --strict FILE  # treat warnings as errors
 feynman examples            # list bundled examples
 feynman bootstrap --out DIR # export an operable local bundle
 feynman version
