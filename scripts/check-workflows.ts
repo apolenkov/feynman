@@ -18,7 +18,7 @@ const ARCHIVE_DIGESTS: Readonly<Record<string, string>> = Object.freeze({
   linux_amd64: '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8',
   linux_arm64: '325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6',
 });
-// shortcut: upstream issue rhysd/actionlint#657, снять после релиза с поддержкой queue
+// shortcut: upstream issue rhysd/actionlint#657; remove after an actionlint release that supports queue
 const QUEUE_DIAGNOSTIC =
   '^unexpected key "queue" for "concurrency" section\\. expected one of "cancel-in-progress", "group"$';
 
