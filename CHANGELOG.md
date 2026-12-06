@@ -8,23 +8,34 @@ All notable changes to this project are documented here.
 
 - Claude Code plugin: install from this repository with
   `/plugin marketplace add apolenkov/feynman` and
-  `/plugin install feynman@feynman` (#38). The npm package stays Codex-only.
+  `/plugin install feynman@feynman` (#38). The CLI and session hook stay
+  Codex-only.
 
 ### Fixed
 
+- `feynman-lint` writes complete JSON, GCC and explanation output when stdout
+  is a pipe; before, the process could exit before the output drained (#19).
+- A failed read of the settings file no longer resets them, so a disabled
+  session hook stays disabled (#19).
+- An ordinary reinstall repairs a stale hook path and keeps unrelated hooks,
+  including empty groups and events (#19).
+- `bootstrap --force` keeps the previous export until the new one is complete
+  and restores it if the replacement fails; before, a failed copy left a
+  partial directory that a retry did not repair (#19, #31).
+- `examples --random` help says that it prints a preview; `examples --name`
+  prints the full example (#19).
 - `feynman lint --fix` leaves fenced blocks with a language tag, such as `ts`,
   `bash`, `mermaid` or `text`, unchanged; untagged fences are repaired as
   before (#44).
-- `bootstrap` recovers from a filesystem error after it creates the
-  destination; before, a retry could leave the CLI missing at its public path
-  (#31).
 - The `install`, `bootstrap` and `doctor` banners print closed frames of equal
   width, and `feynman examples` prints one dash before the question (#45).
 
 ### Changed
 
-- Bracket-label and flow-arrow matching runs in linear time. Parse, lint and
-  autofix results are unchanged on 280,000 generated inputs (#14).
+- Lint work on long input no longer grows quadratically or faster:
+  bracket-label and flow-arrow matching (#14), frame enumeration, labeled
+  connections and continuous prose (#19). Parse, lint and autofix results are
+  unchanged on 280,000 generated inputs (#14).
 - Lint rules are split into rule-family modules; output is unchanged (#23).
 - Implementation functions are limited to 50 lines and files to 300. Each
   exception is a reviewed record in `tests/fixtures/size-policy.json` (#29).
@@ -34,12 +45,6 @@ All notable changes to this project are documented here.
 - Development dependencies are updated, including security fixes for fast-uri,
   minimatch and cross-spawn (#7, #34). The package still has no runtime
   dependencies.
-
-### Removed
-
-- The disabled issue-driven night factory, its workflows and tooling
-  (`407cd8b`). See
-  [ADR 0007](docs/adr/0007-disabled-issue-driven-night-factory.md).
 
 ## 2.1.1 - 2026-09-08
 
