@@ -2,6 +2,52 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Claude Code plugin: install from this repository with
+  `/plugin marketplace add apolenkov/feynman` and
+  `/plugin install feynman@feynman` (#38). The CLI and session hook stay
+  Codex-only.
+
+### Fixed
+
+- `feynman-lint` writes complete JSON, GCC and explanation output when stdout
+  is a pipe; before, the process could exit before the output drained (#19).
+- A failed read of the preferences file no longer resets it, so a disabled
+  session hook stays disabled (#19).
+- `install` and `uninstall` keep unrelated hooks, including empty groups and
+  events, and an ordinary reinstall repairs a stale hook path (#19).
+- `bootstrap` assembles the export in a staging directory next to the
+  destination: a failed first export leaves no partial directory there, and
+  `--force` keeps the previous export until the new one is complete and
+  restores it if the replacement fails. Before, a failed copy left a partial
+  directory that a retry did not repair (#19, #31).
+- `examples --random` help says that it prints a preview; `examples --name`
+  prints the full example (#19).
+- `feynman lint --fix` leaves fenced blocks with a language tag, such as `ts`,
+  `bash`, `mermaid` or `text`, unchanged; untagged fences are repaired as
+  before (#44).
+- The `install`, `bootstrap` and `doctor` banners print closed frames of equal
+  width, and `feynman examples` prints one dash before the question (#45).
+
+### Changed
+
+- Lint work on long input no longer grows quadratically or faster:
+  bracket-label and flow-arrow matching (#14), frame enumeration, labeled
+  connections and continuous prose (#19). Parse, lint and autofix results are
+  unchanged on 280,000 generated inputs (#14).
+- Lint rules are split into rule-family modules; output is unchanged (#23).
+- Implementation functions are limited to 50 lines and files to 300. Each
+  exception is a reviewed record in `tests/fixtures/size-policy.json` (#29).
+- CI runs the full gate on Node 22, 24 and 26 on Ubuntu and on Node 22 on
+  macOS (#40). Dependabot checks monthly and opens one grouped pull request
+  (#11, #17).
+- Development dependencies are updated, including security fixes for fast-uri,
+  minimatch and cross-spawn (#7, #34). The package still has no runtime
+  dependencies.
+
 ## 2.1.1 - 2026-09-08
 
 ### Fixed

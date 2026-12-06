@@ -68,10 +68,9 @@ export function autofixFrame(node: FrameNodeFull): string {
   return [top, ...fixed, bot].join('\n');
 }
 
-// STATE-marker allowlist (per D-09-04-03 in PLAN frontmatter, see also
-// .planning/notes/autonomous-log-2026-05-11.md). A trailing token in an inner
-// line counts as a "state" if it matches STATE_MARKER_RE, shared with L15 via
-// ./markers.ts so the detector and the fixer can never drift.
+// STATE-marker allowlist. A trailing token in an inner line counts as a
+// "state" if it matches STATE_MARKER_RE, shared with L15 via ./markers.ts so
+// the detector and the fixer can never drift.
 
 type RowKind =
   { kind: 'pattern'; label: string; state: string } | { kind: 'bullet'; content: string };
@@ -123,7 +122,7 @@ export function autofixFrameToDotLeader(node: FrameNodeFull): string {
     ].join('\n');
   }
 
-  // Dot-leader mode (D-09-04-01: auto-detect, cap at 80).
+  // Dot-leader mode (auto-detected, capped at 80 columns).
   // Convention: each row pads its LABEL to labelMax so the dot block starts at
   // the same column on every row, then a fixed-count dot run, then a single
   // space, then the state. Result: all rows have equal dot-counts AND the

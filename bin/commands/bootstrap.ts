@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { BOOTSTRAP_HELP } from '../cli/help.ts';
+import { printFrame } from '../cli/frame.ts';
 import {
   ensureDir,
   closePublicationDirectory,
@@ -315,16 +316,15 @@ function copyRequiredFile(source: string, destination: string): number {
 function printBootstrapResult(out: string, counts: ReturnType<typeof writeBootstrapBundle>): void {
   const total = Object.values(counts).reduce((sum, count) => sum + count, 1);
   console.log('');
-  console.log('┌─ feynman bootstrap ────────────────────────────────────────┐');
-  console.log(`│ output:   ${out}`);
-  console.log(`│ examples: ${counts.examples}`);
-  console.log(`│ rules:    ${counts.rules}`);
-  console.log(
-    `│ runtime:  ${counts.hookRuntime + counts.cliRuntime + counts.coreRuntime + counts.packageManifest}`,
-  );
-  console.log(`│ plugins:  ${counts.plugins}`);
-  console.log(`│ files:    ${total}`);
-  console.log('└───────────────────────────────────────────────────────────┘');
+  const code = counts.hookRuntime + counts.cliRuntime + counts.coreRuntime + counts.packageManifest;
+  printFrame('feynman bootstrap', [
+    `output:   ${out}`,
+    `examples: ${counts.examples}`,
+    `rules:    ${counts.rules}`,
+    `runtime:  ${code}`,
+    `plugins:  ${counts.plugins}`,
+    `files:    ${total}`,
+  ]);
 }
 
 function ownsBootstrapDirectory(directory: string, out: string): boolean {
