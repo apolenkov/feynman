@@ -220,6 +220,13 @@ export function autofixFrameToPlain(node: FrameNodeFull): string {
   return [...titleLine, ...contentLines].join('\n');
 }
 
+// The line ending of a file whose every line ends with CRLF, or every line
+// with CR; undefined for LF or mixed endings.
+function soleCrEnding(text: string): string | undefined {
+  const ending = /\r\n?/.exec(text)?.[0];
+  return ending !== undefined && splitLines(text).join(ending) === text ? ending : undefined;
+}
+
 // Walk text, locate frame regions (sequence of lines starting with ┌ … ending
 // with └), build node objects, and rewrite each region in place.
 //
@@ -235,13 +242,6 @@ export function autofixFrameToPlain(node: FrameNodeFull): string {
 // Each frame is matched by indent: top and bottom lines share leading
 // whitespace; inner lines start with `indent + │`.
 //
-// The line ending of a file whose every line ends with CRLF, or every line
-// with CR; undefined for LF or mixed endings.
-function soleCrEnding(text: string): string | undefined {
-  const ending = /\r\n?/.exec(text)?.[0];
-  return ending !== undefined && splitLines(text).join(ending) === text ? ending : undefined;
-}
-
 // @param {string} text
 // @param {AutofixOptions} [opts]
 export function autofix(text: string, opts?: AutofixOptions): string {

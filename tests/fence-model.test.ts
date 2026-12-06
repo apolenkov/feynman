@@ -66,9 +66,9 @@ it('reads a longer fence to its own closing line', () => {
 });
 
 it('numbers lines the same way for every line ending', () => {
-  const rows = ['Prose right above.', '```', '┌──┐', '│ x│', '└──┘', '```'];
+  const rows = ['Prose right above.', '```', '┌──┐', '│ x│', '└──┘', '```', 'a', 'привetствие'];
   const report = (text: string) =>
-    lint(text, { rules: ['L14'] }).issues.map((issue) => [issue.rule, issue.line]);
+    lint(text, { rules: ['L14', 'L10'] }).issues.map((issue) => [issue.rule, issue.line]);
   const expected = report(rows.join('\n'));
   assert.notDeepEqual(expected, []);
   for (const ending of ['\r\n', '\r'])

@@ -377,7 +377,9 @@ at least as many as the opening run, closes the block. Every other line inside
 is content: a ` ```ts ` line inside a ` ````markdown ` block neither closes it nor
 starts a new one. `~~~` fences are not recognised. Any non-empty tag, such as
 ` ```c++ `, ` ``` ts ` or ` ```ts title="a.ts" `, makes a tagged block, which the
-linter skips and `--fix` does not rewrite.
+linter skips and `--fix` does not rewrite. A prose line that only starts with
+inline code, such as ` ```npm ci``` installs it. `, neither opens a block nor
+ends a diagram written without a fence.
 
 ### Valid
 

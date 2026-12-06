@@ -137,7 +137,7 @@ export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined)
   // a diagram node offsets reported lines by its startLine.
   const text = typeof textOrAst === 'string' ? textOrAst : (textOrAst?.content ?? '');
   const lineOffset = typeof textOrAst === 'string' ? 0 : (textOrAst?.startLine ?? 1) - 1;
-  const lines = text.split('\n');
+  const lines = splitLines(text);
   // Word = run of letters/digits/_/-, including Cyrillic via \p{L}.
   const tokenRe = /[\p{L}\p{N}_-]+/gu;
   return lines.flatMap((line, i) =>
