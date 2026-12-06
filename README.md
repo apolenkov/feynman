@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
-    <img alt="feynman: why explain in words when diagram do trick" src=".github/assets/banner-light.svg" width="100%">
+    <img alt="feynman: a linter for ASCII diagrams in Markdown" src=".github/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
@@ -15,27 +15,30 @@
   <a href="https://skills.sh/apolenkov/feynman"><img alt="skills.sh" src="https://skills.sh/b/apolenkov/feynman"></a>
 </p>
 
-**feynman turns relationships into ASCII diagrams in Codex, Claude Code, and compatible agents. The CLI includes a diagram linter and an optional Codex session hook.**
+**feynman is a linter for ASCII diagrams in Markdown.** `feynman lint` reports
+unclosed boxes, bad trees, mixed arrows, column widths and frame-width
+mismatches (rules L01 to L15) with the line and column of each problem, and
+`--fix` repairs misaligned frame borders.
 
 ![feynman lint detects an unclosed ASCII box, then checks the corrected frame](.github/assets/demo.gif)
 
-The demo shows the linter. To see what the skill changes in an answer, compare the
-same question answered [without and with feynman](examples/service-migration.md).
+The repository also contains an **experimental** skill that asks Codex, Claude
+Code and compatible agents to answer with a diagram, and an optional Codex
+session hook. Neither has been shown to make answers better. In the latest of
+three controlled comparisons with ordinary Codex answers, the skill won 0 of 12
+new tasks and tied 12; the hook won 0, tied 10 and lost 2. Both failed the
+acceptance gates. See the [evaluation report](docs/evaluation-3ab9de4.md) and
+one question answered [without and with the skill](examples/service-migration.md).
 
 ## Install
 
-Install the native Codex plugin from your terminal.
+Lint a Markdown file with Node.js 22.18 or newer:
 
 ```bash
-codex plugin marketplace add apolenkov/feynman --ref main
-codex plugin add feynman@feynman
+npx @albinocrabs/feynman@2.1.1 lint README.md
 ```
 
-Start a new Codex session to use the skill. See
-[Installation options](#installation-options) for Claude Code, skills.sh,
-the Codex in-app installer, and the local hook and CLI.
-
-From the repository root, run the demo’s broken-box example with Node.js 22.18 or newer:
+From the repository root, run the demo’s broken-box example:
 
 ```bash
 node bin/feynman.ts lint tests/fixtures/invalid-l01-unclosed-box.md
@@ -51,33 +54,33 @@ Close the frame and align both edges as in the [valid frame](tests/fixtures/vali
 The demo reruns the check on the corrected frame. The CLI reports no errors and
 offers style suggestions. See also the [clean flow diagram](tests/fixtures/valid-flow.md).
 
-## Why
+### Experimental skill
 
-Some answers are about relationships: what calls what, what happens first,
-which branch is taken. A diagram shows those at a glance. The native skill
-guides the agent through extracting relationships from text, choosing a readable
-layout, and checking the finished diagram against the supplied facts. An
-optional local CLI installs session-wide diagram guidance and provides an ASCII
-linter.
+Install the native Codex plugin from your terminal.
 
-Use it when you want a visual explanation. The earlier controlled comparison
-did not establish clearer answers than ordinary Codex responses and exhibited
-factual and instruction-compliance failures. See the historical
-[evaluation report](docs/evaluation-3ab9de4.md). Technical test results do not
-establish explanation quality.
+```bash
+codex plugin marketplace add apolenkov/feynman --ref main
+codex plugin add feynman@feynman
+```
+
+Start a new Codex session to use the skill. See
+[Installation options](#installation-options) for Claude Code, skills.sh,
+the Codex in-app installer, and the local hook and CLI.
 
 ## Features
 
-- **Visual explanation skill.** Extracts entities, relationship verbs, conditions and
-  uncertainty from text, then picks a flow, graph, hierarchy, table or list.
-- **SessionStart hook (optional).** Restores the diagram rules on `startup`,
-  `resume`, `compact` and `clear`, so they survive context compaction without
-  being repeated on every prompt.
-- **ASCII linter.** `feynman lint` checks diagrams in Markdown for unclosed
-  boxes, bad trees, mixed arrows, column widths and frame-width mismatches
-  (rules L01 to L15), with `--strict` and `--json` modes. See [lint rules](docs/lint-rules.md).
+- **ASCII linter.** `feynman lint` checks the diagrams in a Markdown file
+  against rules L01 to L15, with `--strict` and `--json` modes for CI and
+  `--fix` for frame borders. See [lint rules](docs/lint-rules.md).
 - **Local only.** The CLI has zero third-party runtime dependencies, and the
   hook writes no telemetry.
+- **Visual explanation skill (experimental).** Asks the agent to extract
+  entities, relationship verbs, conditions and uncertainty from text, then pick
+  a flow, graph, hierarchy, table or list. Model compliance is not guaranteed,
+  and the comparisons above found no gain over ordinary answers.
+- **SessionStart hook (experimental, optional, Codex only).** Restores the
+  diagram rules on `startup`, `resume`, `compact` and `clear`, so they
+  survive context compaction without being repeated on every prompt.
 
 ## Installation options
 

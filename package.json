@@ -1,7 +1,7 @@
 {
   "name": "@albinocrabs/feynman",
   "version": "2.1.1",
-  "description": "Visual-explanation skill for Codex with an optional session hook and ASCII diagram linter",
+  "description": "ASCII diagram linter for Markdown, with an experimental visual-explanation skill for Codex and an optional session hook",
   "license": "MIT",
   "author": "apolenkov",
   "keywords": [
