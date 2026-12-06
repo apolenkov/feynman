@@ -241,7 +241,7 @@ failed its acceptance criteria. See the [results](docs/evaluation-3ab9de4.md)
 and [protocol](evals/protocol-v2.md).
 The new [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
 tests complete fact preservation and readable relationships through the actual
-delivery paths. Its [research rationale](docs/ascii-explanation-research.md)
+delivery paths. Its [research rationale](docs/ascii-explanation-research.md) (in Russian)
 distinguishes these checks from unproven claims about human reading speed.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution workflow,

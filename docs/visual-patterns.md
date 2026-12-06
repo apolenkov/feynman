@@ -10,8 +10,10 @@ A diagram should reduce the cognitive work required to extract information.
 When prose describes a structure, the reader must reconstruct that structure
 mentally. A diagram presents the structure directly.
 
-feynman operationalizes this principle in eight lint rules (L01-L08) that
-enforce correctness of the most common ASCII diagram patterns.
+feynman operationalizes this principle in fifteen lint rules (L01-L15). The
+structural rules L01-L08 enforce correctness of the most common ASCII diagram
+patterns and are mapped to the research below; the remaining rules are described
+in [lint-rules.md](lint-rules.md).
 
 ---
 
