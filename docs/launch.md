@@ -2,10 +2,11 @@
 
 feynman is a linter for ASCII diagrams in Markdown. The repository also
 contains an experimental skill that asks Codex, Claude Code and compatible
-agents to answer with a diagram; no comparison so far has shown that it makes
-answers better. Install the skill as a native Codex or Claude Code plugin, or
-use the skills CLI for another compatible agent. The npm CLI supplies the
-diagram linter and the optional Codex hook.
+agents to answer with a diagram, and an optional Codex session hook; no
+comparison so far has shown that either makes answers better. Install the
+skill as a native Codex or Claude Code plugin, or use the skills CLI for
+another compatible agent. The npm CLI supplies the diagram linter and the
+hook.
 
 ## Install
 
