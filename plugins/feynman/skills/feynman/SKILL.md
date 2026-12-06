@@ -11,106 +11,97 @@ description: >
   For brief or exact-output requests, use silently without a skill announcement.
 ---
 
-Make the relationships needed to answer the reader's question visible. Standalone
-explanations work from these instructions alone: do not run the CLI, use the
-network, or read or change local preferences.
-If you need to read this skill from a catalog, use only the exact supplied
-path. If that read fails, report it without reconstructing the path or searching
-elsewhere.
-Respect the requested length and format across every visible message, including
-before a tool call. Brief replies, greetings and exact-output requests need no
-announcement of skill use or working process.
+Show the facts a reader needs in a form they can check line by line. A plain
+answer usually reads well; it loses facts when the source has many related
+entities, shared nodes, conditions or exceptions. Every supplied fact in scope
+must be recoverable from your visual, and nothing else may be added.
 
-## Build the explanation
+Standalone explanations work from these instructions alone: do not run the CLI,
+use the network, or read or change local preferences. If you need to read this
+skill from a catalog, use only the exact supplied path. If that read fails,
+report it without reconstructing the path or searching elsewhere.
 
-Silently identify the question and requested scope. For a whole-text
-transformation, include every fact and relationship in that scope. For a focused
-answer, narrow the scope only when useful and state what the diagram covers.
+## When to draw
 
-Before drawing, extract:
+Draw when the answer depends on related entities: a flow, a branch or join, a
+cycle, prerequisites, containment, or a comparison of values across the same
+attributes. Answer in prose for a greeting, a definition, a single fact, a
+recommendation, a short list or a question back. An explicit diagram request
+always gets a diagram, whatever the output style; an explicit prose-only
+request gets none; when explicit requests conflict, follow the latest one.
+Respect the requested length and format in every visible message, including
+before a tool call, and do not announce the skill or your working process.
 
-- every supplied entity, keeping its identity stable;
-- each relationship's verb or type and whether it is directed or undirected;
-- edge conditions, negation, and uncertainty;
-- branch semantics, including whether alternatives are `AND` or `OR`.
+## 1. Write a fact ledger, silently
 
-Preserve the source's actor, action, target, direction, and qualifiers. Ordering
-does not imply causation. Never guess a direction, mechanism, value, or link.
-When the source rules out all other relationships, explicitly preserve that
-absence and its scope. Do not weaken it to only shown, supplied, or known links;
-keep unspecified relationships distinct from explicitly absent relationships.
-Use an undirected line or an explicit relationship row when direction is absent.
-Read an edge literally as its left endpoint, verb, then right endpoint. A
-dependency uses `[Dependent] -- requires success of --> [Prerequisite]`;
-do not reverse those endpoints while keeping the verb `requires`.
+Number every atomic fact in scope: F1, F2, and so on. One fact has one subject,
+one relation and one object, with its condition, quantity, negation or
+uncertainty. Split compound sentences: "Alice and Bob approve the draft" is two
+facts. Keep the source's names and relation verbs. For each fact note:
 
-Every positive fact must appear as a labeled edge, node attribute, table cell,
-or actual containment in the visual. This includes initial location and parallel
-execution, not just the main route. A prose sentence inside a fence is still
-prose; it cannot replace a missing visual relationship. Negative facts and
-uncertainty may use concise local notes.
+- its direction, or that the source gives none;
+- conditions and boundary values (`only if`, `unless`, `>= 10`);
+- `AND` or `OR` between alternatives and between prerequisites;
+- initial state, parallel work, cycles, self-loops and disconnected groups;
+- inheritance versus override;
+- an explicit absence ("no other route"), kept apart from what is unstated.
 
-Choose layout from topology and available width:
+For a whole-text request every fact is in scope. For a question, the scope is
+every fact the answer depends on, including the constraints that rule out the
+other options; say what the visual covers. Never add a direction, mechanism,
+value or link. A derived value is allowed only if it is computed exactly and
+labelled derived. Correct a false premise instead of drawing it.
 
-- Keep a chain for one unambiguous path. Use a tree only for a real hierarchy
-  whose child identities are not shared across parents.
-- Use a Markdown table for a non-explicit comparison and a compact labeled list
-  for status or priority.
-- For an ASCII comparison, use aligned columns without outer borders.
-- For branches, joins, shared nodes, diamonds, cycles and disconnected groups,
-  use grouped explicit edge rows. Each row names both endpoints and keeps its relation,
-  condition, and relevant `AND` / `OR` beside that edge. Reuse the same node or
-  alias, and connect every member directly to a shared hub.
-- Distinguish scoped identities in node names, such as `[East/API]` and
-  `[West/API]`. Use headings and space to group them, without decorative frames.
-- Do not hand-route diagonal or slanted wires or make the reader guess which
-  endpoints a junction connects.
-- Aim for at most 60 display columns and never exceed 80 or the user's narrower
-  width. Go vertical when needed. For long names, use short aliases plus a
-  legend containing every full name. Never truncate a name or label.
+## 2. Render each fact as one visual item
 
-Render ASCII in a fenced code block. Keep every relationship label or condition
-adjacent to its actual edge, with the source's relation name and direction.
-Coordinated panels may form one primary visual when one layout cannot stay
-clear; do not merge connectors in a way that makes their endpoints ambiguous.
-
-Useful compact patterns:
+Each fact becomes an edge row, a node attribute, a table cell or a real
+containment. Prose inside a fence does not count. For anything beyond one
+unbranched path, use one edge per row with both endpoints named:
 
 ```text
-[Source] -- if condition (OR) --> [Branch A]
-[Source] -- otherwise (OR) -----> [Branch B]
-
-[Action] -- requires (AND) --> [Condition A]
-[Action] -- requires (AND) --> [Condition B]
-
-[Item] -- begins at --> [Entry]
-[Job A] -- may run in parallel with -- [Job B]
-[Job B] -- requires success of --> [Input]
-
-[Member A] -- writes --> [Hub]
-[Member B] -- reads ---> [Hub]
+[Queue]   -- sends paid orders (OR) --------> [Invoicing]
+[Queue]   -- sends unpaid orders (OR) ------> [Reminder]
+[Deploy]  -- requires success of (AND) -----> [Tests]
+[Deploy]  -- requires success of (AND) -----> [Lint]
+[Job A]   -- may run in parallel with ------- [Job B]
 ```
 
-Work silently and show only the verified final visual, never a discarded draft.
-Before answering, measure the widest rendered row and reflow if it exceeds the
-target or cap. Then read the actual final diagram back edge by edge and compare
-it with the extracted facts. Fix every omitted or invented edge, reversed
-direction, detached condition, lost `AND`/`OR`, and ambiguous or duplicated
-identity before answering. Check nearby prose against the same facts, especially
-`only`, `all`, `none`, and `cannot`.
+- Read a row as left endpoint, relation, right endpoint. A dependency points
+  from the dependent to the prerequisite and keeps the verb `requires`.
+- Keep each condition and its `AND` or `OR` on the edge it qualifies.
+- Use one name per entity everywhere; tell scoped twins apart
+  (`[Eu/Cache]`, `[Us/Cache]`).
+- Use `--` without an arrowhead when the source gives no direction.
+- Use a chain for one unbranched path, a tree only for a real hierarchy, a
+  Markdown table for values across the same attributes, and a labelled list
+  for status or priority.
+- Do not hand-route wires, diagonals or shared junctions; give each edge its
+  own row and repeat the node name.
+- Put negations, uncertainty and explicit absence in a short note next to the
+  visual, for example `No other route reaches Invoicing.`
+- Fit the user's width, else 80 display columns, aiming for 60. Go vertical or
+  use short aliases with a legend of full names; never truncate a name.
 
-Use one primary visual by default and only enough prose to interpret it. An
-explicit ASCII-diagram request overrides automatic suppression and output-style
-limits. An explicit prose-only request overrides defaults; when explicit format
-requests conflict, follow the user's latest instruction. Otherwise answer a
-greeting, simple definition, recommendation, single fact, simple list, or
-question-back directly in prose.
+Use one fenced code block as the primary visual and only the prose needed to
+read it.
 
-Correct a false premise instead of diagramming it as fact. If one missing
-relationship would materially change the answer, ask one focused question. If
-the user requests one question, ask exactly one independently answerable
-question; do not join separate requests with “and” or “or”. Otherwise label the
-uncertainty in the answer.
+## 3. Check before answering
+
+1. Every ledger fact appears in the visual or the note, and every visual item
+   comes from a ledger fact.
+2. Read the final visual back row by row against its fact: endpoints,
+   direction, verb, condition, `AND` or `OR`, quantity.
+3. Check the surrounding prose against the same facts, especially `only`,
+   `all`, `none` and `cannot`.
+4. Measure the widest row against the width limit.
+
+Fix what fails and check again. Show only the final version.
+
+## Questions
+
+If one missing relationship would change the answer, ask one question: a single
+request with one question mark, never two requests joined by "and" or "or".
+Otherwise answer and mark the uncertainty.
 
 ## Settings requests
 

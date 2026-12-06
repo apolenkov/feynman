@@ -7,6 +7,10 @@ source-fact preservation and actual installed delivery paths. The comparisons
 below remain historical evidence, including their failures; they are not
 retroactively passed by the new protocol.
 
+The rewritten skill is compared with a plain answer under the
+[paired comparison plan](paired-comparison-plan.md), fixed on 2026-12-06 before
+any generation.
+
 `evals.json` preserves the original 20 scenario IDs and categories. Version 1
 replaces open-ended and time-dependent assumptions with supplied facts and
 task-specific answer keys. Freeze its SHA-256 before generating any answers.
