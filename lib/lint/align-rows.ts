@@ -31,7 +31,7 @@ export interface FenceState {
   readonly tagged: boolean;
 }
 
-export const OUTSIDE_FENCE: FenceState = { ticks: 0, tagged: false };
+export const OUTSIDE_FENCE: FenceState = Object.freeze({ ticks: 0, tagged: false });
 
 export function advanceFence(
   state: FenceState,
