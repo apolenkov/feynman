@@ -64,8 +64,8 @@ export function L11_overdecoration(ast: ASTNode): Issue[] {
 // ---------------------------------------------------------------------------
 // L12 — Token budget (padding-dominated visual)
 // Severity: warn. For each frame, compute padding/content ratio. Warn if
-// padding_chars > content_chars. estimateFrameCost is exported for the
-// --explain CLI flag (Plan 09-05).
+// padding_chars > content_chars. estimateFrameCost is exported so callers
+// such as the --explain CLI flag can report the same breakdown.
 // ---------------------------------------------------------------------------
 
 export interface FrameCost {
@@ -85,7 +85,7 @@ export interface FrameNode {
 
 /**
  * Estimate token-cost breakdown of a single frame block.
- * Used by L12 detection AND by the --explain CLI flag (Plan 09-05).
+ * Used by L12 detection and by the --explain CLI flag.
  * @param {{top:string, inner:string[], bottom:string}} node
  * @returns {FrameCost}
  */
