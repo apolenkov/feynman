@@ -341,13 +341,92 @@ describe('autofix(text) — language-tagged fences are never rewritten', () => {
     assert.notEqual(autofix(input, cliOptions), input);
   });
 
+  // The arrow, junction and separator passes run after the frame loop, with their
+  // own fence tracking. Each trigger below is rewritten in a plain fence under
+  // the CLI options (arrows: spread 1 <= 3 and two lines; junctions: same;
+  // separators: two lines of different length).
+  const passTriggers = [
+    {
+      name: 'arrow',
+      body: 'a --> b\nbb  --> c',
+      fixed: 'a  --> b\nbb --> c',
+    },
+    {
+      name: 'junction',
+      body: 'foo ──┐\nbarbaz ──┘',
+      fixed: 'foo    ──┐\nbarbaz ──┘',
+    },
+    {
+      name: 'separator',
+      body: '───\n──────',
+      fixed: '──────\n──────',
+    },
+  ] as const;
+
+  for (const { name, body: trigger, fixed } of passTriggers) {
+    it(`the ${name} pass rewrites a plain fence but not \`\`\`text or \`\`\`bash`, () => {
+      assert.equal(autofix(`\`\`\`\n${trigger}\n\`\`\``, cliOptions), `\`\`\`\n${fixed}\n\`\`\``);
+      for (const tag of ['text', 'bash']) {
+        const tagged = `\`\`\`${tag}\n${trigger}\n\`\`\``;
+        assert.equal(autofix(tagged, cliOptions), tagged);
+      }
+    });
+  }
+
+  // A fence line closes a block only when it is backticks alone, at least as long
+  // as the opening run (CommonMark). Everything else is block content.
+  const brokenFrame = '┌─ x ─┐\n│ y │\n└──────┘';
+
+  it('treats ```ts inside a ```markdown block as content', () => {
+    const input = `\`\`\`markdown\n\`\`\`ts\n${brokenFrame}\n\`\`\`\n`;
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('treats ```js inside a plain block as content and still repairs the block', () => {
+    const trigger = 'a --> b\nbb  --> c';
+    const input = `\`\`\`\n\`\`\`js\n${brokenFrame}\n\`\`\`\n\n\`\`\`bash\n${trigger}\n\`\`\`\n`;
+    const expected = `\`\`\`\n\`\`\`js\nx\n- y\n\`\`\`\n\n\`\`\`bash\n${trigger}\n\`\`\`\n`;
+    assert.equal(autofix(input, cliOptions), expected);
+  });
+
+  it('keeps a four-backtick fence open past an inner ``` fence', () => {
+    const trigger = 'a --> b\nbb  --> c';
+    const input = [
+      '````markdown',
+      '```text',
+      brokenFrame,
+      trigger,
+      '```',
+      '````',
+      '',
+      '```',
+      brokenFrame,
+      '```',
+      '',
+    ].join('\n');
+    const expected = [
+      '````markdown',
+      '```text',
+      brokenFrame,
+      trigger,
+      '```',
+      '````',
+      '',
+      '```',
+      'x\n- y',
+      '```',
+      '',
+    ].join('\n');
+    assert.equal(autofix(input, cliOptions), expected);
+  });
+
   it('feynman-lint --fix leaves code fences on disk unchanged', (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-tagged-'));
     t.after(() => {
       fs.rmSync(dir, { recursive: true, force: true });
     });
     const tmp = path.join(dir, 'input.md');
-    const input = `# Sample\n\n\`\`\`ts\nconst t = \`\n${body}\n\`;\n\`\`\`\n\n\`\`\`bash\necho "A  -->  B"\n\`\`\`\n`;
+    const input = `# Sample\n\n\`\`\`ts\nconst t = \`\n${body}\n\`;\n\`\`\`\n\n\`\`\`bash\na --> b\nbb  --> c\n\`\`\`\n`;
     fs.writeFileSync(tmp, input);
     const result = spawnSync(
       process.execPath,
