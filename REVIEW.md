@@ -4,7 +4,7 @@
 
 Use the review rules from the default branch. Mark a finding `Pre-existing` if the issue was already present in the base revision before the change.
 
-Assign a reviewer in a fresh context, separate from the author. Have Claude review work by other agents. For work by Claude, use Codex if it is permitted to access the data; otherwise use a fresh Claude context.
+Assign a reviewer in a fresh context, separate from the author. Before merge, a model-authored change is reviewed by a model from a different family.
 The reviewer reports findings and the author makes corrections. On a follow-up review, examine the diff since the last reviewed revision.
 Allow at most three review rounds. After the third unsuccessful attempt to fix a finding, stop and ask the owner.
 
