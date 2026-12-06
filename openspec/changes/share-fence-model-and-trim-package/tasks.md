@@ -3,6 +3,6 @@
 - [x] Pack `docs/lint-rules.md` as the only file from `docs/`. Touches `package.json`, `scripts/build-package.ts`, `tests/package.test.ts`, `tests/packaging-behavior.test.ts`.
 - [x] Lint `examples/` with `--strict` in the documentation gate. Touches `scripts/check-docs.ts`, `tests/check-docs.test.ts`.
 - [x] Translate the two research documents into English. Touches `docs/ascii-explanation-research.md`, `docs/ascii-renderer-research.md`.
-- [ ] Replace step codes in size exception reasons with plain words and rename the hook sanity test. Touches `tests/fixtures/size-policy.json`, `tests/hook-sanity.test.ts`.
+- [x] Replace step codes in size exception reasons with plain words and rename the hook sanity test. Touches `tests/fixtures/size-policy.json`, `tests/hook-sanity.test.ts`.
 - [ ] Record the fixture commit 1fb1989, its revert and the fixes. Touches `docs/release.md`.
 - [ ] Run `npm run ci` and archive this change. Touches `openspec/`.

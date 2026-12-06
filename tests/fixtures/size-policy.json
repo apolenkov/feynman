@@ -7,7 +7,7 @@
       "identity": "91c4ce2d933d9f41836e6072c043a6ce48eb9f0163dfec05485edcfeae18d0d1",
       "lines": 55,
       "owner": "CLI presentation",
-      "reason": "One reduce over argv with a visible arm per flag and immutable terminal results (S03); splitting the arms would hide flag precedence.",
+      "reason": "One reduce over argv with a visible arm per flag and immutable terminal results; splitting the arms would hide flag precedence.",
       "test": "tests/lint-arguments.test.ts"
     },
     {
@@ -17,7 +17,7 @@
       "identity": "4ea104b5a873e2e41bb7fb2b538741bb80dc1f1fd106fc3399f6a23e6de7ac0f",
       "lines": 324,
       "owner": "CLI use cases",
-      "reason": "R11 added staging, ownership recheck, promotion and rollback to the export command; target-architecture keeps these R11 responsibilities with cmdBootstrap.",
+      "reason": "The export command stages, rechecks ownership, promotes and rolls back; these steps stay together in cmdBootstrap.",
       "test": "tests/commands-coverage.test.ts"
     },
     {
@@ -27,7 +27,7 @@
       "identity": "8a5ddc5a98dc29c9f4fd69765f6cb04a260ac99d1f75bc260dcc20f276a1a916",
       "lines": 108,
       "owner": "CLI entry",
-      "reason": "CLI boundary for stdin, files, output mode and process.exitCode (R18); target-architecture keeps main and stdio at the existing bin.",
+      "reason": "CLI boundary for stdin, files, output mode and process.exitCode; main and stdio stay in the bin entrypoint.",
       "test": "tests/lint-execution.test.ts"
     },
     {
@@ -47,7 +47,7 @@
       "identity": "52cb9c024deb603142119c4ee68215648cb2c909e63a981bb3cd2d6f9dfc988d",
       "lines": 95,
       "owner": "lint core",
-      "reason": "Public autofix entry keeps frame transformation priority after R04 moved row alignment to align-rows.ts.",
+      "reason": "Public autofix entry keeps frame transformation priority after row alignment moved to align-rows.ts.",
       "test": "tests/autofix-golden.test.ts"
     },
     {
@@ -57,7 +57,7 @@
       "identity": "eb77c58c7a4aad71e58cc5ff7f5ddf27d4ba9bb7e898d6be5e053b12b2f6792e",
       "lines": 57,
       "owner": "lint core",
-      "reason": "One frame traversal for the L15 rule; R04 kept frame economy together so shared traversal is not scattered.",
+      "reason": "One frame traversal for the L15 rule; frame economy stays in one module so the shared traversal is not scattered.",
       "test": "tests/lint-golden.test.ts"
     },
     {
@@ -67,7 +67,7 @@
       "identity": "c91b269764576f28245bd10cd9d426093a495f01d8fa0c8b09ef50fbf83556cd",
       "lines": 51,
       "owner": "lint core",
-      "reason": "Retained as baseline pending extraction. The L15 callback excludes structural and status frames before classifying content and reporting estimated savings. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
+      "reason": "Retained as baseline pending extraction. The L15 callback excludes structural and status frames before classifying content and reporting estimated savings. The registry records this size as it was found, without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/lint-golden.test.ts"
     },
     {
@@ -117,7 +117,7 @@
       "identity": "7b0b4626202fce68440630328ddadee9d53543ab5d294fdeff5bf3754bb75cc3",
       "lines": 58,
       "owner": "lint core",
-      "reason": "Retained as baseline pending extraction. L14 splits the text and checks the rows before and after a fenced block, returning warnings in that order. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
+      "reason": "Retained as baseline pending extraction. L14 splits the text and checks the rows before and after a fenced block, returning warnings in that order. The registry records this size as it was found, without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/lint-golden.test.ts"
     },
     {
@@ -127,7 +127,7 @@
       "identity": "b9ab8fe1e5fe5a0c5aa3365d64b536b073f7df45d6e96257194a7fe3e870dfbe",
       "lines": 75,
       "owner": "evaluation automation",
-      "reason": "App-server discovery moved as a unit by R05; request, timeout and cleanup share one promise lifecycle.",
+      "reason": "App-server discovery moved as a unit; request, timeout and cleanup share one promise lifecycle.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -147,7 +147,7 @@
       "identity": "ceaee4cd12466d94d2219eefdd14eddd9cf3c571263da70b2f8a4fe96b1f8dee",
       "lines": 96,
       "owner": "evaluation automation",
-      "reason": "App-server hook trust moved as a unit by R05; request, timeout and cleanup share one promise lifecycle.",
+      "reason": "App-server hook trust moved as a unit; request, timeout and cleanup share one promise lifecycle.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -197,7 +197,7 @@
       "identity": "5db2e7717871d4cc67ccc04f929e0aa3db4aef400ecd96f889d0ad6ee95b006d",
       "lines": 52,
       "owner": "evaluation automation",
-      "reason": "Retained as baseline pending extraction. Creates the extraction directory, runs tar, compares packaged files with source and writes verification evidence. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
+      "reason": "Retained as baseline pending extraction. Creates the extraction directory, runs tar, compares packaged files with source and writes verification evidence. The registry records this size as it was found, without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -207,7 +207,7 @@
       "identity": "94109a3edf4dce622d29b775a856a820043ec77b2dfc5a1e0d75dd3a53d49804",
       "lines": 56,
       "owner": "evaluation automation",
-      "reason": "Retained as baseline pending extraction. The runnable adapter and its evidence copy are written and verified before the hook command is replaced. Runner tests check bytes, hashes and command replacement. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
+      "reason": "Retained as baseline pending extraction. The runnable adapter and its evidence copy are written and verified before the hook command is replaced. Runner tests check bytes, hashes and command replacement. The registry records this size as it was found, without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -247,7 +247,7 @@
       "identity": "8993168e578f9c1a8d6d32a8d4052dac86085102f926a72f1f0d9a18774fc996",
       "lines": 69,
       "owner": "evaluation automation",
-      "reason": "Retained as baseline pending extraction. Filters and searches events and items to assemble per-call evidence, including tool activity, commands and the answer. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
+      "reason": "Retained as baseline pending extraction. Filters and searches events and items to assemble per-call evidence, including tool activity, commands and the answer. The registry records this size as it was found, without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -287,7 +287,7 @@
       "identity": "cb9c08e9e3d32b8c0a21291ea877811ad79f7add326dc1d0c71a48a09bec3305",
       "lines": 809,
       "owner": "evaluation automation",
-      "reason": "The target architecture retains the orchestration entry here. The rest of the module, including argument parsing, evidence verification and model-call processing, is retained as baseline pending extraction. R08 freezes the existing baseline without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
+      "reason": "The target architecture retains the orchestration entry here. The rest of the module, including argument parsing, evidence verification and model-call processing, is retained as baseline pending extraction. The registry records this size as it was found, without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
       "test": "tests/ascii-evaluation-lifecycle.test.ts"
     },
     {
@@ -307,7 +307,7 @@
       "identity": "af2f29dfcd0705034a4eeafb52fc662305ee2e9ae1ca36da49e5519653d5ebbd",
       "lines": 77,
       "owner": "evaluation automation",
-      "reason": "Schedules the selected calls and records progress in order; R05 kept it with the orchestration.",
+      "reason": "Schedules the selected calls and records progress in order; it stays with the orchestration.",
       "test": "tests/ascii-evaluation-runner.test.ts"
     },
     {
@@ -377,7 +377,7 @@
       "identity": "65a49378772f53f9842c73dcb4e36000023344efd90d2a4709361cb6fad873cb",
       "lines": 308,
       "owner": "release automation",
-      "reason": "Package inspection moved out by R05; isolated installation, hook invocation and cleanup remain together by design.",
+      "reason": "Package inspection moved to package-inspection.ts; isolated installation, hook invocation and cleanup remain together by design.",
       "test": "tests/release-smoke-lifecycle.test.ts"
     },
     {
