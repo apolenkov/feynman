@@ -93,11 +93,17 @@ export function visualCharacters(line: string): readonly VisualCharacter[] {
       characters.push({ character, column, sourceColumn });
       continue;
     }
-    column += isWide(code) ? 2 : 1;
+    column += columnsOf(code, line.codePointAt(offset));
     characters.push({ character, column, sourceColumn });
   }
 
   return characters;
+}
+
+// U+FE0F asks for emoji presentation, which terminals draw two columns wide,
+// so a narrow base such as U+26A0 followed by it takes two columns.
+function columnsOf(code: number, next: number | undefined): number {
+  return isWide(code) || next === 0xfe0f ? 2 : 1;
 }
 
 export function visualWidth(line: string | undefined | null): number {

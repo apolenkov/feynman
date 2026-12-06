@@ -88,6 +88,21 @@ describe('visualWidth: variation selectors', () => {
     }
   });
 
+  it('widens a narrow base followed by U+FE0F to two columns', () => {
+    for (const character of ['\u26a0', '\u2764', '\u2714', '\u2600', '\u27a1']) {
+      assert.equal(visualWidth(`${character}\ufe0f`), 2);
+      assert.equal(visualWidth(`${character}\ufe0f\ufe0f`), 2);
+    }
+    assert.equal(visualWidth('\ufe0f'), 0);
+  });
+
+  it('keeps a level frame with a narrow emoji base free of L08 and L09', () => {
+    const frame = ['┌────────┐', '│ \u26a0\ufe0f ok  │', '└────────┘'].join('\n');
+    const codes = lint(fenced(frame)).issues.map((issue) => issue.rule);
+    assert.equal(codes.includes('L08'), false);
+    assert.equal(codes.includes('L09'), false);
+  });
+
   it('counts the text-presentation selector U+FE0E as zero columns', () => {
     assert.equal(visualWidth('\u2192\ufe0e'), 1);
   });
