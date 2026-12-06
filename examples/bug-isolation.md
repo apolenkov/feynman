@@ -27,12 +27,14 @@ Isolation flow:
       v
 [Reproduce with synthetic traffic around the failure window]
       |
-      +-- if needed --> [Roll back gradually] --> [Validate with canary cohort]
+      | if needed
+      v
+[Roll back gradually] --may run in parallel-- [Validate with canary cohort]
 ```
 
 ## Why this works
 
-The flow fixes the order of the checks: logs first, then DB and cache metrics, then
-release notes, then reproduction with synthetic traffic around the failure window.
-Rollback is shown as a conditional last step, done gradually and validated on a canary
-cohort, which avoids a full-service shutdown.
+The flow fixes the order of the checks: logs, then DB and cache metrics, then
+release notes, then reproduction around the failure window. Rollback is the
+conditional last step; it is gradual and runs alongside canary validation, so
+the service never shuts down completely.

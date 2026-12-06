@@ -16,26 +16,18 @@ full traffic with manual approval and rollback checkpoints.
 Migration ladder:
 
 ```
-[Dual-run: A and B enabled, B in read mode]
+[Read mode: A and B both enabled]
       |
       v
-[Compare charge outcomes on a user sample]
-      |
-      +-- outcomes differ beyond agreed threshold --> [Hold: do not advance]
+[Compare charge outcomes for a sample of users]
       |
       v
 [Pilot on low-risk plans]
       |
-      +-- gate not met --> [Roll back to last checkpoint]
-      |
       v
-[Staged migration toward full traffic]
-      |
-      +-- each stage requires --> [Manual approval]
-      |
-      +-- each stage requires --> [Rollback checkpoint]
-      |
-      +-- gate not met --> [Roll back to last checkpoint]
+[Staged migration to full traffic on B]
+  gate per stage: manual approval
+  fallback per stage: rollback checkpoint
       |
       v
 [Full traffic on B]
@@ -43,7 +35,7 @@ Migration ladder:
 
 ## Why this works
 
-The key value in a migration is to show not just the steps but the conditions for moving
-between stages. The flow makes this explicit: each stage is followed by its gate, the next
-stage is reachable only when that gate is met, and every failed gate leads to a rollback
-checkpoint.
+The ladder puts the steps in one order, and the stage that moves real traffic
+carries its acceptance gate (manual approval) and its fallback (a rollback
+checkpoint) as attributes. The reader sees where the gates and the fallback from
+the question sit in the sequence.
