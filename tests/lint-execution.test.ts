@@ -61,7 +61,8 @@ describe('lint rule execution failures', () => {
     };
 
     try {
-      const result = lint('plain text', { rules: ['L07'] });
+      // L07 tests only a fence opening line for mermaid, so the text holds one.
+      const result = lint('```\nplain text\n```', { rules: ['L07'] });
       assert.equal(result.passed, false);
       assert.deepEqual(result.issues, [
         {
