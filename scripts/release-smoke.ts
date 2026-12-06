@@ -218,7 +218,8 @@ function verifyInstalledHooks(
   const cfg = readJson(runtimeConfigPath(homeDir));
   const sessionCommand = findHookCommand(cfg, 'SessionStart', 'feynman-session-start.js');
   const registered = extractHookScriptPath(sessionCommand, 'feynman-session-start.js');
-  if (registered === null || !installOutput.includes(`│ hook:     ${registered} `)) {
+  const hookRow = installOutput.split('\n').find((line) => line.startsWith('│ hook:'));
+  if (registered === null || hookRow?.replace(/ +│$/, '') !== `│ hook:     ${registered}`) {
     throw new Error('Codex displayed hook path differs from the registered JavaScript path');
   }
   if (!isDeepStrictEqual(cfg, smokeHookConfig(sessionCommand))) {
