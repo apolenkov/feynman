@@ -69,12 +69,13 @@ function hasDiagramDensity(
   return nonSpaceCount >= 3 && boxDrawingCount / nonSpaceCount >= 0.15 && !isProse;
 }
 
-// An ASCII tree branch, `+-- name`, as rules/feynman-contract.md asks for. `+-->` is a flow
-// branch and `+---` a table border, so neither counts. A line scan keeps the work linear.
+// An ASCII tree branch, `+-- name`, as rules/feynman-contract.md asks for: `+--` and a space.
+// `+-->` is a flow branch, `+---` a table border, `+--x` and a bare `+--` are not branches
+// either (an SQL comment in a diff, say). A line scan keeps the work linear.
 function isAsciiTreeBranch(line: string): boolean {
   const first = Array.from(line).findIndex((ch) => !' \t|│'.includes(ch));
   const at = first < 0 ? line.length : first;
-  return line.startsWith('+--', at) && !'->'.includes(line.charAt(at + 3) || ' ');
+  return line.startsWith('+--', at) && [' ', '\t'].includes(line.charAt(at + 3));
 }
 
 /**

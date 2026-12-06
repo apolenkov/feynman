@@ -27,8 +27,26 @@ describe('tree branches in plain text', () => {
     });
   }
 
-  it('does not take +--> flow branches or +--- table borders for trees', () => {
+  it('does not take +--> flow branches, +--- table borders, +--x or a bare +-- for trees', () => {
     assert.deepEqual(parse('Rates are fixed\n+--> see below'), []);
     assert.deepEqual(parse('Rates are fixed\n+---+---+'), []);
+    assert.deepEqual(parse('Rates are fixed\n+--x see below'), []);
+    assert.deepEqual(parse('Rates are fixed\n+--'), []);
+  });
+
+  it('lints a +-- tree inside a fence without a language like any other diagram', () => {
+    const fenced = ['```', 'Project', '+-- a --> b', '+-- c → d', '```'].join('\n');
+    assert.deepEqual(
+      lint(fenced, { rules: ['L03'] }).issues.map(({ rule }) => rule),
+      ['L03'],
+    );
+    const sqlDiff = [
+      '```',
+      '-SELECT a;',
+      '+--x users --> orders, see → page',
+      '+SELECT a;',
+      '```',
+    ].join('\n');
+    assert.deepEqual(lint(sqlDiff, { rules: ['L03'] }).issues, []);
   });
 });
