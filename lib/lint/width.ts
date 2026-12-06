@@ -2,7 +2,7 @@
 // Used by rules.ts (L01, L08, L09) and autofix.ts. Zero deps. ESM only.
 
 const ANSI_AT_START_RE = /^\x1b\[[0-9;]*m/;
-const ZERO_WIDTH_RE = /[\u0300-\u036f\u200b-\u200f\ufeff]/u;
+const ZERO_WIDTH_RE = /[\u0300-\u036f\u200b-\u200f\ufe00-\ufe0f\ufeff]/u;
 
 export interface VisualCharacter {
   readonly character: string;
@@ -12,7 +12,7 @@ export interface VisualCharacter {
 
 // East_Asian_Width=W/F ranges from Unicode 17.0 (EastAsianWidth-17.0.0.txt) that the
 // legacy CJK/emoji chain in isWide() does not cover: emoji-presentation symbols in the
-// BMP (U+231A hourglass, U+2705, U+2B50 ...), SMP emoji blocks (U+1F680 ..., U+1FA70 ...)
+// BMP (U+231A watch, U+231B hourglass, U+2705, U+2B50 ...), SMP emoji blocks (U+1F680 ..., U+1FA70 ...)
 // and the Tangut/Kana/Nushu supplements. Flat sorted [low, high, ...] pairs; A (ambiguous)
 // is deliberately excluded so box drawing and arrows keep one column.
 const WIDE_RANGES: readonly number[] = [
@@ -60,7 +60,7 @@ export function isWide(code: number): boolean {
     (code >= 0x1f900 && code <= 0x1f9ff) ||
     (code >= 0x20000 && code <= 0x2fffd) ||
     (code >= 0x30000 && code <= 0x3fffd) ||
-    inWideRanges(code)
+    (code >= 0x231a && inWideRanges(code))
   );
 }
 

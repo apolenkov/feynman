@@ -303,8 +303,9 @@ Consistent width makes the frame a clean visual container.
 **Source:** [`L08_frame_width`](../lib/lint/frame-geometry.ts)
 
 Display width counts each Unicode character as 1 column (box-drawing
-characters, Latin, and Cyrillic are single-width; CJK characters are
-double-width).
+characters, arrows, Latin, and Cyrillic are single-width); characters with
+East Asian Width W or F in Unicode 17, such as CJK and emoji like `⌛`, are
+double-width.
 
 ### Valid
 
@@ -349,8 +350,8 @@ column-precise drift on every offending row, including the bottom `┘`.
 
 L09 uses visual-column indexing via the shared `lib/lint/width.ts` helper:
 ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F), zero-width
-joiners (U+200B..U+200F), and BOM strip to width 0; CJK wide chars
-(U+4E00..U+9FFF and related ranges) count as 2 cols. Lines with no `│`
+joiners (U+200B..U+200F), variation selectors (U+FE00..U+FE0F), and BOM strip
+to width 0; East Asian Width W and F characters (CJK, emoji) count as 2 cols. Lines with no `│`
 (decorative gap lines) are skipped. Frames that never close are not
 flagged here — L01 reports unclosed frames separately.
 

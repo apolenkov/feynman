@@ -80,3 +80,22 @@ describe('L01 and L08 with a wide status marker inside a frame', () => {
     assert.ok(result.issues.length > 0);
   });
 });
+
+describe('visualWidth: variation selectors', () => {
+  it('counts an emoji with the emoji-presentation selector U+FE0F as two columns', () => {
+    for (const character of ['\u2705', '\u231b', '\u2b50', '\u{1f680}']) {
+      assert.equal(visualWidth(`${character}\ufe0f`), 2);
+    }
+  });
+
+  it('counts the text-presentation selector U+FE0E as zero columns', () => {
+    assert.equal(visualWidth('\u2192\ufe0e'), 1);
+  });
+});
+
+describe('isWide: the Unicode 17 wide-range table', () => {
+  it('covers the first and the last added range', () => {
+    for (const code of [0x231a, 0x231b, 0x1faef, 0x1faf8]) assert.equal(isWide(code), true);
+    for (const code of [0x2319, 0x231c, 0x1faf9]) assert.equal(isWide(code), false);
+  });
+});
