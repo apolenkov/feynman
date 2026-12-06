@@ -22,7 +22,7 @@ The arrow alignment step of autofix SHALL treat two or more consecutive rows tha
 
 ### Requirement: arrow alignment never splits a drawing
 
-The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow (`→`, `─→`, `-->` or `──>`, with its shaft at any length), between a box-drawing connector and the arrow that continues it, or into the indentation before an arrow that starts its row. The step SHALL leave a row of the last two kinds unchanged: the other rows of its group SHALL line up with it, or the step SHALL leave the whole group unchanged when they cannot.
+The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow (`→`, `─→`, `-->` or `──>`, with its shaft at any length and a left head `←` or `<` written right against the shaft), between a connector and the arrow that continues it, or into the indentation before an arrow that starts its row. The step SHALL leave a row of the last two kinds unchanged: the other rows of its group SHALL line up with it, or the step SHALL leave the whole group unchanged when they cannot.
 
 #### Scenario: tree branch with an arrow
 
@@ -43,3 +43,8 @@ The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow
 
 - **WHEN** autofix runs on the rows `Build ──→ a`, `      ──→ b` and `Go ──→ c`
 - **THEN** the third row becomes `Go    ──→ c` and the first two are unchanged
+
+#### Scenario: a two-headed arrow
+
+- **WHEN** autofix runs on the rows `a ←──→ b` and `bbbb ←──→ c`
+- **THEN** the rows become `a    ←──→ b` and `bbbb ←──→ c`
