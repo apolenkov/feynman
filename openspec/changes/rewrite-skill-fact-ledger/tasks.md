@@ -1,0 +1,4 @@
+- [ ] Record this change. Touches `openspec/changes/rewrite-skill-fact-ledger/`.
+- [ ] Rewrite the skill around the fact ledger and keep the settings, catalog and no-CLI rules. Touches `plugins/feynman/skills/feynman/SKILL.md`.
+- [ ] Write the comparison plan and link it from the evaluation index. Touches `evals/paired-comparison-plan.md`, `evals/README.md`.
+- [ ] Run `npm run ci` and archive this change. Touches `openspec/`.
