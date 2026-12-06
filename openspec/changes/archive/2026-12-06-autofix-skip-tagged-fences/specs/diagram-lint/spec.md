@@ -16,7 +16,7 @@ Autofix SHALL leave every line of a fence opened with a language tag unchanged, 
 
 ### Requirement: autofix finds fence boundaries like CommonMark
 
-Every autofix pass SHALL use one fence rule, as CommonMark defines it for backtick fences. A line that starts with three or more backticks (after leading whitespace) SHALL open a block, and a non-empty rest of that line SHALL make the block language-tagged. Only a line made of backticks alone, at least as many as the opening run, SHALL close it. Every other line inside a block is content. `~~~` lines are not fences.
+Every autofix pass SHALL use one fence rule, as CommonMark defines it for backtick fences. A line that starts with three or more backticks (after leading whitespace) and has no backtick in the rest of the line SHALL open a block, and a non-empty rest SHALL make the block language-tagged. Only a line made of backticks alone, at least as many as the opening run, SHALL close it. Every other line inside a block is content. `~~~` lines are not fences.
 
 #### Scenario: nested fence line
 

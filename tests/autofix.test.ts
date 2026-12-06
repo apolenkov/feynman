@@ -426,6 +426,11 @@ describe('autofix(text) — language-tagged fences are never rewritten', () => {
     assert.equal(autofix(input, cliOptions), expected);
   });
 
+  it('does not open a block on two backticks', () => {
+    const input = ['``', brokenFrame, '``', ''].join('\n');
+    assert.notEqual(autofix(input), input);
+  });
+
   it('does not close a four-backtick fence with a shorter backtick line', () => {
     const input = ['````markdown', '```', brokenFrame, '````', ''].join('\n');
     assert.equal(autofix(input, cliOptions), input);
