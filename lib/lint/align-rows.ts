@@ -13,20 +13,62 @@ function arrowColPos(line: string): number {
   return index >= 0 ? visualWidth(line.slice(0, index)) : -1;
 }
 
+// Fence tracking shared by every autofix pass, following CommonMark for
+// backtick fences. Outside a block a line opens one when, after leading
+// whitespace, it starts with a run of 3 or more backticks; the rest of the line
+// (trimmed) is the info string, which cannot hold a backtick (```npm ci``` in
+// prose is inline code, not a fence), and a non-empty info string makes the block
+// "tagged" (```ts, ```bash, ```mermaid, ```text), which holds code or another
+// format. Inside a block only a line made of backticks alone, at least as many
+// as the opening run, closes it; any other line, including ```ts inside
+// ```markdown, is content. `~~~` is not a fence here. A tagged block is never
+// rewritten, even when the caller processes plain ``` blocks (the ones the
+// linter checks); lines whose tag the linter parser does not recognise
+// (```c++, ``` ts, ```ts title="a.ts") count as tagged too.
+export interface FenceState {
+  // Length of the opening backtick run; 0 outside a block.
+  readonly ticks: number;
+  readonly tagged: boolean;
+}
+
+export const OUTSIDE_FENCE: FenceState = Object.freeze({ ticks: 0, tagged: false });
+
+export function advanceFence(
+  state: FenceState,
+  line: string,
+): { readonly state: FenceState; readonly fenceLine: boolean } {
+  const trimmed = line.trim();
+  if (state.ticks > 0) {
+    const closes = /^`{3,}$/.test(trimmed) && trimmed.length >= state.ticks;
+    return closes ? { state: OUTSIDE_FENCE, fenceLine: true } : { state, fenceLine: false };
+  }
+  const open = /^(`{3,})([^`]*)$/.exec(trimmed);
+  if (open === null) return { state, fenceLine: false };
+  const [, run = '', info = ''] = open;
+  return { state: { ticks: run.length, tagged: info.trim() !== '' }, fenceLine: true };
+}
+
+// True for a line inside a block that autofix must leave alone: any block when
+// the caller does not process fences, a tagged block always.
+export function isProtectedFenceBody(state: FenceState, processFenced: boolean): boolean {
+  return state.ticks > 0 && (!processFenced || state.tagged);
+}
+
 // Build a set of line indices that should be skipped for new-pattern fixes:
-// fenced-block lines (when processFenced=false) and frame border/inner lines.
+// fence lines, protected fence bodies and frame lines.
 function buildSkipSet(lines: readonly string[], processFenced: boolean): ReadonlySet<number> {
   const skip = new Set<number>();
-  let inFence = false;
+  let fence = OUTSIDE_FENCE;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (l === undefined) break;
-    if (/^\s*```/.test(l)) {
-      inFence = !inFence;
+    const step = advanceFence(fence, l);
+    fence = step.state;
+    if (step.fenceLine) {
       skip.add(i);
       continue;
     }
-    if (inFence && !processFenced) {
+    if (isProtectedFenceBody(fence, processFenced)) {
       skip.add(i);
       continue;
     }

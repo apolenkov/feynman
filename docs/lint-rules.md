@@ -303,8 +303,9 @@ Consistent width makes the frame a clean visual container.
 **Source:** [`L08_frame_width`](../lib/lint/frame-geometry.ts)
 
 Display width counts each Unicode character as 1 column (box-drawing
-characters, Latin, and Cyrillic are single-width; CJK characters are
-double-width).
+characters, arrows, Latin, and Cyrillic are single-width); characters with
+East Asian Width W or F in Unicode 17, such as CJK and emoji like `⌛`, are
+double-width.
 
 ### Valid
 
@@ -348,17 +349,34 @@ column-precise drift on every offending row, including the bottom `┘`.
 **Source:** [`L09_right_edge_alignment`](../lib/lint/frame-geometry.ts)
 
 L09 uses visual-column indexing via the shared `lib/lint/width.ts` helper:
-ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F), zero-width
-joiners (U+200B..U+200F), and BOM strip to width 0; CJK wide chars
-(U+4E00..U+9FFF and related ranges) count as 2 cols. Lines with no `│`
-(decorative gap lines) are skipped. Frames that never close are not
+ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F and U+20D0..U+20FF),
+zero-width joiners (U+200B..U+200F), variation selectors (U+FE00..U+FE0F), and BOM strip
+to width 0; East Asian Width W and F characters (CJK, emoji) count as 2 cols,
+and so does any narrow character followed by U+FE0F, such as `⚠️`. Lines with no
+`│` (decorative gap lines) are skipped. Frames that never close are not
 flagged here — L01 reports unclosed frames separately.
 
-Frames in bare prose (outside fenced code blocks) can be **autofixed**
-in-place via `feynman lint --fix <file>`. The autofix engine rebuilds the
-top/bottom borders and pads inner rows so every `│`/`┘` lands at the same
-visual column. Fenced frames (` ```...``` `) are skipped — those are
-user-authored samples that should not be silently rewritten.
+Frames in bare prose and in plain ` ``` ` fences, the blocks the linter checks,
+can be **autofixed** in-place via `feynman lint --fix <file>`. The autofix
+engine rebuilds the top/bottom borders and pads inner rows so every `│`/`┘`
+lands at the same visual column. Fences with a language tag (` ```ts `,
+` ```bash `, ` ```mermaid `, ` ```text `) hold code or samples and are never
+rewritten.
+
+Autofix finds block boundaries like CommonMark does for backtick fences. A line
+that starts with three or more backticks opens a block, and a non-empty rest of
+that line (the info string) makes it a tagged block. An info string cannot
+contain a backtick, so ` ```npm ci``` ` in prose is inline code and opens
+nothing. Only a line made of
+backticks alone, at least as many as the opening run, closes the block. Every
+other line inside is content: a ` ```ts ` line inside a ` ````markdown ` block
+neither closes it nor starts a new one. `~~~` fences are not recognised. The
+linter parser does not recognise some tags (` ```c++ `, ` ``` ts `,
+` ```ts title="a.ts" `), so the linter checks those blocks as prose, but
+`--fix` treats them as tagged and does not rewrite them. The parser also does
+not recognise fences of four or more backticks, so it checks a plain ` ``` `
+block nested in ` ````markdown `, which `--fix` leaves alone. These are known
+parser limitations.
 
 ### Valid
 
