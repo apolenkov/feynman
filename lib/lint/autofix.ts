@@ -1,11 +1,15 @@
 import { visualWidth } from './width.ts';
 import { STATE_MARKER_RE } from './markers.ts';
-import { hasFlowArrow } from './arrows.ts';
+import { arrowStart, hasFlowArrow } from './arrows.ts';
 import {
   JUNCTION_RE,
   detectAndFixArrows,
   detectAndFixJunctions,
   detectAndFixSeparators,
+  OUTSIDE_FENCE,
+  advanceFence,
+  isProtectedFenceBody,
+  type FenceState,
 } from './align-rows.ts';
 import { iterateFrames } from './frames.ts';
 
@@ -64,10 +68,9 @@ export function autofixFrame(node: FrameNodeFull): string {
   return [top, ...fixed, bot].join('\n');
 }
 
-// STATE-marker allowlist (per D-09-04-03 in PLAN frontmatter, see also
-// .planning/notes/autonomous-log-2026-05-11.md). A trailing token in an inner
-// line counts as a "state" if it matches STATE_MARKER_RE, shared with L15 via
-// ./markers.ts so the detector and the fixer can never drift.
+// STATE-marker allowlist. A trailing token in an inner line counts as a
+// "state" if it matches STATE_MARKER_RE, shared with L15 via ./markers.ts so
+// the detector and the fixer can never drift.
 
 type RowKind =
   { kind: 'pattern'; label: string; state: string } | { kind: 'bullet'; content: string };
@@ -97,7 +100,10 @@ export function autofixFrameToDotLeader(node: FrameNodeFull): string {
     if (!stateMatch) return { kind: 'bullet', content };
     const matchedState = stateMatch[0].trim();
     const glyphIndex = content.search(/[✓✗◐⌛→←]/u);
-    const stateIdx = glyphIndex === -1 ? content.lastIndexOf(matchedState) : glyphIndex;
+    // A `→` state keeps its shaft: `──→ Queue`, not `→ Queue` after a `──` label.
+    // Other markers start at the glyph; the shaft of `←` follows it.
+    const glyphStart = content[glyphIndex] === '→' ? arrowStart(content, glyphIndex) : glyphIndex;
+    const stateIdx = glyphIndex === -1 ? content.lastIndexOf(matchedState) : glyphStart;
     const state = content.slice(stateIdx).trim();
     // Label = everything before state, with trailing dots/whitespace stripped.
     const label = content.slice(0, stateIdx).replace(/[\s.]+$/, '');
@@ -119,7 +125,7 @@ export function autofixFrameToDotLeader(node: FrameNodeFull): string {
     ].join('\n');
   }
 
-  // Dot-leader mode (D-09-04-01: auto-detect, cap at 80).
+  // Dot-leader mode (auto-detected, capped at 80 columns).
   // Convention: each row pads its LABEL to labelMax so the dot block starts at
   // the same column on every row, then a fixed-count dot run, then a single
   // space, then the state. Result: all rows have equal dot-counts AND the
@@ -211,13 +217,14 @@ export function autofixFrameToPlain(node: FrameNodeFull): string {
   return [...titleLine, ...contentLines].join('\n');
 }
 
-// Index of the next ``` fence line at or after `from`, or lines.length if none.
-// Used to bound frame detection to one fence-free segment so a frame can never
-// span a ``` boundary — fenced blocks are out of scope by default.
-function nextFenceLine(lines: readonly string[], from: number): number {
+// Index of the next fence line (one that opens or closes a block under the
+// shared fence rule) at or after `from`, or lines.length if none. `state` is the
+// fence state at `from`. Used to bound frame detection to one fence-free
+// segment so a frame can never span a fence boundary.
+function nextFenceLine(lines: readonly string[], from: number, state: FenceState): number {
   for (let k = from; k < lines.length; k++) {
     const line = lines[k];
-    if (line !== undefined && /^\s*```/.test(line)) return k;
+    if (line !== undefined && advanceFence(state, line).fenceLine) return k;
   }
   return lines.length;
 }
@@ -226,8 +233,9 @@ function nextFenceLine(lines: readonly string[], from: number): number {
 // with └), build node objects, and rewrite each region in place.
 //
 // Two orthogonal opt-ins, both default OFF to keep programmatic use conservative:
-//   - opts.processFenced — also process frames inside ``` fenced code blocks.
+//   - opts.processFenced — also process frames inside plain ``` fenced blocks.
 //     CLI --fix opts in; default callers preserve fenced author samples.
+//     Fences with a language tag are never rewritten.
 //   - opts.convertL11 — for L11-eligible frames (1-5 inner lines, no nested
 //     tree, no embedded table column), convert to dot-leader list instead of
 //     just aligning. CLI --fix opts in; default callers avoid semantic rewrites.
@@ -251,21 +259,22 @@ export function autofix(text: string, opts?: AutofixOptions): string {
   const lines = text.split('\n');
   const out: string[] = [];
   let i = 0;
-  let inFence = false;
+  let fence = OUTSIDE_FENCE;
   let segmentStart = 0;
   let frames: ReturnType<typeof iterateFrames> | undefined;
   while (i < lines.length) {
     const line = lines[i];
     if (line === undefined) break;
-    // Fenced code block toggle — opt-out by default to preserve author intent.
-    if (/^\s*```/.test(line)) {
-      inFence = !inFence;
+    // Fenced code block boundary — opt-out by default to preserve author intent.
+    const step = advanceFence(fence, line);
+    if (step.fenceLine) {
+      fence = step.state;
       frames = undefined;
       out.push(line);
       i++;
       continue;
     }
-    if (inFence && !processFenced) {
+    if (isProtectedFenceBody(fence, processFenced)) {
       out.push(line);
       i++;
       continue;
@@ -279,7 +288,7 @@ export function autofix(text: string, opts?: AutofixOptions): string {
     // Index each fence-free segment once so frames cannot span a fence.
     if (frames === undefined) {
       segmentStart = i;
-      frames = iterateFrames(lines.slice(i, nextFenceLine(lines, i + 1)));
+      frames = iterateFrames(lines.slice(i, nextFenceLine(lines, i + 1, fence)));
     }
     const frame = frames.next().value;
     if (frame === undefined || frame.closeLi === -1) {

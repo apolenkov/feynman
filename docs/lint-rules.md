@@ -18,6 +18,13 @@ frames to dot-leader, or convert L15 homogeneous frames to plain text:
 [L11](#l11-overdecoration-severity-warn),
 and [L15](#l15-homogeneous-frame-severity-warn).
 
+`--fix` also lines up arrow heads in consecutive one-arrow rows when they lie
+within three columns, changing only the gap before each arrow. It never pads
+inside a flow arrow of [L03](#l03-arrow-style-severity-error) with a shaft of
+any length, after a box-drawing connector (`├──→`) or before an arrow that
+starts its row; the other rows line up with such a row, or the group is left
+as it is. Other shapes, such as `<──→`, can still be split.
+
 Add `--explain` to annotate each frame with a token-cost breakdown:
 `feynman lint --explain <file.md>` — emits per-frame
 `framing: ~N chars; dot-leader: ~M chars; saving: -K`.
@@ -303,8 +310,9 @@ Consistent width makes the frame a clean visual container.
 **Source:** [`L08_frame_width`](../lib/lint/frame-geometry.ts)
 
 Display width counts each Unicode character as 1 column (box-drawing
-characters, Latin, and Cyrillic are single-width; CJK characters are
-double-width).
+characters, arrows, Latin, and Cyrillic are single-width); characters with
+East Asian Width W or F in Unicode 17, such as CJK and emoji like `⌛`, are
+double-width.
 
 ### Valid
 
@@ -348,17 +356,34 @@ column-precise drift on every offending row, including the bottom `┘`.
 **Source:** [`L09_right_edge_alignment`](../lib/lint/frame-geometry.ts)
 
 L09 uses visual-column indexing via the shared `lib/lint/width.ts` helper:
-ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F), zero-width
-joiners (U+200B..U+200F), and BOM strip to width 0; CJK wide chars
-(U+4E00..U+9FFF and related ranges) count as 2 cols. Lines with no `│`
-(decorative gap lines) are skipped. Frames that never close are not
+ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F and U+20D0..U+20FF),
+zero-width joiners (U+200B..U+200F), variation selectors (U+FE00..U+FE0F), and BOM strip
+to width 0; East Asian Width W and F characters (CJK, emoji) count as 2 cols,
+and so does any narrow character followed by U+FE0F, such as `⚠️`. Lines with no
+`│` (decorative gap lines) are skipped. Frames that never close are not
 flagged here — L01 reports unclosed frames separately.
 
-Frames in bare prose (outside fenced code blocks) can be **autofixed**
-in-place via `feynman lint --fix <file>`. The autofix engine rebuilds the
-top/bottom borders and pads inner rows so every `│`/`┘` lands at the same
-visual column. Fenced frames (` ```...``` `) are skipped — those are
-user-authored samples that should not be silently rewritten.
+Frames in bare prose and in plain ` ``` ` fences, the blocks the linter checks,
+can be **autofixed** in-place via `feynman lint --fix <file>`. The autofix
+engine rebuilds the top/bottom borders and pads inner rows so every `│`/`┘`
+lands at the same visual column. Fences with a language tag (` ```ts `,
+` ```bash `, ` ```mermaid `, ` ```text `) hold code or samples and are never
+rewritten.
+
+Autofix finds block boundaries like CommonMark does for backtick fences. A line
+that starts with three or more backticks opens a block, and a non-empty rest of
+that line (the info string) makes it a tagged block. An info string cannot
+contain a backtick, so ` ```npm ci``` ` in prose is inline code and opens
+nothing. Only a line made of
+backticks alone, at least as many as the opening run, closes the block. Every
+other line inside is content: a ` ```ts ` line inside a ` ````markdown ` block
+neither closes it nor starts a new one. `~~~` fences are not recognised. The
+linter parser does not recognise some tags (` ```c++ `, ` ``` ts `,
+` ```ts title="a.ts" `), so the linter checks those blocks as prose, but
+`--fix` treats them as tagged and does not rewrite them. The parser also does
+not recognise fences of four or more backticks, so it checks a plain ` ``` `
+block nested in ` ````markdown `, which `--fix` leaves alone. These are known
+parser limitations.
 
 ### Valid
 
@@ -388,15 +413,14 @@ file:3:11: L09 Frame inner row '│' at col 17 does not align with top '┐' at 
 ## L10: Mixed-Script Words (severity: warn)
 
 **What:** A single word must not mix Cyrillic and Latin letters (e.g.
-`zaфикшено` or `Cyrвнутри`). Hyphenated kebab tokens (`gsd-sdk`,
+`zaфикшено` or `Cyrвнутри`). Hyphenated kebab tokens (`build-cache`,
 `feynman-lint`, `worktree-agent-abc123`) and numeric-suffixed alphas (`foo123`)
 are whitelisted. Published package identifiers also pass this rule: they use
 Latin script. A regression test checks all package names, keywords and binary
 names; the core does not read package metadata to exempt mixed-script words.
 
 **Why:** Mixed Cyrillic+Latin tokens are a classic Runglish defect under
-fast typing or autocorrect ("Anti-Runglish" rule from
-`~/.codex/rules/language.md`). The token usually renders identically to
+fast typing or autocorrect. The token usually renders identically to
 its Latin counterpart but breaks search, grep, and IDE rename. Severity
 is `warn` not `error` — single-language teams may legitimately use
 Russian-spelled English-like terms, so the linter surfaces these without
@@ -413,7 +437,7 @@ documentation content, not user-authored samples).
 
 ```text
 повторить зафикшено
-проверь gsd-sdk пакет
+проверь build-cache пакет
 worktree-agent-abc123
 ```
 
@@ -614,69 +638,101 @@ fixes — L11 silent (whitelisted), L13 fires. A unit test
 
 ## L14: Blank-Line Separation (severity: warn)
 
-**What:** A fenced code block or frame block that is not preceded by a blank
-line. Every structural visual element must be separated from the surrounding
-prose by at least one blank line.
+**What:** A diagram block that touches prose without a blank line. The rule
+checks fenced blocks opened with a bare ``` fence (no language tag) that the
+parser classifies as diagrams (`looksLikeDiagram` and the `hasFencedBoxPattern`
+check in [`lib/lint/parser.ts`](../lib/lint/parser.ts): a high share of box-drawing or
+arrow characters, tree branches, labeled boxes with arrows, pipe-table rows,
+or two bracketed labels on one line) and that also contain a line-drawing
+character (`DIAGRAM_CHAR_RE` in
+[`lib/lint/frame-economy.ts`](../lib/lint/frame-economy.ts)) or a flow arrow
+(`hasFlowArrow` in [`lib/lint/arrows.ts`](../lib/lint/arrows.ts)).
+It warns when the line directly before the opening fence, or directly after
+the closing fence, is prose. For borderline blocks the code is the reference.
 
 **Why:** Markdown parsers and terminal renderers depend on blank-line
-boundaries to detect block-level elements. A code fence or frame that
-immediately follows prose without a blank line can be swallowed into the
-paragraph, losing its monospace rendering and breaking copy-paste fidelity.
+boundaries to detect block-level elements. A code fence that immediately
+follows or precedes prose can be swallowed into the paragraph, losing its
+monospace rendering and breaking copy-paste fidelity.
 
-**Whitelist:** the very first line of the file; code fences that follow
-another closing fence or another blank line; frames that start the file.
+**Whitelist (no warning):**
+- The neighbouring line is blank, another code fence, a list item, or a heading.
+- The block starts at the top of the file or ends at the end of the file.
+- The block is indented (list-adjacent blocks).
+- The fence has a language tag such as `text`.
+- The block is ordinary code or text that the parser does not classify as a
+  diagram. `[A] → [B]` is checked.
 
 **Source:** [`L14_blank_line_separation`](../lib/lint/rules.ts)
 
-### Valid (blank line before the block)
+### Valid (blank lines around the fence)
 
 ```text
 Here is the result of the build step.
-
-(blank line above)
-npm run build — exit 0
+<blank line>
+<bare fence>
+┌──────┐
+│ done │
+└──────┘
+<bare fence>
+<blank line>
+The next paragraph.
 ```
 
-### Invalid (code fence immediately after prose)
+### Invalid (fence directly after prose)
 
 ```text
 Here is the result of the build step.
-(no blank line)
-npm run build — exit 0
+<bare fence>
+┌──────┐
+│ done │
+└──────┘
+<bare fence>
 ```
 
-Output:
+Output (line of the opening fence; the same message is reported on the closing
+fence line when prose follows it directly):
 ```text
-file:2:1: L14 warn fenced block not preceded by blank line
+file:2:1: L14 warn diagram block should be separated from surrounding text by a blank line
 ```
 
 ---
 
 ## L15: Homogeneous Frame (severity: warn)
 
-**What:** A frame block (`┌─...─┐ ... └─...─┘`) whose inner lines are all
-the same content type: k:v pairs, bullet items, or plain prose. Frames
-that homogeneously contain one type of plain content add no visual
-information — the box borders and padding are pure token waste.
+**What:** A frame block (`┌─...─┐ ... └─...─┘`) with at least two inner lines
+that carry no structure. The rule classifies the inner lines as one of:
+- bullets: every line starts with a bullet mark (`-`, `•`, `*`, `◦`, `▸`, `▹`, `·`);
+- k:v: every line is `key: value` or `term — value`;
+- prose: every line has at least two characters and no junction characters
+  (`├ └ ┬ ┴ ┼`). Prose is the fallback, so a frame that mixes bullets, k:v
+  lines and text is also reported as prose.
 
-**Why:** A frame implies internal structure or heterogeneous content. When
-every inner line is `key: value`, or every line is `- item`, the box is
-redundant decoration. Converting to plain text saves ~30-60% of the token
-cost at zero loss of meaning.
+**Why:** A frame implies internal structure. When it only wraps plain lines,
+the box borders and padding are token waste. Converting to plain text saves
+~30-60% of the token cost at zero loss of meaning.
 
-**Minimum threshold:** ≥2 inner lines required. A single-item frame is
-too ambiguous to auto-convert.
+**Minimum threshold:** at least 2 inner lines. A single-item frame is too
+ambiguous to auto-convert.
 
 **Whitelist (frame is kept as-is):**
-- Inner lines contain tree connectors (`├──` / `└──`) — structural frame.
-- Any line contains `│` twice or more — embedded table columns.
-- Any line contains right-pointing flow arrows — treated as a flow diagram.
-- All inner lines match state markers (`← готов`, `✓ done`, etc.) — status
-  frame; L11 handles the conversion path for those.
+- Any inner line contains tree connectors (`├──` / `└──`).
+- A table of three or more columns: an inner line has two or more `│`
+  between the frame borders. A two-column table in a frame is not excluded
+  and may be reported.
+- Any inner line contains a flow arrow (for example `→`).
+- Every inner line matches a state marker (`← готов`, `✓ done`, `done`, etc.).
+  This is a status frame; L11 handles its conversion path.
+
+**Known limitation:** a bottom border that contains `┴` is not recognised
+(`BOT_RE` in [`lib/lint/frames.ts`](../lib/lint/frames.ts)), so such a frame is
+not checked on its own. If another frame at the same indent follows in the same
+block, L15 pairs the first top border with that frame's bottom border and
+checks both as one.
 
 **Source:** [`L15_homogeneous_frame`](../lib/lint/frame-economy.ts)
 
-### Valid — heterogeneous content stays framed
+### Valid for L15 — status frame stays framed
 
 ```text
 ┌─ Deploy status ──────────┐
@@ -685,6 +741,9 @@ too ambiguous to auto-convert.
 │ step 3    ← заморожено   │
 └──────────────────────────┘
 ```
+
+L15 stays silent here. L11 still reports this frame (`L11 warn frame used for 3
+items`); see [L11](#l11-overdecoration-severity-warn).
 
 ### Invalid — homogeneous k:v content inside frame
 
@@ -696,11 +755,13 @@ too ambiguous to auto-convert.
 └──────────────────────────┘
 ```
 
-Output:
+Output (the savings figure depends on the frame):
 ```text
-file:1:1: L15 warn frame wraps homogeneous kv content; consider plain format (saves ~80 chars)
-         Use feynman-lint --fix to convert to plain text — see docs/lint-rules.md#l15
+file:1:1: L15 warn frame wraps homogeneous kv content; consider plain format (saves ~91 chars)
 ```
+
+The suggestion `Use feynman-lint --fix to convert to plain text — see
+docs/lint-rules.md#l15` appears in the `--json` output.
 
 ### After `--fix`
 

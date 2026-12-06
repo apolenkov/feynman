@@ -59,6 +59,40 @@ describe('F25 labeled connections', () => {
       );
     });
   }
+
+  // An arrow starts at its shaft. A run of the shaft character apart from the
+  // arrow, on the line above or earlier on the arrow's row, must not make
+  // finding that start superlinear in lint or in --fix. Two arrow rows make
+  // --fix align them, and a frame row makes it build a dot-leader list; both
+  // look for the start of each arrow.
+  for (const [shaft, arrow] of [
+    ['-', '-->'],
+    ['─', '→'],
+  ] as const) {
+    for (const [where, row] of [
+      ['on the line above', (n: number) => `${shaft.repeat(n)}\n[A] ${arrow} [B]`],
+      ['earlier on its row', (n: number) => `${shaft.repeat(n)} x${arrow} ok`],
+      ['in an aligned row', (n: number) => `${shaft.repeat(n)} x${arrow} ok\nyy ${arrow} z`],
+    ] as const) {
+      it(`bounds work for a ${shaft} run before ${arrow} ${where}`, () => {
+        assertBoundedWork(
+          1024,
+          (n) => fenced(row(n)),
+          (input) => [lint(input), autofix(input, { processFenced: true })],
+          [shaft],
+        );
+      });
+    }
+  }
+
+  it('bounds work for a ─ run before → in a dot-leader frame row', () => {
+    assertBoundedWork(
+      1024,
+      (n) => `┌──┐\n│ A ${'─'.repeat(n)} x→ Q │\n│ B ─→ ok │\n└──┘`,
+      (input) => autofix(input, { convertL11: true }),
+      ['─'],
+    );
+  });
 });
 
 describe('F26 frame iteration', () => {

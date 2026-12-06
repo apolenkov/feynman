@@ -79,46 +79,90 @@ it('aligns a narrow compact title once and satisfies frame rules', () => {
 const propertyOptions = { seed: 20261123, numRuns: 100 };
 
 it('parses generated arrow rows and aligns them idempotently without changing labels', () => {
-  const row = fc.record({
-    left: fc.constantFrom('x', '漢', '🧭'),
-    padding: fc.integer({ min: 0, max: 2 }),
-    token: fc.constantFrom('-->', '→', '──>', '─→'),
-    label: fc.constantFrom('alpha', 'β', '漢字', '🧭'),
-  });
+  const token = fc.constantFrom('-->', '→', '──>', '─→', '──→', '───>', '--->');
+  const label = fc.constantFrom('alpha', 'β', '漢字', '🧭');
+  // Text rows can move; a row whose arrow continues a connector or starts the
+  // row cannot.
+  const row = fc.oneof(
+    {
+      weight: 3,
+      arbitrary: fc
+        .record({
+          left: fc.constantFrom('x', '漢', '🧭'),
+          padding: fc.integer({ min: 0, max: 2 }),
+          token,
+          label,
+        })
+        .map(({ left, padding, token, label }) => ({
+          text: `[${left}]${' '.repeat(padding)}${token} [${label}]`,
+          token,
+          fixed: false,
+          left,
+          padding,
+          label,
+        })),
+    },
+    {
+      weight: 1,
+      arbitrary: fc
+        .record({
+          indent: fc.integer({ min: 2, max: 6 }),
+          branch: fc.constantFrom('', '├', '└', '╰'),
+          token,
+          label,
+        })
+        .map(({ indent, branch, token, label }) => ({
+          text: `${' '.repeat(indent - branch.length)}${branch}${token} [${label}]`,
+          token,
+          fixed: true,
+          left: '',
+          padding: 0,
+          label,
+        })),
+    },
+  );
+  // Display column just past the arrow head; each row holds only its own token.
+  const headColumn = (line: string, token: string): number =>
+    visualWidth(line.slice(0, line.indexOf(token) + token.length));
   fc.assert(
-    fc.property(fc.array(row, { minLength: 2, maxLength: 24 }), (rows) => {
-      const input = rows
-        .map(
-          ({ left, padding, token, label }) => `[${left}]${' '.repeat(padding)}${token} [${label}]`,
-        )
-        .join('\n');
+    fc.property(fc.array(row, { minLength: 2, maxLength: 6 }), (rows) => {
+      const input = rows.map((r) => r.text).join('\n');
       const fixed = autofix(input);
       assert.equal(autofix(fixed), fixed);
       assert.deepEqual(
         parse(fixed).map((node) => node.content),
         [fixed],
       );
-      const widest = Math.max(...rows.map(({ left }) => visualWidth(left)));
-      assert.deepEqual(
-        fixed.split('\n'),
-        rows.map(
-          ({ left, token, label }) =>
-            `[${left}]${' '.repeat(1 + widest - visualWidth(left))}${token} [${label}]`,
-        ),
-      );
+      const lines = fixed.split('\n');
+      const before = rows.map((r) => headColumn(r.text, r.token));
+      const after = lines.map((line, k) => headColumn(line, rows[k]?.token ?? ''));
+      rows.forEach((r, k) => {
+        if (r.fixed) assert.equal(lines[k], r.text);
+        // Only the gap before the arrow changes, and never below one space.
+        else if (fixed !== input)
+          assert.equal(lines[k]?.replace(/ +/gu, ' '), `[${r.left}] ${r.token} [${r.label}]`);
+      });
+      // Heads that share a column keep sharing one.
+      for (let i = 0; i < rows.length; i++)
+        for (let j = i + 1; j < rows.length; j++)
+          if (before[i] === before[j]) assert.equal(after[i], after[j]);
+      const near = Math.max(...before) - Math.min(...before) <= 3;
+      // Without a row that cannot move, a group whose heads lie within 3 columns is aligned.
+      if (near && rows.every((r) => !r.fixed)) assert.equal(new Set(after).size, 1);
+      if (fixed === input) return;
+      assert.ok(near);
+      assert.equal(new Set(after).size, 1);
+      // Without a row that cannot move, the row that sets the column has one space.
+      if (rows.every((r) => !r.fixed))
+        assert.ok(lines.some((line, k) => line.includes(`] ${rows[k]?.token ?? ''}`)));
     }),
     propertyOptions,
   );
 });
 
+// An arrow starts at its shaft: `──→` at its first `─`, `--->` at its first `-`.
 function referenceArrowOffsets(line: string): number[] {
-  const offsets: number[] = [];
-  for (let i = 0; i < line.length;) {
-    const token = ['─→', '→', '──>', '-->'].find((value) => line.startsWith(value, i));
-    if (token !== undefined) offsets.push(i);
-    i += token?.length ?? 1;
-  }
-  return offsets;
+  return [...line.matchAll(/─+→|─{2,}>|-{2,}>|→/gu)].map((match) => match.index);
 }
 
 it('matches nonempty boxes and complete arrow tokens in generated rows', () => {
@@ -126,7 +170,8 @@ it('matches nonempty boxes and complete arrow tokens in generated rows', () => {
   const piece = fc.oneof(
     token,
     token.map((arrow) => `[漢${arrow}]`),
-    fc.constantFrom('[]', '[', ']', '[[x]', '[unclosed', '🧭'),
+    fc.tuple(fc.constantFrom('─', '──', '-', '--'), token).map(([shaft, arrow]) => shaft + arrow),
+    fc.constantFrom('[]', '[', ']', '[[x]', '[unclosed', '🧭', '─', '-'),
   );
   fc.assert(
     fc.property(fc.array(piece, { minLength: 1, maxLength: 16 }), (pieces) => {

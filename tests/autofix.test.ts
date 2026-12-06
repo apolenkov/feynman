@@ -315,6 +315,176 @@ describe('autofix(text) — frame definition shared with the linter', () => {
 // ---------------------------------------------------------------------------
 // autofixFrameToDotLeader — L11 conversion (Plan 09-04 / LINT-14)
 // ---------------------------------------------------------------------------
+describe('autofix(text) — language-tagged fences are never rewritten', () => {
+  const cliOptions = { processFenced: true, convertL11: true, convertL15: true } as const;
+  const body = [
+    '┌─ x ─┐',
+    '│ y │',
+    '└──────┘',
+    'echo "C  -->  D"',
+    'alpha  →  one',
+    'b →     two',
+    '├── first',
+    '└─ second',
+    '────────────',
+  ].join('\n');
+
+  for (const tag of ['ts', 'bash', 'mermaid', 'text']) {
+    it(`leaves a \`\`\`${tag} fence byte-identical under the CLI options`, () => {
+      const input = `Intro.\n\n\`\`\`${tag}\n${body}\n\`\`\`\n`;
+      assert.equal(autofix(input, cliOptions), input);
+    });
+  }
+
+  it('still repairs the same content in a plain ``` fence', () => {
+    const input = `Intro.\n\n\`\`\`\n${body}\n\`\`\`\n`;
+    assert.notEqual(autofix(input, cliOptions), input);
+  });
+
+  // The arrow, junction and separator passes run after the frame loop, with their
+  // own fence tracking. Each trigger below is rewritten in a plain fence under
+  // the CLI options (arrows: spread 1 <= 3 and two lines; junctions: same;
+  // separators: two lines of different length).
+  const passTriggers = [
+    {
+      name: 'arrow',
+      body: 'a --> b\nbb  --> c',
+      fixed: 'a  --> b\nbb --> c',
+    },
+    {
+      name: 'junction',
+      body: 'foo ──┐\nbarbaz ──┘',
+      fixed: 'foo    ──┐\nbarbaz ──┘',
+    },
+    {
+      name: 'separator',
+      body: '───\n──────',
+      fixed: '──────\n──────',
+    },
+  ] as const;
+
+  for (const { name, body: trigger, fixed } of passTriggers) {
+    it(`the ${name} pass rewrites a plain fence but not \`\`\`text or \`\`\`bash`, () => {
+      assert.equal(autofix(`\`\`\`\n${trigger}\n\`\`\``, cliOptions), `\`\`\`\n${fixed}\n\`\`\``);
+      for (const tag of ['text', 'bash']) {
+        const tagged = `\`\`\`${tag}\n${trigger}\n\`\`\``;
+        assert.equal(autofix(tagged, cliOptions), tagged);
+      }
+    });
+  }
+
+  // A fence line closes a block only when it is backticks alone, at least as long
+  // as the opening run (CommonMark). Everything else is block content.
+  const brokenFrame = '┌─ x ─┐\n│ y │\n└──────┘';
+
+  it('treats ```ts inside a ```markdown block as content', () => {
+    const input = `\`\`\`markdown\n\`\`\`ts\n${brokenFrame}\n\`\`\`\n`;
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('treats ```js inside a plain block as content and still repairs the block', () => {
+    const trigger = 'a --> b\nbb  --> c';
+    const input = `\`\`\`\n\`\`\`js\n${brokenFrame}\n\`\`\`\n\n\`\`\`bash\n${trigger}\n\`\`\`\n`;
+    const expected = `\`\`\`\n\`\`\`js\nx\n- y\n\`\`\`\n\n\`\`\`bash\n${trigger}\n\`\`\`\n`;
+    assert.equal(autofix(input, cliOptions), expected);
+  });
+
+  it('keeps a four-backtick fence open past an inner ``` fence', () => {
+    const trigger = 'a --> b\nbb  --> c';
+    const input = [
+      '````markdown',
+      '```text',
+      brokenFrame,
+      trigger,
+      '```',
+      '````',
+      '',
+      '```',
+      brokenFrame,
+      '```',
+      '',
+    ].join('\n');
+    const expected = [
+      '````markdown',
+      '```text',
+      brokenFrame,
+      trigger,
+      '```',
+      '````',
+      '',
+      '```',
+      'x\n- y',
+      '```',
+      '',
+    ].join('\n');
+    assert.equal(autofix(input, cliOptions), expected);
+  });
+
+  it('repairs frames on both sides of a ```js line inside a plain block', () => {
+    const input = ['```', brokenFrame, '```js', brokenFrame, '```', ''].join('\n');
+    const expected = ['```', 'x\n- y', '```js', 'x\n- y', '```', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), expected);
+  });
+
+  it('does not open a block on two backticks', () => {
+    const input = ['``', brokenFrame, '``', ''].join('\n');
+    assert.notEqual(autofix(input), input);
+  });
+
+  it('does not close a four-backtick fence with a shorter backtick line', () => {
+    const input = ['````markdown', '```', brokenFrame, '````', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('closes a three-backtick fence with a longer backtick line', () => {
+    const input = ['```', 'plain', '````', '', '```ts', brokenFrame, '```', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('repairs a bare four-backtick fence like a plain one', () => {
+    const input = ['````', brokenFrame, '````', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), ['````', 'x\n- y', '````', ''].join('\n'));
+  });
+
+  it('treats tags the parser does not recognise, such as ```c++, as tagged', () => {
+    const input = `\`\`\`c++\n${brokenFrame}\n\`\`\`\n`;
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('does not open a block on inline code such as ```npm ci``` in prose', () => {
+    const input = [
+      '```npm ci``` installs the exact lockfile.',
+      '',
+      '```',
+      'plain',
+      '```',
+      '',
+      '```ts',
+      brokenFrame,
+      '```',
+      '',
+    ].join('\n');
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('feynman-lint --fix leaves code fences on disk unchanged', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-tagged-'));
+    t.after(() => {
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    const tmp = path.join(dir, 'input.md');
+    const input = `# Sample\n\n\`\`\`ts\nconst t = \`\n${body}\n\`;\n\`\`\`\n\n\`\`\`bash\na --> b\nbb  --> c\n\`\`\`\n`;
+    fs.writeFileSync(tmp, input);
+    const result = spawnSync(
+      process.execPath,
+      [path.resolve(import.meta.dirname, '..', 'bin', 'feynman-lint.ts'), '--fix', tmp],
+      { encoding: 'utf8' },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.readFileSync(tmp, 'utf8'), input);
+  });
+});
+
 describe('autofixFrameToDotLeader — L11 conversion', () => {
   it('exports autofixFrameToDotLeader', () => {
     assert.equal(typeof autofixFrameToDotLeader, 'function');
@@ -374,6 +544,18 @@ describe('autofixFrameToDotLeader — L11 conversion', () => {
       assert.ok(out.includes('api'));
       assert.ok(out.includes(payload), `lost status payload from ${payload}: ${out}`);
     }
+  });
+
+  it('starts a `→` state at its shaft and leaves `──` before `✓` or `←` in the label', () => {
+    const node = frameNode(
+      '┌──────────────────┐',
+      ['│ Web ──✓ ok       │', '│ X ──← готов      │', '│ API ──→ Queue    │'],
+      '└──────────────────┘',
+    );
+    assert.equal(
+      autofixFrameToDotLeader(node),
+      ['Web ── .... ✓ ok', 'X ──   .... ← готов', 'API    .... ──→ Queue'].join('\n'),
+    );
   });
 
   it('preserves the title, labels, and statuses during direct conversion', () => {
@@ -645,6 +827,54 @@ describe('Pattern A — arrow column alignment', () => {
     const once = autofix(before);
     const twice = autofix(once);
     assert.equal(twice, once, 'second autofix pass should be a no-op');
+  });
+
+  it('pads before a long shaft and never inside the arrow', () => {
+    const before = ['Build ──→ Test', 'Lint ──→ Deploy now', 'Ship ──→ Done'].join('\n');
+    const after = ['Build ──→ Test', 'Lint  ──→ Deploy now', 'Ship  ──→ Done'].join('\n');
+    assert.equal(autofix(before), after);
+    const ascii = ['A ───> B', 'CC ───> D', 'DDD ---> E'].join('\n');
+    assert.equal(autofix(ascii), ['A   ───> B', 'CC  ───> D', 'DDD ---> E'].join('\n'));
+  });
+
+  it('lines up the heads of arrows whose shafts differ in length', () => {
+    const before = ['Build ─→ Test', 'Lint ──→ Deploy now', 'Ship ───→ Done'].join('\n');
+    const after = ['Build  ─→ Test', 'Lint  ──→ Deploy now', 'Ship ───→ Done'].join('\n');
+    assert.equal(autofix(before), after);
+  });
+});
+
+describe('autofix(text) — frame conversion keeps arrows whole', () => {
+  const options = { processFenced: true, convertL11: true, convertL15: true };
+
+  it('keeps the shaft of `──→` with its head in dot-leader rows', () => {
+    const before = [
+      '```',
+      '┌──────────────────┐',
+      '│ API ──→ Queue    │',
+      '│ Queue ──→ Worker │',
+      '└──────────────────┘',
+      '```',
+    ].join('\n');
+    assert.equal(
+      autofix(before, options),
+      ['```', 'API   .... ──→ Queue', 'Queue .... ──→ Worker', '```'].join('\n'),
+    );
+  });
+
+  it('keeps `──→` whole in bullet rows', () => {
+    const before = [
+      '```',
+      '┌────────────────┐',
+      '│ Build ──→ Test │',
+      '│ Deploy         │',
+      '└────────────────┘',
+      '```',
+    ].join('\n');
+    assert.equal(
+      autofix(before, options),
+      ['```', '- Build ──→ Test', '- Deploy', '```'].join('\n'),
+    );
   });
 });
 
