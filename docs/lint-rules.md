@@ -11,11 +11,6 @@ groups itself; don't wrap homogeneous plain content in a frame.
 
 Run: `npx @albinocrabs/feynman lint <file.md>` or `feynman lint <file.md>`
 
-Pass several files to check them in one run, in argument order: `feynman lint a.md b.md`.
-The exit code is the worst of the files (2 if one cannot be read, else 1 if one fails, else 0);
-the other files are still checked. With `--json` one file prints one object and several files
-print an array of those objects. `--fix` repairs every file it can read.
-
 Add `--fix` to repair misaligned frame borders, convert L11-overdecorated
 frames to dot-leader, or convert L15 homogeneous frames to plain text:
 `feynman lint --fix <file.md>` — see [L08](#l08-frame-width-discipline-severity-error),

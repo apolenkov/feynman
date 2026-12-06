@@ -8,7 +8,7 @@ The CLI accepts several files. They are checked in order, an unreadable file doe
 
 ## Impact
 
-Affects `bin/cli/lint-arguments.ts`, `bin/feynman-lint.ts`, the help texts, `docs/lint-rules.md`, `README.md` and the tests. The one-file behaviour, output and exit codes do not change. The error "too many file arguments" no longer exists, so `feynman-lint a b --help` now prints the help instead of failing.
+Affects `bin/cli/lint-arguments.ts`, `bin/feynman-lint.ts`, the help texts, `README.md` and the tests. `docs/lint-rules.md` is not touched: it is over the size guard limit already. The one-file behaviour, output and exit codes do not change. The error "too many file arguments" no longer exists, so `feynman-lint a b --help` now prints the help instead of failing.
 
 ## Non-goals
 
