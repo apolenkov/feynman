@@ -227,8 +227,8 @@ The maintainer sets the work, approves its requirements in
 [OpenSpec](openspec/specs/), and accepts every change; Dependabot opens
 dependency updates on its own schedule. Coding agents write code and
 documents. At commit `2c7c528` (2026-12-04), 243 of the 413 commits on
-`main` carry a Claude co-author trailer. Since late November 2026 each change
-goes through a pull request and the full `npm run ci` gate, and the maintainer
+`main` carry a Claude co-author trailer. Since 2026-11-29 each change goes
+through a pull request and the full `npm run ci` gate, and the maintainer
 merges. The [review rules](REVIEW.md) ask for a review in a fresh context, by
 default from another model family. Many earlier commits, including the removal
 described below, went to `main` directly.
@@ -252,8 +252,8 @@ of the project:
   from the repository (commit `407cd8b`) instead of repairing it.
 
 Three controlled comparisons with and without the skill did not pass their
-acceptance gates. Their reports stay published with those results, starting
-with [the latest one](docs/evaluation-3ab9de4.md).
+acceptance gates. Their reports stay published with those results; the latest
+is [docs/evaluation-3ab9de4.md](docs/evaluation-3ab9de4.md).
 
 A longer write-up in Russian:
 [how I run open source with coding agents](https://apolenkov.github.io/open-source/).
