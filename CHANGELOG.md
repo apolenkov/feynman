@@ -20,9 +20,10 @@ All notable changes to this project are documented here.
 - `install` and `uninstall` keep unrelated hooks, including empty groups and
   events, and an ordinary reinstall repairs a stale hook path (#19).
 - `bootstrap` assembles the export in a staging directory next to the
-  destination: a failed first export leaves nothing behind, and `--force` keeps the previous export until
-  the new one is complete and restores it if the replacement fails. Before, a
-  failed copy left a partial directory that a retry did not repair (#19, #31).
+  destination: a failed first export leaves no partial directory there, and
+  `--force` keeps the previous export until the new one is complete and
+  restores it if the replacement fails. Before, a failed copy left a partial
+  directory that a retry did not repair (#19, #31).
 - `examples --random` help says that it prints a preview; `examples --name`
   prints the full example (#19).
 - `feynman lint --fix` leaves fenced blocks with a language tag, such as `ts`,
