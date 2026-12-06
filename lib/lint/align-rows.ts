@@ -1,19 +1,46 @@
-import { flowArrowIndex, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
+import { flowArrowSpan, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
+import { DIAGRAM_CHAR_RE } from './frame-economy.ts';
 import { visualWidth } from './width.ts';
 
 // ---------------------------------------------------------------------------
-// Pattern A — arrow column alignment
+// Pattern A — arrow head alignment
 // Detects regions of ≥2 consecutive lines each containing exactly one arrow
-// symbol (→ / --> / ──> / ─→) within ±3 visual columns of each other, then
-// pads left-side text so all arrows line up in one column. An arrow with a
-// longer shaft (──→, --->) is measured and padded from its first character, as
-// ─→ always was: arrows start in one column, and their heads meet only when
-// the shafts have the same length.
+// symbol (→ / --> / ──> / ─→, with any shaft length) whose heads lie within ±3
+// visual columns of each other, then pads the gap between the text and the
+// arrow (one space at least) so every head lands in one column. Heads that an
+// author lined up with shafts of different lengths stay lined up. A row whose
+// arrow continues a box-drawing connector (├──→) or starts the row after its
+// indentation is never padded: it ends the region.
 // ---------------------------------------------------------------------------
 
-function arrowColPos(line: string): number {
-  const index = flowArrowIndex(line);
-  return index >= 0 ? visualWidth(line.slice(0, index)) : -1;
+interface ArrowRow {
+  readonly left: string;
+  readonly rest: string;
+  // Display width of the arrow, and the display column just past its head.
+  readonly arrowWidth: number;
+  readonly head: number;
+}
+
+function arrowRow(line: string): ArrowRow | undefined {
+  const span = hasExactlyOneArrow(line) ? flowArrowSpan(line) : undefined;
+  if (span === undefined) return undefined;
+  const before = line.slice(0, span.start);
+  const left = before.trimEnd();
+  if (left.trim() === '' || DIAGRAM_CHAR_RE.test(before.slice(-1))) return undefined;
+  return {
+    left,
+    rest: line.slice(span.start),
+    arrowWidth: visualWidth(line.slice(span.start, span.end)),
+    head: visualWidth(line.slice(0, span.end)),
+  };
+}
+
+function alignArrowRows(rows: readonly ArrowRow[]): string[] | undefined {
+  const heads = rows.map((row) => row.head);
+  if (Math.max(...heads) - Math.min(...heads) > 3) return undefined;
+  const ends = rows.map((row) => visualWidth(row.left) + 1 + row.arrowWidth);
+  const column = Math.max(...ends);
+  return rows.map((row, k) => row.left + ' '.repeat(1 + column - (ends[k] ?? column)) + row.rest);
 }
 
 // Fence tracking shared by every autofix pass, following CommonMark for
@@ -83,48 +110,16 @@ function buildSkipSet(lines: readonly string[], processFenced: boolean): Readonl
 export function detectAndFixArrows(text: string, processFenced: boolean): string {
   if (!hasFlowArrow(text)) return text;
   const lines = text.split('\n');
-  const n = lines.length;
   const skip = buildSkipSet(lines, processFenced);
+  const rows = lines.map((line, index) => (skip.has(index) ? undefined : arrowRow(line)));
   const result = [...lines];
   let i = 0;
-  while (i < n) {
-    const line = lines[i];
-    if (line === undefined) break;
-    if (skip.has(i) || !hasExactlyOneArrow(line)) {
-      i++;
-      continue;
-    }
-    let j = i + 1;
-    while (j < n && !skip.has(j)) {
-      const candidate = lines[j];
-      if (candidate === undefined || !hasExactlyOneArrow(candidate)) break;
-      j++;
-    }
-    const regionEnd = j - 1;
-    if (regionEnd - i >= 1) {
-      const regionLines = lines.slice(i, regionEnd + 1);
-      const positions = regionLines.map(arrowColPos);
-      const minPos = Math.min(...positions);
-      const maxPos = Math.max(...positions);
-      if (maxPos - minPos <= 3) {
-        const parts = regionLines.map((l) => {
-          const index = flowArrowIndex(l);
-          if (index < 0) return { left: l, rest: '' };
-          return { left: l.slice(0, index).trimEnd(), rest: l.slice(index) };
-        });
-        const maxLeft = Math.max(...parts.map((p) => visualWidth(p.left)));
-        for (let k = 0; k < parts.length; k++) {
-          const part = parts[k];
-          if (part === undefined) break;
-          const { left, rest } = part;
-          const pad = ' '.repeat(maxLeft - visualWidth(left));
-          result[i + k] = left + pad + ' ' + rest;
-        }
-      }
-      i = regionEnd + 1;
-    } else {
-      i++;
-    }
+  while (i < lines.length) {
+    const region: ArrowRow[] = [];
+    for (let row = rows[i]; row !== undefined; row = rows[i + region.length]) region.push(row);
+    const aligned = region.length >= 2 ? alignArrowRows(region) : undefined;
+    if (aligned !== undefined) result.splice(i, aligned.length, ...aligned);
+    i += Math.max(region.length, 1);
   }
   return result.join('\n');
 }

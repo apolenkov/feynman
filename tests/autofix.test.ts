@@ -837,9 +837,9 @@ describe('Pattern A — arrow column alignment', () => {
     assert.equal(autofix(ascii), ['A   ───> B', 'CC  ───> D', 'DDD ---> E'].join('\n'));
   });
 
-  it('lines up the start of arrows whose shafts differ in length', () => {
+  it('lines up the heads of arrows whose shafts differ in length', () => {
     const before = ['Build ─→ Test', 'Lint ──→ Deploy now', 'Ship ───→ Done'].join('\n');
-    const after = ['Build ─→ Test', 'Lint  ──→ Deploy now', 'Ship  ───→ Done'].join('\n');
+    const after = ['Build  ─→ Test', 'Lint  ──→ Deploy now', 'Ship ───→ Done'].join('\n');
     assert.equal(autofix(before), after);
   });
 });

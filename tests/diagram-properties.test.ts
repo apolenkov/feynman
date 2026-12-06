@@ -85,8 +85,11 @@ it('parses generated arrow rows and aligns them idempotently without changing la
     token: fc.constantFrom('-->', '→', '──>', '─→', '──→', '───>', '--->'),
     label: fc.constantFrom('alpha', 'β', '漢字', '🧭'),
   });
+  // Display column just past the arrow head; each row holds only its own token.
+  const headColumn = (line: string, token: string): number =>
+    visualWidth(line.slice(0, line.indexOf(token) + token.length));
   fc.assert(
-    fc.property(fc.array(row, { minLength: 2, maxLength: 24 }), (rows) => {
+    fc.property(fc.array(row, { minLength: 2, maxLength: 6 }), (rows) => {
       const input = rows
         .map(
           ({ left, padding, token, label }) => `[${left}]${' '.repeat(padding)}${token} [${label}]`,
@@ -98,14 +101,20 @@ it('parses generated arrow rows and aligns them idempotently without changing la
         parse(fixed).map((node) => node.content),
         [fixed],
       );
-      const widest = Math.max(...rows.map(({ left }) => visualWidth(left)));
+      const heads = input.split('\n').map((line, k) => headColumn(line, rows[k]?.token ?? ''));
+      if (Math.max(...heads) - Math.min(...heads) > 3) {
+        assert.equal(fixed, input);
+        return;
+      }
+      const lines = fixed.split('\n');
+      // Only the gap before the arrow changes, to one space at least and exactly one in
+      // the row that sets the column; every head then lands in that column.
       assert.deepEqual(
-        fixed.split('\n'),
-        rows.map(
-          ({ left, token, label }) =>
-            `[${left}]${' '.repeat(1 + widest - visualWidth(left))}${token} [${label}]`,
-        ),
+        lines.map((line) => line.replace(/ +/gu, ' ')),
+        rows.map(({ left, token, label }) => `[${left}] ${token} [${label}]`),
       );
+      assert.ok(lines.some((line, k) => line.includes(`] ${rows[k]?.token ?? ''}`)));
+      assert.equal(new Set(lines.map((line, k) => headColumn(line, rows[k]?.token ?? ''))).size, 1);
     }),
     propertyOptions,
   );

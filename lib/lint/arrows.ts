@@ -24,9 +24,15 @@ export function arrowStart(line: string, index: number): number {
   return index - (shaft.exec(line.slice(0, index))?.[0].length ?? 0);
 }
 
-export function flowArrowIndex(line: string): number {
+// The first arrow of a line, from the start of its shaft to just past its head.
+export function flowArrowSpan(line: string): { start: number; end: number } | undefined {
   const first = firstArrow(line, 0);
-  return first === undefined ? -1 : arrowStart(line, first.index);
+  if (first === undefined) return undefined;
+  return { start: arrowStart(line, first.index), end: first.index + first.length };
+}
+
+export function flowArrowIndex(line: string): number {
+  return flowArrowSpan(line)?.start ?? -1;
 }
 
 export function hasExactlyOneArrow(line: string): boolean {

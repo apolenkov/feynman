@@ -18,6 +18,10 @@ frames to dot-leader, or convert L15 homogeneous frames to plain text:
 [L11](#l11-overdecoration-severity-warn),
 and [L15](#l15-homogeneous-frame-severity-warn).
 
+`--fix` also lines up arrow heads in consecutive one-arrow rows when they lie
+within three columns, padding only the gap before each arrow. It never pads
+inside an arrow, after a connector (`├──→`) or before an arrow that starts its row.
+
 Add `--explain` to annotate each frame with a token-cost breakdown:
 `feynman lint --explain <file.md>` — emits per-frame
 `framing: ~N chars; dot-leader: ~M chars; saving: -K`.

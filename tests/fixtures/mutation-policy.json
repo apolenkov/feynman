@@ -67,9 +67,9 @@
     {
       "file": "lib/lint/align-rows.ts",
       "owner": "detectAndFixArrows",
-      "mutationHash": "97332503a1b81b6ff2fd9527d593d80cf3660226b52b2d1deb096ea5fce852f6",
-      "count": 9,
-      "reason": "Indexed lookahead advances across detected arrow regions and writes only to a copied output array; avoids repeated whole-document copies.",
+      "mutationHash": "0fd70da582271d7a3e7c3c38e5fbdad77b0e7fba8bb0094c08d2d40523df8cad",
+      "count": 6,
+      "reason": "Indexed lookahead collects arrow-row regions and splices aligned rows into a copied output array; avoids repeated whole-document copies.",
       "test": "tests/autofix.test.ts"
     },
     {
