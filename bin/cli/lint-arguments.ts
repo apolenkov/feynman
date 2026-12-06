@@ -77,6 +77,9 @@ function isTerminal(result: ScanResult): result is HelpArguments | InvalidArgume
   return 'kind' in result;
 }
 
+/* eslint-disable-next-line max-lines-per-function -- One reduce over argv with a visible arm per
+   flag and immutable terminal results; splitting the arms would hide flag precedence. Test:
+   tests/lint-arguments.test.ts. */
 export function parseArguments(argv: readonly string[]): ArgumentParseResult {
   const scanned = argv.reduce<ScanResult>((current, arg) => {
     if (isTerminal(current)) return current;

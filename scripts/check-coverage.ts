@@ -75,6 +75,9 @@ function addLcovCount(record: OpenLcovRecord, label: 'LH' | 'LF', value: string)
   return { ...record, found: lcovCount(value, label, record.source) };
 }
 
+/* eslint-disable feynman/no-local-mutation -- Single mutable open-record cursor with immutable
+   field replacements streams LCOV records once without quadratic accumulated-array copying. Test:
+   tests/check-coverage.test.ts. */
 function* iterateLcovRecords(lcov: string): Generator<LcovRecord> {
   // A single mutable cursor keeps scanning linear; completed records are yielded once.
   let record: OpenLcovRecord | undefined;
@@ -117,6 +120,7 @@ function* iterateLcovRecords(lcov: string): Generator<LcovRecord> {
     throw malformedLcov(`record for ${record.source} is missing end_of_record`);
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function lcovRecords(lcov: string): LcovRecord[] {
   return Array.from(iterateLcovRecords(lcov));

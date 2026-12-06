@@ -1,3 +1,5 @@
+/* eslint-disable max-lines -- The export command stages, rechecks ownership, promotes and rolls
+   back; these steps stay together in cmdBootstrap. Test: tests/commands-coverage.test.ts. */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

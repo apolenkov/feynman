@@ -1,3 +1,6 @@
+/* eslint-disable max-lines -- The target architecture groups delivery setup here. The lifecycle
+   test checks extraction for both arms, native installation and discovery, then hook installation
+   and trust. Test: tests/ascii-evaluation-lifecycle.test.ts. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { type Arm, isRecord, type GenerationCall } from './ascii-call-plan.ts';
@@ -16,6 +19,7 @@ import {
   runRecordedCommand,
 } from './ascii-evidence.ts';
 import type { EvaluationCommandRunner } from './evaluate.ts';
+import { baselineSnapshot, nativeSnapshot } from './ascii-delivery-snapshots.ts';
 import {
   type SkillDiscoveryRunner,
   type HookTrustRunner,
@@ -94,68 +98,6 @@ function createIsolatedHome(
   }
 }
 
-function pathExists(file: string): boolean {
-  return fs.existsSync(file);
-}
-
-function baselineSnapshot(home: IsolatedHome): Readonly<Record<string, unknown>> {
-  return {
-    hooksPresent: pathExists(path.join(home.codexHome, 'hooks.json')),
-    globalInstructionsPresent: pathExists(path.join(home.codexHome, 'AGENTS.md')),
-    userSkillsPresent: pathExists(path.join(home.codexHome, 'skills')),
-    feynmanStatePresent: pathExists(path.join(home.codexHome, '.feynman')),
-    feynmanActivePresent: pathExists(path.join(home.codexHome, '.feynman-active')),
-    pluginCachePresent: pathExists(path.join(home.codexHome, 'plugins', 'cache', 'feynman')),
-  };
-}
-
-export function hookPreferenceSnapshot(home: IsolatedHome): Readonly<Record<string, unknown>> {
-  const statePath = path.join(home.codexHome, '.feynman', 'state.json');
-  const preferences = readHookPreferences(statePath);
-  return {
-    preferences,
-    configHash: fileHash(path.join(home.codexHome, 'config.toml')),
-    hooksHash: fileHash(path.join(home.codexHome, 'hooks.json')),
-    activeFlagHash: fileHash(path.join(home.codexHome, '.feynman-active')),
-  };
-}
-
-function readHookPreferences(statePath: string): unknown {
-  try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-    return isRecord(parsed)
-      ? {
-          enabled: parsed['enabled'],
-          intensity: parsed['intensity'],
-          output_style: parsed['output_style'],
-        }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function nativeSnapshot(
-  home: IsolatedHome,
-  installed: InstalledSkill,
-): Readonly<Record<string, unknown>> {
-  return {
-    hooksPresent: pathExists(path.join(home.codexHome, 'hooks.json')),
-    feynmanStatePresent: pathExists(path.join(home.codexHome, '.feynman')),
-    feynmanActivePresent: pathExists(path.join(home.codexHome, '.feynman-active')),
-    configHash: fileHash(path.join(home.codexHome, 'config.toml')),
-    skillHash: fileHash(installed.path),
-    settingsHash: fileHash(installed.settingsPath),
-  };
-}
-
-export function sameSnapshot(
-  left: Readonly<Record<string, unknown>>,
-  right: Readonly<Record<string, unknown>>,
-): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
 function checkedSetupCommand(
   runner: EvaluationCommandRunner,
   output: string,
@@ -222,6 +164,9 @@ function installedSkillFromDiscovery(
   return { path: installedPath, settingsPath };
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Keep setup ordering visible. The native arm
+   adds the marketplace, installs the plugin, then discovers and verifies the installed skill. Test:
+   tests/ascii-evaluation-lifecycle.test.ts. */
 async function setupNative(
   packageRoot: string,
   output: string,
@@ -289,6 +234,11 @@ function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction. The
+   runnable adapter and its evidence copy are written and verified before the hook command is
+   replaced. Runner tests check bytes, hashes and command replacement. The registry records this
+   size as it was found, without changing implementation sources. Extraction belongs in a separate
+   behavior-preserving change. Test: tests/ascii-evaluation-runner.test.ts. */
 function installHookCaptureWrapper(root: string, output: string, home: IsolatedHome): HookWrapper {
   const hooksPath = path.join(home.codexHome, 'hooks.json');
   const parsed: unknown = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
@@ -346,6 +296,9 @@ function installHookCaptureWrapper(root: string, output: string, home: IsolatedH
   return wrapper;
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Keep setup ordering visible. The hook arm
+   installs the CLI hook and capture wrapper before requesting trust for the wrapped command. Test:
+   tests/ascii-evaluation-lifecycle.test.ts. */
 async function setupHook(
   root: string,
   packageRoot: string,
@@ -471,6 +424,9 @@ export function createSelectedHomes(
   }
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Keep cross-arm ordering visible. Packages are
+   extracted before native discovery, and hook setup follows the native checks. Test:
+   tests/ascii-evaluation-lifecycle.test.ts. */
 export async function configureDeliveries(
   root: string,
   output: string,
@@ -523,6 +479,11 @@ export async function configureDeliveries(
   return { homesByArm, packageRootsByArm, installedSkill, nativeInitial, hookWrapper };
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction.
+   Creates the extraction directory, runs tar, compares packaged files with source and writes
+   verification evidence. The registry records this size as it was found, without changing
+   implementation sources. Extraction belongs in a separate behavior-preserving change. Test:
+   tests/ascii-evaluation-runner.test.ts. */
 function extractPackagedArtifact(
   root: string,
   output: string,

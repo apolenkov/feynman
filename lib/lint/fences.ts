@@ -43,6 +43,8 @@ export function fenceOpening(line: string): FenceState | undefined {
 // `from`, or lines.length if none. `state` is the fence state at `from`. The
 // parser reads a block up to its closing line with it; autofix bounds frame
 // detection to one fence-free segment, so a frame never spans a fence boundary.
+/* eslint-disable feynman/no-local-mutation -- Forward cursor returns at the next fence without
+   materializing and searching a suffix copy. Test: tests/autofix.test.ts. */
 export function nextFenceLine(lines: readonly string[], from: number, state: FenceState): number {
   for (let k = from; k < lines.length; k++) {
     const line = lines[k];
@@ -50,6 +52,7 @@ export function nextFenceLine(lines: readonly string[], from: number, state: Fen
   }
   return lines.length;
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // True for a line inside a block that autofix must leave alone: any block when
 // the caller does not process fences, a tagged block always.

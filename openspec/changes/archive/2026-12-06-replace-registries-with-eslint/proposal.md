@@ -8,6 +8,7 @@ Two JSON registries hold the reviewed exceptions to the code rules: `tests/fixtu
 - Assignment to `process.exitCode` outside a function whose name ends in `main` is an error in `bin/`, `hooks/` and `scripts/`; in `lib/` `process` is already a restricted global.
 - Each registry record becomes a directive at the code it covers, with the record's reason and test after `--`: an `eslint-disable`/`eslint-enable` pair around each function with local mutation, `eslint-disable-next-line max-lines-per-function` above each long function, and `eslint-disable max-lines` at the top of each long file.
 - `linterOptions.reportUnusedDisableDirectives` is `error`, and `@eslint-community/eslint-plugin-eslint-comments` rejects a directive without a reason, a disable without its enable and a directive for all rules.
+- The snapshot helpers of `scripts/ascii-delivery.ts` move unchanged to `scripts/ascii-delivery-snapshots.ts`, so that the file stays under 20 000 bytes with its directives.
 - The registries, `eslint-suppressions.json`, the scanner, the size measurement and their tests are removed. A sentinel test shows that the effective configuration rejects each mutation kind, a long function, an unused directive, a directive without a reason and an unpaired disable.
 
 ## Impact

@@ -104,6 +104,8 @@ function bootstrapDefault(
 }
 
 /** Bootstrap, migrate, and reconcile state with the active flag. */
+/* eslint-disable feynman/no-local-mutation -- A single local flag read result distinguishes missing
+   data from I/O failure before any flag write. Test: tests/injection-counter.test.ts. */
 export function reconcileState(rootDir: string): { state: FeynmanState; active: boolean } {
   const paths = statePaths(rootDir);
   const { statePath, flagPath } = paths;
@@ -131,6 +133,7 @@ export function reconcileState(rootDir: string): { state: FeynmanState; active: 
   if (activeFlag !== flagContent(state)) atomicWrite(flagPath, flagContent(state));
   return { state, active: true };
 }
+/* eslint-enable feynman/no-local-mutation */
 
 /** Keep preference and active-flag mutations in the same filesystem adapter. */
 export function changeState(

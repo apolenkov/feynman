@@ -211,6 +211,9 @@ export const DIAGRAM_CHAR_RE = /[┌┐└┘│─├┤┬┴┼]/;
 //            which are handled by L11.
 // Requires ≥2 inner lines to avoid false-positives on single-item wraps.
 // ---------------------------------------------------------------------------
+/* eslint-disable-next-line max-lines-per-function -- One frame traversal for the L15 rule; frame
+   economy stays in one module so the shared traversal is not scattered. Test:
+   tests/lint-golden.test.ts. */
 export function L15_homogeneous_frame(ast: ASTNode): Issue[] {
   if (ast.content.length === 0) return [];
   if (!ast.content.includes('┌')) return [];
@@ -218,6 +221,11 @@ export function L15_homogeneous_frame(ast: ASTNode): Issue[] {
   const lines = ast.content.split('\n');
   const baseLineNum = ast.startLine;
 
+  /* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction. The
+     L15 callback excludes structural and status frames before classifying content and reporting
+     estimated savings. The registry records this size as it was found, without changing
+     implementation sources. Extraction belongs in a separate behavior-preserving change. Test:
+     tests/lint-golden.test.ts. */
   return Array.from(iterateFrames(lines)).flatMap((frame) => {
     const { topLi, closeLi, indent } = frame;
     const top = lines[topLi] ?? '';

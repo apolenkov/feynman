@@ -9,4 +9,3 @@ openspec/changes/archive/
 # Markdown contains product diagrams and intentional invalid lint fixtures.
 *.md
 # ESLint writes this register; keep its output byte-for-byte (R08).
-eslint-suppressions.json

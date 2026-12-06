@@ -244,6 +244,13 @@ function soleCrEnding(text: string): string | undefined {
 //
 // @param {string} text
 // @param {AutofixOptions} [opts]
+/* eslint-disable feynman/no-local-mutation -- A cursor and one frame iterator per fence-free
+   segment advance in source order; one immutable fence state value, replaced at each fence line,
+   keeps language-tagged fences untouched; an owned output buffer retains untouched lines and
+   converted payloads. Test: tests/autofix.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- Public autofix entry keeps frame
+   transformation priority after row alignment moved to align-rows.ts; it first turns a CRLF or CR
+   file into LF and gives the ending back. Test: tests/autofix-golden.test.ts. */
 export function autofix(text: string, opts?: AutofixOptions): string {
   // Lines split at LF below, so a CRLF or CR file is fixed as LF and keeps its ending.
   const ending = soleCrEnding(text);
@@ -348,6 +355,7 @@ export function autofix(text: string, opts?: AutofixOptions): string {
   const junctionsFixed = detectAndFixJunctions(arrowsFixed, processFenced);
   return detectAndFixSeparators(junctionsFixed, processFenced);
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // Re-export visualWidth for backward compatibility (autofix.js exported it)
 export { visualWidth };

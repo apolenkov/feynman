@@ -32,22 +32,27 @@ The size gate covers implementation TypeScript in `bin/`, `hooks/`, `lib/` and
 The limits are 300 lines per file and 50 per function. Nested functions count
 both independently and within their enclosing function.
 
-Each violation needs one record in `tests/fixtures/size-policy.json` with its
-rule, path, qualified symbol, identity digest, measured size, area owner,
-reason and protecting suite (`tests/<name>.test.ts`). Tests reject ambiguous
-identities, unmatched violations, changed sizes and stale records.
+Local mutation in the same files is an exception too: `let`, `var`,
+assignment, `++` and `--`, `delete`, and calls of array, map, set and builder
+mutators are reported by `feynman/no-local-mutation`. Only a function whose
+name ends in `main`, outside `lib/`, may set `process.exitCode`.
 
-The digest covers the trivia-free qualified name, function header tokens and
-modifiers on the binding that supplies the name. Callback names include the
-callee (with upstream arguments), the first non-function argument of the same
-call when present, and the callback’s argument index. Shared names are numbered
-across all functions with bodies in file order (bare, ` #2`, ` #3`), so inserting
-an earlier namesake requires a record edit.
+A reviewed exception is a directive at the code it covers, with the reason and
+the protecting suite after `--`:
 
-Editing a record is the explicit review point. ESLint suppression counts must
-match the registry for each file and rule. A record goes stale at 50 function
-lines or 300 file lines, or fewer. Run `npx eslint . --prune-suppressions` and
-delete the stale record.
+- a long function: `/* eslint-disable-next-line max-lines-per-function -- <reason> Test: tests/<name>.test.ts. */`
+  directly above it;
+- a long file: `/* eslint-disable max-lines -- <reason> Test: tests/<name>.test.ts. */`
+  at the top;
+- local mutation: `/* eslint-disable feynman/no-local-mutation -- <reason> Test: tests/<name>.test.ts. */`
+  directly above the function and `/* eslint-enable feynman/no-local-mutation */`
+  directly below it. A nested function with its own mutation is named in the
+  reason of the enclosing pair.
+
+ESLint rejects a directive without a reason, a disable without its enable and a
+directive that no longer suppresses anything, so remove the directive when the
+code falls within the limit or stops mutating. Adding or widening a directive is
+the explicit review point.
 
 Template interpolation permits numbers for diagnostic counts, but rejects
 implicit conversion of nullable values, booleans and arbitrary objects.
@@ -85,7 +90,7 @@ adapters for other assistants or IDEs.
 ## Pull request checklist
 
 - [ ] `npm run ci` passes.
-- [ ] Any change to `tests/fixtures/size-policy.json` is listed in the PR with its reason.
+- [ ] Any new or changed `eslint-disable` directive is listed in the PR with its reason.
 - [ ] Changed behavior has a focused test.
 - [ ] Changed documentation passes `npm run test:docs` and product lint.
 - [ ] User-facing behavior is reflected in `README.md`.

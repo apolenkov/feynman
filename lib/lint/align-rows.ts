@@ -57,6 +57,10 @@ function alignArrowRows(rows: readonly ArrowRow[]): string[] | undefined {
 
 // Build a set of line indices that should be skipped for new-pattern fixes:
 // fence lines, protected fence bodies and frame lines.
+/* eslint-disable feynman/no-local-mutation -- Single source-order fence scan builds an owned
+   membership set without repeated set copying; one immutable fence state value, replaced at each
+   fence line, marks tagged fences, and plain fences when processFenced is off, as skipped; plain
+   fences stay processed when it is on. Test: tests/autofix.test.ts. */
 function buildSkipSet(lines: readonly string[], processFenced: boolean): ReadonlySet<number> {
   const skip = new Set<number>();
   let fence = OUTSIDE_FENCE;
@@ -77,7 +81,11 @@ function buildSkipSet(lines: readonly string[], processFenced: boolean): Readonl
   }
   return skip;
 }
+/* eslint-enable feynman/no-local-mutation */
 
+/* eslint-disable feynman/no-local-mutation -- Indexed lookahead collects arrow-row regions and
+   splices aligned rows into a copied output array; avoids repeated whole-document copies. Test:
+   tests/autofix.test.ts. */
 export function detectAndFixArrows(text: string, processFenced: boolean): string {
   if (!hasFlowArrow(text)) return text;
   const lines = text.split('\n');
@@ -99,6 +107,7 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
   }
   return result.join('\n');
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // ---------------------------------------------------------------------------
 // Pattern B — junction fan alignment
@@ -119,6 +128,9 @@ function junctionColPos(line: string): number {
   return m?.index !== undefined ? visualWidth(line.slice(0, m.index)) : -1;
 }
 
+/* eslint-disable feynman/no-local-mutation -- Indexed lookahead advances across detected junction
+   regions and writes only to a copied output array; preserves unrelated content. Test:
+   tests/autofix.test.ts. */
 export function detectAndFixJunctions(text: string, processFenced: boolean): string {
   if (!JUNCTION_RE.test(text)) return text;
   const lines = text.split('\n');
@@ -167,6 +179,7 @@ export function detectAndFixJunctions(text: string, processFenced: boolean): str
   }
   return result.join('\n');
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // ---------------------------------------------------------------------------
 // Pattern C — separator length normalization
@@ -181,6 +194,9 @@ function isSeparatorLine(line: string): boolean {
   return SEP_RE.test(line.trim()) && line.trim().length >= 3;
 }
 
+/* eslint-disable feynman/no-local-mutation -- A private copy receives indexed separator
+   replacements; caller lines are never written and repeated document copying is avoided. Test:
+   tests/autofix.test.ts. */
 export function detectAndFixSeparators(text: string, processFenced: boolean): string {
   if (!text.includes('─')) return text;
   const lines = text.split('\n');
@@ -197,3 +213,4 @@ export function detectAndFixSeparators(text: string, processFenced: boolean): st
   }
   return result.join('\n');
 }
+/* eslint-enable feynman/no-local-mutation */

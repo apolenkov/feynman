@@ -113,9 +113,13 @@ export function render(
   ].join('\n');
 }
 
+/* eslint-disable feynman/no-local-mutation -- A newly created digest builder identifies untouched
+   generated release text; manually edited or curated notes cannot be overwritten as generated
+   content. Test: tests/generate-changelog.test.ts. */
 function sectionHash(text: string): string {
   return createHash('sha256').update(text.trimEnd()).digest('hex');
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function sectionsOf(text: string): readonly { readonly title: string; readonly text: string }[] {
   const headings = Array.from(text.matchAll(/^##[ \t]+([^\n]+)$/gm));
@@ -228,6 +232,8 @@ export function generateChangelog(root: string = ROOT, gitCommand: GitCommand = 
   );
 }
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after atomic-write
+   cleanup has completed. Test: tests/generate-changelog.test.ts. */
 export function changelogMain(): void {
   try {
     generateChangelog();
@@ -236,5 +242,6 @@ export function changelogMain(): void {
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) changelogMain();

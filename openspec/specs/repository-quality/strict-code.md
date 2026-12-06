@@ -40,10 +40,12 @@ and configuration merges are not scanner buffers. Their construction must
 follow the default immutable policy. Effectful filesystem and process
 operations stay at their named adapters or script boundaries.
 
-Each exception record must name the file and function, the operation it permits,
-the reason, the owning test and its automated enforcement. New exceptions need
-review; unused exceptions must fail the guard rather than become permanent
-blanket permissions. Tests may deliberately mutate an owned mock or fixture
+Each exception is an `eslint-disable`/`eslint-enable` pair for
+`feynman/no-local-mutation` around one function, with the operation's reason and
+the owning test after `--`; the rule is its automated enforcement. New
+exceptions need review; ESLint fails on an unused or undescribed directive and on
+a disable without its enable, so an exception cannot become a permanent blanket
+permission. Tests may deliberately mutate an owned mock or fixture
 when exercising a failure or preservation guarantee, and must restore shared
 runtime objects in cleanup.
 

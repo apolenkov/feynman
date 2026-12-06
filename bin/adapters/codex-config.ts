@@ -178,6 +178,9 @@ export function hasAnyFeynmanHook(settings: ValidatedCodexConfig): boolean {
 }
 
 /** Read literal shell words without executing expansions or accepting compound commands. */
+/* eslint-disable feynman/no-local-mutation -- Owned lexical state and word buffer scan literal
+   shell quoting and escapes once; no command execution or caller object mutation. Test:
+   tests/hook-command.test.ts. */
 function literalShellWords(command: string): string[] | null {
   const words: string[] = [];
   let word = '';
@@ -226,6 +229,7 @@ function literalShellWords(command: string): string[] | null {
   if (started) words.push(word);
   return words;
 }
+/* eslint-enable feynman/no-local-mutation */
 
 export function extractHookScriptPath(command: string, scriptName: string): string | null {
   const words = literalShellWords(command);

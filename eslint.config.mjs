@@ -1,8 +1,11 @@
 import tsPlugin from '@typescript-eslint/eslint-plugin';
+import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import { builtinRules } from 'eslint/use-at-your-own-risk';
 
 // Size gate for implementation code. Tests and generated files stay outside.
-// Reviewed exceptions live in tests/fixtures/size-policy.json; tests/size-policy.test.ts
-// matches each one by rule, path, symbol and declaration identity.
+// A reviewed exception is an eslint-disable-next-line directive above the
+// function, or an eslint-disable directive at the top of the file, with its
+// reason and protecting test after `--`.
 export const SIZE_RULES = {
   'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
   'max-lines-per-function': [
@@ -13,7 +16,48 @@ export const SIZE_RULES = {
 
 export const SIZE_RULE_FILES = ['bin/**/*.ts', 'hooks/**/*.ts', 'lib/**/*.ts', 'scripts/**/*.ts'];
 
+const MUTATOR_METHODS =
+  '/^(copyWithin|fill|pop|push|reverse|shift|sort|splice|unshift|set|add|delete|clear|update)$/';
+
+// Local mutation in implementation code is an exception. A retained owner is
+// wrapped in an eslint-disable/eslint-enable pair for this rule, with its
+// reason and protecting test after `--`. The rule is the built-in
+// no-restricted-syntax under its own name, so these directives cannot switch
+// off the dynamic-import restriction in lib.
+export const LOCAL_MUTATION_SELECTORS = [
+  { selector: "VariableDeclaration[kind='let'] > VariableDeclarator", message: 'let' },
+  { selector: "VariableDeclaration[kind='var'] > VariableDeclarator", message: 'var' },
+  { selector: 'AssignmentExpression', message: 'assignment' },
+  { selector: 'UpdateExpression', message: 'increment or decrement' },
+  { selector: "UnaryExpression[operator='delete']", message: 'delete' },
+  {
+    selector: `CallExpression[callee.type='MemberExpression'][callee.computed=false][callee.property.name=${MUTATOR_METHODS}]`,
+    message: 'mutator call',
+  },
+  {
+    selector: `CallExpression[callee.type='MemberExpression'][callee.computed=true][callee.property.value=${MUTATOR_METHODS}]`,
+    message: 'mutator call',
+  },
+].map(({ selector, message }) => ({
+  selector,
+  message: `Local mutation (${message}) needs a reviewed exception; see CONTRIBUTING.md.`,
+}));
+
 export default [
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
+
+  // Every directive names its reason; a disable has its enable.
+  comments.recommended,
+  {
+    rules: {
+      '@eslint-community/eslint-comments/require-description': [
+        'error',
+        { ignore: ['eslint-enable'] },
+      ],
+      '@eslint-community/eslint-comments/disable-enable-pair': ['error', { allowWholeFile: true }],
+    },
+  },
+
   // Ignores
   {
     ignores: [
@@ -95,7 +139,28 @@ export default [
     files: ['bin/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts', 'lib/**/*.ts'],
     rules: { '@typescript-eslint/explicit-module-boundary-types': 'error' },
   },
-  { files: SIZE_RULE_FILES, ignores: ['**/*.d.ts'], rules: SIZE_RULES },
+  {
+    files: SIZE_RULE_FILES,
+    ignores: ['**/*.d.ts'],
+    plugins: {
+      feynman: { rules: { 'no-local-mutation': builtinRules.get('no-restricted-syntax') } },
+    },
+    rules: { ...SIZE_RULES, 'feynman/no-local-mutation': ['error', ...LOCAL_MUTATION_SELECTORS] },
+  },
+  {
+    // Only a main function outside lib sets the exit code; lib cannot reach process.
+    files: ['bin/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "AssignmentExpression[left.object.name='process'][left.property.name='exitCode']:not(FunctionDeclaration[id.name=/main$/i] *)",
+          message: 'Set process.exitCode only in a function whose name ends in main.',
+        },
+      ],
+    },
+  },
   {
     files: ['tests/**/*.ts'],
     rules: {
