@@ -71,7 +71,8 @@ function hasDiagramDensity(
 
 // An ASCII tree branch, `+-- name`, as rules/feynman-contract.md asks for: `+--` and a space.
 // `+-->` is a flow branch, `+---` a table border, `+--x` and a bare `+--` are not branches
-// either (an SQL comment in a diff, say). A line scan keeps the work linear.
+// either. A line `+-- text` is one, so an SQL comment added in a diff can read as a tree (see the
+// change record). A line scan keeps the work linear.
 function isAsciiTreeBranch(line: string): boolean {
   const first = Array.from(line).findIndex((ch) => !' \t|│'.includes(ch));
   const at = first < 0 ? line.length : first;
