@@ -1,104 +1,106 @@
-# Исследование renderer для текстовых диаграмм
+# Research on renderers for text diagrams
 
-Дата проверки: 2026-09-05. Область: детерминированное превращение уже
-извлечённых фактов в читаемый ASCII/Unicode-текст; исследование не доказывает,
-что модель сможет безошибочно извлечь связи из произвольной прозы.
+Check date: 2026-09-05. Scope: deterministic conversion of already extracted
+facts into readable ASCII/Unicode text. The research does not prove that a model
+can extract relations from arbitrary prose without errors.
 
-## Решение
+## Decision
 
-Не добавлять `beautiful-mermaid`, Graph::Easy, Dagre или ELK.js в runtime.
-В текущей итерации сохранить объяснение через инструкции, конкретные образцы
-раскладки и проверку готовых отношений. Собственный TypeScript renderer —
-рассмотренная альтернатива, а не принятое требование реализации.
-Итоговое обоснование и исследования восприятия собраны в
-[основном отчёте](ascii-explanation-research.md).
+Do not add `beautiful-mermaid`, Graph::Easy, Dagre or ELK.js to the runtime.
+In the current iteration, keep the explanation as instructions, concrete layout
+samples and a check of the finished relations. A custom TypeScript renderer is a
+considered alternative, not an accepted implementation requirement.
+The final rationale and the perception research are collected in the
+[main report](ascii-explanation-research.md).
 
-Причины связаны с границей продукта:
+The reasons relate to the product boundary:
 
-- `package.json` задаёт Node `>=22.18.0` и не имеет runtime dependencies;
-  `lib/lint/parser.ts` сейчас распознаёт уже написанные блоки, а не извлекает
-  отношения из прозы.
-- Надёжность должна проверяться после извлечения: сначала immutable
-  `VisualSpec`/relation ledger с устойчивыми ID узлов, направлением, подписью
-  связи и признаком неопределённости, затем layout и renderer. При отсутствии
-  направления renderer обязан оставить связь ненаправленной или выбрать таблицу;
-  он не должен превращать соседство в причинность.
-- Возможный будущий renderer мог бы покрыть четыре формы: короткая последовательность,
-  ветвление/shared hub, иерархия и state flow. Для циклов и self-loop нужен
-  отдельный ортогональный маршрут вокруг узла. Внутренний `width.ts` уже даёт
-  более подходящую модель display width для CJK, emoji, combining marks и ANSI,
-  чем проверенные внешние кандидаты.
+- `package.json` sets Node `>=22.18.0` and has no runtime dependencies;
+  `lib/lint/parser.ts` currently recognizes blocks that are already written, and
+  does not extract relations from prose.
+- Reliability must be checked after extraction: first an immutable
+  `VisualSpec`/relation ledger with stable node IDs, direction, link label and
+  an uncertainty flag, then layout and renderer. When direction is missing, the
+  renderer must leave the link undirected or choose a table; it must not turn
+  adjacency into causality.
+- A possible future renderer could cover four forms: a short sequence,
+  branching/shared hub, hierarchy and state flow. Cycles and self-loops need a
+  separate orthogonal route around the node. The internal `width.ts` already
+  gives a more suitable display width model for CJK, emoji, combining marks and
+  ANSI than the external candidates that were checked.
 
-Вариант для будущего детерминированного renderer:
+An option for a future deterministic renderer:
 
 ```text
 source facts → relation ledger / VisualSpec → deterministic grid layout
              → orthogonal routing → ASCII/Unicode canvas → semantic checks
 ```
 
-Если такой renderer будет принят, у layout должен быть фиксированный порядок
-обхода и tie-break по ID; нельзя
-полагаться на случайный seed. Проверки должны включать: каждый узел и label
-появляется ровно ожидаемое число раз, каждое отношение имеет маршрут, маршрут не
-проходит через box, строки имеют согласованную display width, а повторный запуск
-даёт тот же результат. Golden cases следует взять из циклов, fan-in/fan-out,
-self-loop, duplicate labels и multiline labels ниже.
+If such a renderer is accepted, the layout must have a fixed traversal order and
+a tie-break by ID; it must not
+rely on a random seed. The checks must include: every node and label
+appears exactly the expected number of times, every relation has a route, no route
+passes through a box, lines have a consistent display width, and a repeated run
+gives the same result. Golden cases should be taken from the cycles, fan-in/fan-out,
+self-loop, duplicate labels and multiline labels below.
 
-## Кандидаты
+## Candidates
 
-| Кандидат | Наблюдаемый факт по первоисточнику | Оценка для Feynman |
+| Candidate | Fact observed in the primary source | Assessment for Feynman |
 |---|---|---|
-| `beautiful-mermaid` (вероятный актуальный аналог упомянутого `pretty-mermaid`) | `renderMermaidASCII()` синхронно выдаёт ASCII или Unicode; flow/state используют grid + A*; есть sequence/class/ER/XY renderer. Пакет MIT, но manifest версии 1.1.3 содержит `elkjs` и `entities`; registry сообщает около 2.1 MB unpacked. README: ASCII Output — <https://github.com/lukilabs/beautiful-mermaid/blob/main/README.md#ascii-output>; package.json — <https://github.com/lukilabs/beautiful-mermaid/blob/main/package.json> | Лучший reference для routing и fixtures, но runtime-зависимость нарушает zero-deps и принимает Mermaid, а не source prose. Изолировать ASCII-часть можно только как отдельное сопровождение/форк. |
-| Graph::Easy 0.76 | Perl renderer для directed/undirected graph, ASCII и Unicode boxart; поддерживает edge labels, groups, loops и `textwrap: auto`/фиксированную ширину. Layout использует A* и seed; исходный `t/ascii.t` заявляет 451 проверку, fixtures включают self-loop и wrapping. Последний CPAN release — 0.76 от 2016-06-06. README — <https://github.com/ironcamel/Graph-Easy/blob/master/README>; layout — <https://github.com/ironcamel/Graph-Easy/blob/master/lib/Graph/Easy/Layout.pm>; wrapping — <https://github.com/ironcamel/Graph-Easy/blob/master/lib/Graph/Easy/Node.pm>; tests — <https://github.com/ironcamel/Graph-Easy/blob/master/t/ascii.t>; CPAN release — <https://metacpan.org/release/Graph-Easy> | Функционально близок, но GPLv2 + Perl/setup несовместимы с маленьким MIT/Node-only runtime. Код нельзя переносить без отдельного лицензионного решения. Поведение полезно как reference. |
-| `@dagrejs/dagre` | MIT layout-only library для directed graphs; источник явно отделяет layout от rendering. Current registry package 3.1.1 имеет runtime dependency `@dagrejs/graphlib` и около 1.4 MB unpacked. Тесты проверяют edge labels, cycles и self-loop и возвращают координаты/points. README — <https://github.com/dagrejs/dagre/blob/master/README.md>; package.json — <https://github.com/dagrejs/dagre/blob/master/package.json>; cycle/layout tests — <https://github.com/dagrejs/dagre/blob/master/test/layout-test.ts> | Не renderer: всё равно нужны wrapping, display-width, canvas, glyphs и семантическая проверка. Может быть будущим layout reference, но добавлять для v1 не следует. |
-| `elkjs` | Layout engine only: официальное README говорит, что rendering/styling не предоставляются. `layout()` возвращает `Promise`; npm package 0.12.0 имеет dual license `EPL-2.0 OR GPL-3.0-or-later` и около 8.0 MB unpacked. README — <https://github.com/kieler/elkjs#readme>; package.json — <https://github.com/kieler/elkjs/blob/master/package.json> | Слишком тяжёлый и не закрывает текстовый renderer. В частности, он не устраняет ни source-prose ambiguity, ни требования Feynman к display width. |
+| `beautiful-mermaid` (the likely current counterpart of the mentioned `pretty-mermaid`) | `renderMermaidASCII()` synchronously produces ASCII or Unicode; flow/state use grid + A*; there are sequence/class/ER/XY renderers. The package is MIT, but the manifest of version 1.1.3 contains `elkjs` and `entities`; the registry reports about 2.1 MB unpacked. README: ASCII Output — <https://github.com/lukilabs/beautiful-mermaid/blob/main/README.md#ascii-output>; package.json — <https://github.com/lukilabs/beautiful-mermaid/blob/main/package.json> | The best reference for routing and fixtures, but the runtime dependency breaks zero-deps and it accepts Mermaid, not source prose. The ASCII part can be isolated only as separate maintenance/a fork. |
+| Graph::Easy 0.76 | A Perl renderer for directed/undirected graphs, ASCII and Unicode boxart; supports edge labels, groups, loops and `textwrap: auto`/fixed width. Layout uses A* and a seed; the source `t/ascii.t` claims 451 checks, fixtures include self-loop and wrapping. The last CPAN release is 0.76 from 2016-06-06. README — <https://github.com/ironcamel/Graph-Easy/blob/master/README>; layout — <https://github.com/ironcamel/Graph-Easy/blob/master/lib/Graph/Easy/Layout.pm>; wrapping — <https://github.com/ironcamel/Graph-Easy/blob/master/lib/Graph/Easy/Node.pm>; tests — <https://github.com/ironcamel/Graph-Easy/blob/master/t/ascii.t>; CPAN release — <https://metacpan.org/release/Graph-Easy> | Close in function, but GPLv2 + Perl/setup are incompatible with a small MIT/Node-only runtime. The code cannot be ported without a separate licensing decision. The behavior is useful as a reference. |
+| `@dagrejs/dagre` | An MIT layout-only library for directed graphs; the source explicitly separates layout from rendering. The current registry package 3.1.1 has the runtime dependency `@dagrejs/graphlib` and about 1.4 MB unpacked. Tests cover edge labels, cycles and self-loop and return coordinates/points. README — <https://github.com/dagrejs/dagre/blob/master/README.md>; package.json — <https://github.com/dagrejs/dagre/blob/master/package.json>; cycle/layout tests — <https://github.com/dagrejs/dagre/blob/master/test/layout-test.ts> | Not a renderer: wrapping, display-width, canvas, glyphs and semantic checks are still needed. It may be a future layout reference, but it should not be added for v1. |
+| `elkjs` | Layout engine only: the official README says rendering/styling are not provided. `layout()` returns a `Promise`; npm package 0.12.0 has the dual license `EPL-2.0 OR GPL-3.0-or-later` and about 8.0 MB unpacked. README — <https://github.com/kieler/elkjs#readme>; package.json — <https://github.com/kieler/elkjs/blob/master/package.json> | Too heavy and does not cover a text renderer. In particular, it removes neither the source-prose ambiguity nor the Feynman display width requirements. |
 
-`asciigraph` отдельно не является серьёзным кандидатом: официальный Go-проект
-строит числовые line charts из `[]float64`, а не node-edge diagrams с label,
-ветвлением или циклом. README: <https://github.com/guptarohit/asciigraph/blob/master/README.md>
+`asciigraph` is not a serious candidate on its own: the official Go project
+builds numeric line charts from `[]float64`, not node-edge diagrams with labels,
+branching or a cycle. README: <https://github.com/guptarohit/asciigraph/blob/master/README.md>
 
-## Что проверено у ближайшего reference
+## What was checked in the closest reference
 
-`beautiful-mermaid` полезен именно как компактный набор ожидаемых ситуаций:
+`beautiful-mermaid` is useful precisely as a compact set of expected situations:
 
-- `src/__tests__/ascii.test.ts` гоняет 44 ASCII и 22 Unicode golden-файла,
-  отдельно проверяет ASCII/Unicode режим и отсутствие диагональных линий.
-- Fixtures показывают back-reference, self-reference, shared fan-in/fan-out и
+- `src/__tests__/ascii.test.ts` runs 44 ASCII and 22 Unicode golden files,
+  and separately checks the ASCII/Unicode mode and the absence of diagonal lines.
+- Fixtures show back-reference, self-reference, shared fan-in/fan-out and
   duplicate labels: <https://github.com/lukilabs/beautiful-mermaid/tree/main/src/__tests__/testdata/ascii>.
-- `ascii-multiline.test.ts` проверяет node/edge/subgraph/sequence/class/ER
-  multiline labels и длинные строки: <https://github.com/lukilabs/beautiful-mermaid/blob/main/src/__tests__/ascii-multiline.test.ts>.
-- Но width implementation измеряет строки через JS `String.length` в
+- `ascii-multiline.test.ts` checks node/edge/subgraph/sequence/class/ER
+  multiline labels and long lines: <https://github.com/lukilabs/beautiful-mermaid/blob/main/src/__tests__/ascii-multiline.test.ts>.
+- But the width implementation measures strings through JS `String.length` in
   `multiline-utils.ts` (<https://github.com/lukilabs/beautiful-mermaid/blob/main/src/ascii/multiline-utils.ts>)
-  и хранит canvas как массивы single-character strings в
+  and stores the canvas as arrays of single-character strings in
   `canvas.ts` (<https://github.com/lukilabs/beautiful-mermaid/blob/main/src/ascii/canvas.ts>).
-  Это наблюдаемый пробел относительно `lib/lint/width.ts` (<../lib/lint/width.ts>):
-  готовый renderer нельзя принимать как источник истины для CJK/emoji/ANSI.
-- ASCII public API действительно не вызывает ELK layout, но `package.json`
-  всё равно объявляет `elkjs` и `entities`; это важное различие между
-  «внутренний ASCII путь без ELK» и «пакет без runtime dependencies».
+  This is an observed gap relative to `lib/lint/width.ts` (<../lib/lint/width.ts>):
+  a ready-made renderer cannot be accepted as the source of truth for CJK/emoji/ANSI.
+- The public ASCII API really does not call ELK layout, but `package.json`
+  still declares `elkjs` and `entities`; this is an important difference between
+  "an internal ASCII path without ELK" and "a package without runtime dependencies".
 
-У Graph::Easy есть нужные идеи auto-wrap и loop routing, но layout может быть
-прерываемым timeout и зависит от seed; это хороший список edge cases, а не
-контракт для Feynman. Dagre и ELK полезны для сравнения layout semantics, но их
-координаты сами по себе не доказывают корректность ASCII-вывода.
+Graph::Easy has the needed ideas of auto-wrap and loop routing, but its layout
+can be interrupted by a timeout and depends on a seed; it is a good list of edge
+cases, not a contract for Feynman. Dagre and ELK are useful for comparing layout
+semantics, but their coordinates alone do not prove that the ASCII output is correct.
 
-## Ограничения и нерешённые вопросы
+## Limits and open questions
 
-1. `pretty-mermaid` как npm package сейчас не разрешается registry lookup
-   (404); перед обсуждением reuse нужно подтвердить, что имеется в виду именно
-   `beautiful-mermaid`. Registry endpoint: <https://registry.npmjs.org/pretty-mermaid>
-2. Не определён формальный source-prose grammar: как отличать заявленный факт,
-   условие, пример и неизвестную связь. Это нельзя надёжно решить layout-кодом;
-   нужно зафиксировать IR и набор примеров/контрпримеров в skill/eval.
-3. Не задан предел ширины терминала и политика для непереносимых multiline
-   labels. До реализации нужно выбрать wrap policy, glyph mode (pure ASCII или
-   Unicode по умолчанию) и поведение при конфликте маршрутов.
-4. Текущий linter проверяет геометрию и стиль уже созданных diagrams, но не
-   semantic edge coverage. Для нового renderer нужна отдельная проверка
-   `VisualSpec → output`, иначе green lint не докажет сохранность отношений.
+1. `pretty-mermaid` as an npm package currently does not resolve in a registry
+   lookup (404); before discussing reuse, confirm that `beautiful-mermaid` is
+   what is meant. Registry endpoint: <https://registry.npmjs.org/pretty-mermaid>
+2. There is no formal source-prose grammar: how to tell a stated fact, a
+   condition, an example and an unknown link apart. Layout code cannot
+   solve this reliably; the IR and a set of examples/counterexamples
+   must be fixed in the skill/eval.
+3. The terminal width limit and the policy for non-wrappable multiline
+   labels are not set. Before implementation, choose a wrap policy, a glyph mode
+   (pure ASCII or Unicode by default) and the behavior on a route conflict.
+4. The current linter checks the geometry and style of diagrams that already
+   exist, but not semantic edge coverage. A new renderer needs a separate
+   `VisualSpec → output` check, otherwise a green lint will not prove that
+   relations are preserved.
 
-Следующий шаг текущей итерации: зафиксировать полный набор исходных отношений
-и проверить готовые диаграммы из реальных поставок. Собственный canvas и router
-не устранят ошибку извлечения смысла и добавят требование к среде исполнения
-native skill. Их стоит пересматривать только при подтверждённой необходимости
-детерминированной раскладки. Никакой код кандидатов в Feynman не переносится.
+Next step of the current iteration: fix the full set of source relations
+and check finished diagrams from real deliveries. A custom canvas and router
+will not remove the error of extracting meaning, and will add a requirement on
+the execution environment of the native skill. They should be revisited only if
+a need for deterministic layout is confirmed. No candidate code is ported into Feynman.

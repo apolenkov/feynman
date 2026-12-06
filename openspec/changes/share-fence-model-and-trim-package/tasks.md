@@ -2,7 +2,7 @@
 - [x] Move the fence model and line splitting into one module and use it in the parser, L14, L07 and autofix; add the lint and `--fix` block property test and examples; update the registry records; describe the shared fence rule in the lint rules reference. Touches `lib/lint/fences.ts`, `lib/lint/parser.ts`, `lib/lint/rules.ts`, `lib/lint/flow-rules.ts`, `lib/lint/autofix.ts`, `lib/lint/align-rows.ts`, `tests/fence-model.test.ts`, `tests/core-boundaries.test.ts`, `tests/fixtures/mutation-policy.json`, `tests/fixtures/size-policy.json`, `docs/lint-rules.md`.
 - [ ] Pack `docs/lint-rules.md` as the only file from `docs/`. Touches `package.json`, `scripts/build-package.ts`, `tests/package.test.ts`, `tests/packaging-behavior.test.ts`.
 - [ ] Lint `examples/` with `--strict` in the documentation gate. Touches `scripts/check-docs.ts`, `tests/check-docs.test.ts`.
-- [ ] Translate the two research documents into English. Touches `docs/ascii-explanation-research.md`, `docs/ascii-renderer-research.md`.
+- [x] Translate the two research documents into English. Touches `docs/ascii-explanation-research.md`, `docs/ascii-renderer-research.md`.
 - [ ] Replace step codes in size exception reasons with plain words and rename the hook sanity test. Touches `tests/fixtures/size-policy.json`, `tests/hook-sanity.test.ts`.
 - [ ] Record the fixture commit 1fb1989, its revert and the fixes. Touches `docs/release.md`.
 - [ ] Run `npm run ci` and archive this change. Touches `openspec/`.

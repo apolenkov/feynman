@@ -1,93 +1,97 @@
-# Точное преобразование текста в диаграмму
+# Exact conversion of text into a diagram
 
-Проверено 5 сентября 2026 года. Решение: сохранить объяснения через инструкции
-skill, но разделить извлечение отношений, выбор формы, раскладку и проверку
-готового результата. Основная приёмка — сохранение всех фактов в заданной
-области и однозначность связей. Ускорение чтения людьми пока не доказано.
+Checked on 5 September 2026. Decision: keep the explanations as skill
+instructions, but separate relation extraction, form choice, layout and
+checking of the finished result. The main acceptance criterion is that all facts
+in the given scope are preserved and every link is unambiguous. A speed-up in
+human reading is not yet proven.
 
-## Что изменилось в постановке задачи
+## What changed in the task statement
 
-Пользователь уточнил цель: превращать исходный текст в понятные ASCII-схемы,
-которые удобно просматривать и изучать, и разрешил исправления и эксперименты.
-Это отличается от прежнего сравнения кратких ответов на один вопрос.
-В прежнем наборе N01 обязательными были только четыре из десяти исходных
-фактов; полный ответ на выбранный вопрос мог потерять остальные ветви.
-Baseline получил максимальную оценку понимания/читаемости во всех 12 случаях.
-Прежний [неуспешный эксперимент](evaluation-3ab9de4.md) сохраняется без изменений.
+The user clarified the goal: turn source text into clear ASCII diagrams that are
+easy to scan and study, and allowed fixes and experiments. This differs from the
+earlier comparison of short answers to a single question. In the earlier N01
+set, only four of the ten source facts were mandatory; a full answer to the
+chosen question could lose the other branches. The baseline received the
+maximum comprehension/readability score in all 12 cases. The earlier
+[unsuccessful experiment](evaluation-3ab9de4.md) stays unchanged.
 
-Новая задача не получает зачёт за сам факт наличия стрелок. Для полного
-преобразования требуется сохранить всю заданную систему. Для узкого вопроса
-допустима явно обозначенная часть системы. Предел ширины и условия приёмки
-фиксируются до генерации, в [отдельном протоколе](../evals/ascii-transformation-protocol.md).
+The new task gets no credit for the mere presence of arrows. A full conversion
+must preserve the whole given system. For a narrow question, a clearly marked
+part of the system is allowed. The width limit and the acceptance conditions are
+fixed before generation, in a
+[separate protocol](../evals/ascii-transformation-protocol.md).
 
-## Основания для визуальных решений
+## Basis for the visual decisions
 
-| Источник | Что установлено | Решение и предел переноса |
+| Source | What it established | Decision and limit of transfer |
 |---|---|---|
-| [Ware et al., 2002](https://vislab-ccom.unh.edu/pdfs/GraphAesthetics.pdf) | В поиске кратчайшего пути на абстрактных графах после длины пути существенными факторами были непрерывность и пересечения; важны также ответвления на пути. | Делать основной путь непрерывным, избегать неоднозначных пересечений. Исследование spring-layout не задаёт универсальную стоимость изгиба для ASCII. |
-| [Huang, 2008](https://arxiv.org/html/0810.4431) | В небольшом исследовании с отслеживанием взгляда острые пересечения мешали поиску пути; эффект зависел от задачи. | Не превращать «меньше пересечений» в безусловный закон. Для текстовой сетки выбирать форму, в которой соединение можно уверенно проследить. |
-| [Saket et al., 2014](https://arxiv.org/abs/1404.1911) | Явные группы помогали групповым задачам в изученных графических представлениях. | Использовать отступы и подписи групп там, где группа действительно задана источником. Близость не должна создавать выдуманную связь. |
-| [Hayatpur et al., CHI 2024](https://hci.ucsd.edu/papers/ascii.pdf) | Девять интервью и корпус из 2 156 ASCII-диаграмм показывают разнообразие их применения. Моноширинное выравнивание полезно, но трудоёмко и чувствительно к инструментам отображения. | Предпочитать простые линии и компактные подписи; проверять ширину в экранных колонках. Это исследование практики, а не доказательство превосходства ASCII над прозой. |
+| [Ware et al., 2002](https://vislab-ccom.unh.edu/pdfs/GraphAesthetics.pdf) | In shortest-path search on abstract graphs, after path length the significant factors were continuity and crossings; branches off the path also matter. | Make the main path continuous and avoid ambiguous crossings. A study of spring layout does not set a universal cost of a bend for ASCII. |
+| [Huang, 2008](https://arxiv.org/html/0810.4431) | In a small eye-tracking study, sharp crossings hindered path finding; the effect depended on the task. | Do not turn "fewer crossings" into an unconditional law. For a text grid, choose a form in which a connection can be traced with confidence. |
+| [Saket et al., 2014](https://arxiv.org/abs/1404.1911) | Explicit groups helped group tasks in the graphical representations studied. | Use indents and group labels where the source really defines a group. Proximity must not create an invented link. |
+| [Hayatpur et al., CHI 2024](https://hci.ucsd.edu/papers/ascii.pdf) | Nine interviews and a corpus of 2,156 ASCII diagrams show how varied their uses are. Monospace alignment is useful, but laborious and sensitive to display tools. | Prefer simple lines and compact labels; check the width in screen columns. This is a study of practice, not proof that ASCII beats prose. |
 
-Эти работы обосновывают гипотезы для дизайна. Они не проверяют надёжность
-извлечения отношений языковой моделью и не подтверждают, что любой пользователь
-прочитает результат быстрее. Порог 80 колонок по умолчанию — инженерный выбор
-для продукта, а не найденная в исследованиях универсальная норма.
+These works support design hypotheses. They do not test how reliably a language
+model extracts relations, and they do not confirm that any user will read the
+result faster. The default limit of 80 columns is an engineering choice for the
+product, not a universal norm found in the research.
 
-## Порядок преобразования
+## Order of conversion
 
-1. Определить область: весь текст или конкретный вопрос.
-2. Выделить сущности и отношения: направление, действие, условие,
-   неопределённость, отрицание, совместные и альтернативные предпосылки.
-3. Выбрать форму по структуре: цепочка для порядка, дерево для иерархии,
-   граф или сгруппированные строки связей для общих узлов и циклов,
-   таблица для сопоставимых атрибутов.
-4. Разместить подписи рядом с соответствующими связями. При тесноте
-   использовать вертикаль или явные повторные ссылки на тот же узел.
-   Не объединять ветви неразличимым соединителем.
-5. Прочитать готовую диаграмму обратно: у каждого ребра должны быть
-   правильные начало, конец, смысл и условие. Сравнить результат с источником.
+1. Define the scope: the whole text or a specific question.
+2. Pick out entities and relations: direction, action, condition, uncertainty,
+   negation, joint and alternative preconditions.
+3. Choose the form by structure: a chain for order, a tree for hierarchy,
+   a graph or grouped link rows for shared nodes and cycles, a table for
+   comparable attributes.
+4. Place labels next to the links they belong to. When space is tight,
+   use a vertical layout or explicit repeated references to the same node.
+   Do not merge branches with an indistinguishable connector.
+5. Read the finished diagram back: every edge must have the correct start, end,
+   meaning and condition. Compare the result with the source.
 
-Извлечение и проверка моделью остаются вероятностными. Поэтому проверять только
-её промежуточный список отношений недостаточно: независимый проверяющий
-восстанавливает смысл из готового рисунка, не видя исходного текста, и лишь
-затем результат сопоставляется с заранее зафиксированными фактами.
+Extraction and checking by a model stay probabilistic. So it is not enough to
+check only its intermediate list of relations: an independent checker
+reconstructs the meaning from the finished drawing without seeing the source
+text, and only then is the result compared with the facts fixed in advance.
 
-## Почему пока нет отдельного движка раскладки
+## Why there is no separate layout engine yet
 
-[Обзор реализаций](ascii-renderer-research.md) рассматривает готовые ASCII
-рендереры и библиотеки раскладки. Ближайший вариант, `beautiful-mermaid`,
-принимает Mermaid, а не прозу; его [manifest](https://github.com/lukilabs/beautiful-mermaid/blob/main/package.json)
-объявляет runtime-зависимости. Собственный canvas и поиск маршрутов добавили бы
-код и требование запускать среду исполнения, сохранив проблему неверно
-извлечённых связей. Поэтому текущая реализация использует конкретные инструкции
-и образцы форм, а существующий TypeScript-код проверяет геометрию.
+The [survey of implementations](ascii-renderer-research.md) covers ready-made
+ASCII renderers and layout libraries. The closest option, `beautiful-mermaid`,
+accepts Mermaid, not prose; its
+[manifest](https://github.com/lukilabs/beautiful-mermaid/blob/main/package.json)
+declares runtime dependencies. A custom canvas and route search would add code
+and a requirement to run an execution environment, while keeping the problem of
+wrongly extracted links. So the current implementation uses concrete
+instructions and form samples, and the existing TypeScript code checks the
+geometry.
 
-Официальная [документация skills](https://developers.openai.com/codex/skills)
-рекомендует предпочитать инструкции, когда детерминированный скрипт не нужен.
-Здесь это также сохраняет существующий путь: установленный native plugin
-может объяснить текст без установки CLI. Движок имеет смысл пересмотреть,
-если живые проверки покажут устойчивый класс ошибок раскладки, который нельзя
-устранить ограниченным набором понятных форм. Его принятие потребует отдельных
-проверок сохранности отношений и совместимости поставки.
+The official [skills documentation](https://developers.openai.com/codex/skills)
+recommends preferring instructions when a deterministic script is not needed.
+Here this also keeps the existing path: an installed native plugin can explain
+text without installing a CLI. It makes sense to revisit the engine if live
+checks show a stable class of layout errors that a limited set of clear forms
+cannot remove. Accepting it would require separate checks of relation
+preservation and of delivery compatibility.
 
-## Проверки и оставшиеся пробелы
+## Checks and remaining gaps
 
-Новый набор покрывает общие узлы, ромб зависимостей, циклы и self-loop,
-несвязанные компоненты, одинаковые названия разных сущностей, неизвестное
-направление, граничные условия, AND/OR и порядок без причинности. Обязательны
-полнота фактов, отсутствие добавлений, однозначная топология и заданная ширина.
-Искажённые контрольные рисунки проверяют чувствительность самого оценщика.
-Настройки и сценарии без диаграмм проверяются отдельно.
+The new set covers shared nodes, a dependency diamond, cycles and self-loops,
+unconnected components, identical names for different entities, unknown
+direction, boundary conditions, AND/OR and order without causality. Completeness
+of facts, absence of additions, unambiguous topology and the given width are
+mandatory. Distorted control drawings test the sensitivity of the grader itself.
+Settings and scenarios without diagrams are checked separately.
 
-| Вопрос | Что можно установить сейчас | Что остаётся вне доказательства |
+| Question | What can be established now | What stays unproven |
 |---|---|---|
-| Сохранён ли смысл? | Восстановление фактов из конечной диаграммы и сравнение с эталоном | Безошибочность на произвольной будущей прозе |
-| Можно ли проследить связи? | Несколько скрытых вопросов и проверка неоднозначных соединений | Скорость и усилие реальных людей |
-| Работает ли поставка? | Установка и реальные вызовы native plugin и hook в изоляции | Все версии Codex и все пользовательские настройки |
-| Сохранится ли раскладка? | Экранная ширина, Unicode-примеры, просмотр моноширинного результата | Все шрифты и способы переноса строк |
+| Is the meaning preserved? | Recovery of facts from the final diagram and comparison with the reference | Freedom from errors on arbitrary future prose |
+| Can the links be traced? | Several hidden questions and a check of ambiguous connections | Speed and effort of real people |
+| Does delivery work? | Installation and real calls of the native plugin and hook in isolation | All Codex versions and all user settings |
+| Will the layout hold? | Screen width, Unicode examples, viewing the monospace result | All fonts and line-wrapping modes |
 
-Для утверждения об ускорении нужен отдельный эксперимент с людьми: один и тот
-же смысл в сравниваемых формах, сбалансированный порядок, несколько вопросов,
-точность вместе со временем правильных ответов и субъективным усилием.
-Модельная оценка времени чтения не заменяет такой эксперимент.
+A claim about a speed-up needs a separate experiment with people: the same
+meaning in the compared forms, balanced order, several questions, accuracy
+together with the time of correct answers and subjective effort. A model's
+estimate of reading time does not replace such an experiment.
