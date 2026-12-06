@@ -221,6 +221,43 @@ the local Codex/filesystem adapters. The linter is a separate application path
 sharing only small domain-neutral utilities. See
 [Architecture](docs/architecture.md) for the full map and boundaries.
 
+## How this project is built
+
+The maintainer sets the work, approves its requirements in
+[OpenSpec](openspec/specs/), and accepts every change; Dependabot opens
+dependency updates on its own schedule. Coding agents write code and
+documents. At commit `2c7c528` (2026-12-04), 243 of the 413 commits on
+`main` carry a Claude co-author trailer. Since 2026-11-29 each change goes
+through a pull request and the full `npm run ci` gate, and the maintainer
+merges. The [review rules](REVIEW.md) ask for a review in a fresh context, by
+default from another model family. Many earlier commits, including the removal
+described below, went to `main` directly.
+
+Decisions are recorded in [docs/adr/](docs/adr/). These changed the direction
+of the project:
+
+- [ADR 0002](docs/adr/0002-retire-gsd-adopt-openspec.md) retired the earlier
+  planning system and moved requirements to OpenSpec, so shipped behavior has a
+  contract that can be checked.
+- [ADR 0006](docs/adr/0006-codex-only-ports-and-adapters.md) dropped the other
+  client runtimes; [ADR 0008](docs/adr/0008-portable-native-skill.md) kept one
+  skill for Codex, Claude Code and compatible agents and left the CLI and hook
+  Codex-only.
+- [ADR 0007](docs/adr/0007-disabled-issue-driven-night-factory.md) records an
+  automated repair pipeline that was built with activation switched off. Its
+  first manual scan in October failed closed and was fixed (`6e9cc7d`). After
+  the repository was recreated on 2026-11-19, the nightly run failed from
+  2026-11-20 because its pinned commit SHAs returned 404, and the schedule was
+  disabled on 2026-11-22. On 2026-11-25 the maintainer removed the pipeline
+  from the repository (commit `407cd8b`) instead of repairing it.
+
+Three controlled comparisons with and without the skill did not pass their
+acceptance gates. Their reports stay published with those results; the latest
+is [docs/evaluation-3ab9de4.md](docs/evaluation-3ab9de4.md).
+
+A longer write-up in Russian:
+[how I run open source with coding agents](https://apolenkov.github.io/open-source/).
+
 ## Development
 
 ```bash
