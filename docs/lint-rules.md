@@ -354,11 +354,27 @@ joiners (U+200B..U+200F), and BOM strip to width 0; CJK wide chars
 (decorative gap lines) are skipped. Frames that never close are not
 flagged here — L01 reports unclosed frames separately.
 
-Frames in bare prose (outside fenced code blocks) can be **autofixed**
-in-place via `feynman lint --fix <file>`. The autofix engine rebuilds the
-top/bottom borders and pads inner rows so every `│`/`┘` lands at the same
-visual column. Fenced frames (` ```...``` `) are skipped — those are
-user-authored samples that should not be silently rewritten.
+Frames in bare prose and in plain ` ``` ` fences, the blocks the linter checks,
+can be **autofixed** in-place via `feynman lint --fix <file>`. The autofix
+engine rebuilds the top/bottom borders and pads inner rows so every `│`/`┘`
+lands at the same visual column. Fences with a language tag (` ```ts `,
+` ```bash `, ` ```mermaid `, ` ```text `) hold code or samples and are never
+rewritten.
+
+Autofix finds block boundaries like CommonMark does for backtick fences. A line
+that starts with three or more backticks opens a block, and a non-empty rest of
+that line (the info string) makes it a tagged block. An info string cannot
+contain a backtick, so ` ```npm ci``` ` in prose is inline code and opens
+nothing. Only a line made of
+backticks alone, at least as many as the opening run, closes the block. Every
+other line inside is content: a ` ```ts ` line inside a ` ````markdown ` block
+neither closes it nor starts a new one. `~~~` fences are not recognised. The
+linter parser does not recognise some tags (` ```c++ `, ` ``` ts `,
+` ```ts title="a.ts" `), so the linter checks those blocks as prose, but
+`--fix` treats them as tagged and does not rewrite them. The parser also does
+not recognise fences of four or more backticks, so it checks a plain ` ``` `
+block nested in ` ````markdown `, which `--fix` leaves alone. These are known
+parser limitations.
 
 ### Valid
 
