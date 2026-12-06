@@ -73,9 +73,8 @@ endpoints named:
   from the dependent to the prerequisite and keeps the verb `requires`.
 - Keep each condition and its `AND` or `OR` on the edge it qualifies.
 - Use one name per entity everywhere and connect every member directly to a
-  shared node. Give scoped twins distinct names, such as `Eu/Vault` and
-  `Us/Vault`; a child named under two parents is two entities unless the
-  source says it is one.
+  shared node. Give twins that the source calls different distinct names,
+  such as `Eu/Vault` and `Us/Vault`.
 - Use `--` without an arrowhead when the source gives no direction.
 - Use a chain for one unbranched path and a tree only for a real hierarchy in
   which no child has two parents. For values across the same attributes, use

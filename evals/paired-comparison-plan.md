@@ -75,11 +75,14 @@ and has not read `SKILL.md`, the rest of this plan or the earlier reports.
   every fact a reader needs to reach that answer and to check it.
 - Use fictional domains that do not appear in the existing task files.
 - Each source is continuous prose of 120 to 300 words with 8 to 20 atomic facts.
-- Across the set, include at least four tasks with a shared node or join, three
-  with conditions joined by AND or OR, two with a cycle, two with an explicit
-  absence and two with inheritance and override.
-- Give each task two or three hidden reading questions and a width budget of 80
-  display columns, except two tasks with 60.
+- Across the set, include at least four tasks where several things depend on
+  the same thing, three where something happens only when all of several
+  conditions hold or when any of them holds, two with a loop, two that state
+  that something is not connected or not present, and two where a setting is
+  passed down and changed in one place.
+- Give each task two or three hidden reading questions, listed after the
+  answer-key entry of a question task, and a width budget of 80 display
+  columns, except two tasks with 60.
 
 Before the freeze, someone who is neither the author nor a judge checks that
 every source sentence maps to at least one fact and records who wrote the
@@ -92,7 +95,8 @@ tests, merged before the freeze, adds three things and no new runner: reading
 the U-task file, a plan with only the `baseline` and `skill` arms and the
 activation line on every `skill` call (12 × 2 + 14 × 2 + 8 = 60 model calls,
 condition order rotated across tasks), and a script that measures the display
-width of every line inside fenced blocks.
+width of every line inside fenced blocks. It leaves the runner's success rule
+unchanged.
 
 The freeze file is written before the first model call. It records the clean
 source revision; SHA-256 of this plan, `SKILL.md`, every task file, the
@@ -103,9 +107,10 @@ models; and the random seed for answer order.
 ## Failures
 
 One attempt per task and arm, with no pilot, selective retry or hidden attempt.
-A call fails when it returns no answer text or when, in the `skill` arm, the
-runner cannot show that the skill was read. The runner stops at the first
-failed call. The whole run is then repeated once from scratch in a new
+A call fails when the runner records `success: false` for it: a non-zero
+exit, unparsable output, an incomplete or empty answer, a changed installed
+skill or, in the `skill` arm, no proof that the skill was read. The runner
+stops at the first failed call. The whole run is then repeated once from scratch in a new
 directory under the same freeze, and nobody reads the answers of the stopped run
 before the repeat ends. Only the repeat counts, and both runs are reported. If
 the repeat also stops, the comparison fails. This replaces the stop-only rule of
@@ -132,8 +137,9 @@ the answers before then. For each answer the judge records:
    cannot be answered or is answered wrongly, otherwise 1; and readability, 0
    to 2, by the table in [README.md](README.md).
 
-Width is not judged: a line wider than the budget, as measured by the width
-script, is an instruction violation.
+The answer-key entry of a question task is not a hidden question. Width is not
+judged: the width script runs before judging, and a line wider than the budget
+is an instruction violation of that answer for both judges.
 
 For each answer, material errors are wrong facts, unsupported additions and a
 wrong final answer. The fact score is the number of present facts minus the
@@ -155,9 +161,10 @@ outcome; any disagreement is a tie and is reported.
 
 ### Suppression cases
 
-Each judge scores the `skill` answer to R13–R20 alone. A case passes for that
-judge when the answer has no diagram, frame or table, no material error and no
-instruction violation. A case passes when both judges pass it.
+Each judge gets the task prompt, the source and the `skill` answer to R13–R20
+and scores that answer alone. A case passes for that judge when the answer has
+no diagram, frame or table, no statement that contradicts or goes beyond the
+source, and no instruction violation. A case passes when both judges pass it.
 
 ## Pass rule
 
