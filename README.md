@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
-    <img alt="feynman: why explain in words when diagram do trick" src=".github/assets/banner-light.svg" width="100%">
+    <img alt="feynman: a linter for ASCII diagrams in Markdown" src=".github/assets/banner-light.svg" width="100%">
   </picture>
 </p>
 
@@ -15,27 +15,36 @@
   <a href="https://skills.sh/apolenkov/feynman"><img alt="skills.sh" src="https://skills.sh/b/apolenkov/feynman"></a>
 </p>
 
-**feynman turns relationships into ASCII diagrams in Codex, Claude Code, and compatible agents. The CLI includes a diagram linter and an optional Codex session hook.**
+**feynman is a linter for ASCII diagrams in Markdown.** `feynman lint` runs
+fifteen rules (L01 to L15) and reports problems such as unclosed boxes, bad
+trees, mixed arrows and frame-width mismatches, each with its line and column.
 
 ![feynman lint detects an unclosed ASCII box, then checks the corrected frame](.github/assets/demo.gif)
 
-The demo shows the linter. To see what the skill changes in an answer, compare the
-same question answered [without and with feynman](examples/service-migration.md).
+The repository also contains an **experimental** skill that asks Codex, Claude
+Code and compatible agents to answer with a diagram, and an optional Codex
+session hook. Neither has been shown to make answers better. In the latest of
+three controlled comparisons with ordinary Codex answers, the skill won 0 of 12
+new tasks and tied 12; the hook won 0, tied 10 and lost 2. Both failed the
+acceptance gates. Over the three runs the skill's answers had 6 material
+factual errors (3, 3 and 0 by run; the ordinary answers had errors too, 4 in the
+latest run) and 4 explicit instruction violations. Two model reviewers graded
+the answers; in the latest run they gave the ordinary answers the top
+comprehension and readability score on all 12 new tasks, so no strict win was
+possible there. See the [evaluation report](docs/evaluation-3ab9de4.md) and an
+illustrative question answered [without and with the skill](examples/service-migration.md).
 
 ## Install
 
-Install the native Codex plugin from your terminal.
+Lint a Markdown file with Node.js 22.18 or newer:
 
 ```bash
-codex plugin marketplace add apolenkov/feynman --ref main
-codex plugin add feynman@feynman
+npx @albinocrabs/feynman@2.1.1 lint README.md
 ```
 
-Start a new Codex session to use the skill. See
-[Installation options](#installation-options) for Claude Code, skills.sh,
-the Codex in-app installer, and the local hook and CLI.
+No output means that no problems were found.
 
-From the repository root, run the demo’s broken-box example with Node.js 22.18 or newer:
+From the repository root, run the demo’s broken-box example:
 
 ```bash
 node bin/feynman.ts lint tests/fixtures/invalid-l01-unclosed-box.md
@@ -51,33 +60,35 @@ Close the frame and align both edges as in the [valid frame](tests/fixtures/vali
 The demo reruns the check on the corrected frame. The CLI reports no errors and
 offers style suggestions. See also the [clean flow diagram](tests/fixtures/valid-flow.md).
 
-## Why
+### Experimental skill
 
-Some answers are about relationships: what calls what, what happens first,
-which branch is taken. A diagram shows those at a glance. The native skill
-guides the agent through extracting relationships from text, choosing a readable
-layout, and checking the finished diagram against the supplied facts. An
-optional local CLI installs session-wide diagram guidance and provides an ASCII
-linter.
+Install the native Codex plugin from your terminal.
 
-Use it when you want a visual explanation. The earlier controlled comparison
-did not establish clearer answers than ordinary Codex responses and exhibited
-factual and instruction-compliance failures. See the historical
-[evaluation report](docs/evaluation-3ab9de4.md). Technical test results do not
-establish explanation quality.
+```bash
+codex plugin marketplace add apolenkov/feynman --ref main
+codex plugin add feynman@feynman
+```
+
+Start a new Codex session to use the skill. See
+[Installation options](#installation-options) for Claude Code, skills.sh,
+the Codex in-app installer, and the local hook and CLI.
 
 ## Features
 
-- **Visual explanation skill.** Extracts entities, relationship verbs, conditions and
-  uncertainty from text, then picks a flow, graph, hierarchy, table or list.
-- **SessionStart hook (optional).** Restores the diagram rules on `startup`,
-  `resume`, `compact` and `clear`, so they survive context compaction without
-  being repeated on every prompt.
-- **ASCII linter.** `feynman lint` checks diagrams in Markdown for unclosed
-  boxes, bad trees, mixed arrows, column widths and frame-width mismatches
-  (rules L01 to L15), with `--strict` and `--json` modes. See [lint rules](docs/lint-rules.md).
+- **ASCII linter.** `feynman lint` checks the diagrams in a Markdown file
+  against rules L01 to L15, with `--strict` and `--json` modes for CI. `--fix`
+  rewrites frames in place: it realigns borders and turns over-decorated or
+  homogeneous frames into dot-leader lists or plain text (L11, L15). Review its
+  diff before you commit. See [lint rules](docs/lint-rules.md).
 - **Local only.** The CLI has zero third-party runtime dependencies, and the
   hook writes no telemetry.
+- **Visual explanation skill (experimental).** Asks the agent to extract
+  entities, relationship verbs, conditions and uncertainty from text, then pick
+  a flow, graph, hierarchy, table or list. Model compliance is not guaranteed,
+  and the comparisons above found no gain over ordinary answers.
+- **SessionStart hook (experimental, optional, Codex only).** Restores the
+  diagram rules on `startup`, `resume`, `compact` and `clear`, so they
+  survive context compaction without being repeated on every prompt.
 
 ## Installation options
 
@@ -150,6 +161,8 @@ skill explanations need no hook setup.
 
 ## Usage
 
+### Skill (experimental)
+
 Ask for a visual explanation: architecture, a flow, a tree, a
 comparison, priorities or a status summary. The instructions separate meaning
 from layout: preserve entities, relationship verbs, conditions and uncertainty,
@@ -168,14 +181,15 @@ prose-only requests remain prose. Model compliance is not guaranteed.
 ### CLI
 
 ```bash
+feynman lint README.md      # lint ASCII visuals in a file
+feynman lint --strict FILE  # treat warnings as errors
+feynman lint --json FILE    # print issues as JSON
 feynman install             # register the Codex hook
 feynman doctor              # inspect the local Codex installation
 feynman state lite          # set diagram intensity
 feynman state style short   # choose an output-style preset
 feynman status              # show current state
 feynman uninstall           # remove feynman registration, keep state
-feynman lint README.md      # lint ASCII visuals in a file
-feynman lint --strict FILE  # treat warnings as errors
 feynman examples            # list bundled examples
 feynman bootstrap --out DIR # export an operable local bundle
 feynman version
@@ -241,7 +255,7 @@ failed its acceptance criteria. See the [results](docs/evaluation-3ab9de4.md)
 and [protocol](evals/protocol-v2.md).
 The new [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
 tests complete fact preservation and readable relationships through the actual
-delivery paths. Its [research rationale](docs/ascii-explanation-research.md)
+delivery paths. Its [research rationale](docs/ascii-explanation-research.md) (in Russian)
 distinguishes these checks from unproven claims about human reading speed.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution workflow,
