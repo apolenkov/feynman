@@ -82,7 +82,7 @@ it('parses generated arrow rows and aligns them idempotently without changing la
   const row = fc.record({
     left: fc.constantFrom('x', '漢', '🧭'),
     padding: fc.integer({ min: 0, max: 2 }),
-    token: fc.constantFrom('-->', '→', '──>', '─→'),
+    token: fc.constantFrom('-->', '→', '──>', '─→', '──→', '───>', '--->'),
     label: fc.constantFrom('alpha', 'β', '漢字', '🧭'),
   });
   fc.assert(

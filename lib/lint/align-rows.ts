@@ -6,7 +6,9 @@ import { visualWidth } from './width.ts';
 // Detects regions of ≥2 consecutive lines each containing exactly one arrow
 // symbol (→ / --> / ──> / ─→) within ±3 visual columns of each other, then
 // pads left-side text so all arrows line up in one column. An arrow with a
-// longer shaft (──→, --->) is measured and padded from its first character.
+// longer shaft (──→, --->) is measured and padded from its first character, as
+// ─→ always was: arrows start in one column, and their heads meet only when
+// the shafts have the same length.
 // ---------------------------------------------------------------------------
 
 function arrowColPos(line: string): number {

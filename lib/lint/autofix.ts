@@ -101,8 +101,9 @@ export function autofixFrameToDotLeader(node: FrameNodeFull): string {
     const matchedState = stateMatch[0].trim();
     const glyphIndex = content.search(/[✓✗◐⌛→←]/u);
     // A `→` state keeps its shaft: `──→ Queue`, not `→ Queue` after a `──` label.
-    const stateIdx =
-      glyphIndex === -1 ? content.lastIndexOf(matchedState) : arrowStart(content, glyphIndex);
+    // Other markers start at the glyph; the shaft of `←` follows it.
+    const glyphStart = content[glyphIndex] === '→' ? arrowStart(content, glyphIndex) : glyphIndex;
+    const stateIdx = glyphIndex === -1 ? content.lastIndexOf(matchedState) : glyphStart;
     const state = content.slice(stateIdx).trim();
     // Label = everything before state, with trailing dots/whitespace stripped.
     const label = content.slice(0, stateIdx).replace(/[\s.]+$/, '');

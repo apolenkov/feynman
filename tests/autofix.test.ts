@@ -546,6 +546,18 @@ describe('autofixFrameToDotLeader — L11 conversion', () => {
     }
   });
 
+  it('starts a `→` state at its shaft and leaves `──` before `✓` or `←` in the label', () => {
+    const node = frameNode(
+      '┌──────────────────┐',
+      ['│ Web ──✓ ok       │', '│ X ──← готов      │', '│ API ──→ Queue    │'],
+      '└──────────────────┘',
+    );
+    assert.equal(
+      autofixFrameToDotLeader(node),
+      ['Web ── .... ✓ ok', 'X ──   .... ← готов', 'API    .... ──→ Queue'].join('\n'),
+    );
+  });
+
   it('preserves the title, labels, and statuses during direct conversion', () => {
     const node = frameNode(
       '┌─ Production ─┐',
@@ -823,6 +835,12 @@ describe('Pattern A — arrow column alignment', () => {
     assert.equal(autofix(before), after);
     const ascii = ['A ───> B', 'CC ───> D', 'DDD ---> E'].join('\n');
     assert.equal(autofix(ascii), ['A   ───> B', 'CC  ───> D', 'DDD ---> E'].join('\n'));
+  });
+
+  it('lines up the start of arrows whose shafts differ in length', () => {
+    const before = ['Build ─→ Test', 'Lint ──→ Deploy now', 'Ship ───→ Done'].join('\n');
+    const after = ['Build ─→ Test', 'Lint  ──→ Deploy now', 'Ship  ───→ Done'].join('\n');
+    assert.equal(autofix(before), after);
   });
 });
 
