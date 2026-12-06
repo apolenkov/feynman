@@ -6,12 +6,12 @@ status: accepted
 
 ## Context
 
-The skill is the product: it turns text into a visual that a reader can check
-against the source. In [the 3ab9de4 run](../evaluation-3ab9de4.md) it had 0
-wins, 12 ties and 0 losses against answers from the same model without
-Feynman on twelve new tasks. Those answers already had the top comprehension
-and readability score on every task, so that run showed no benefit of the
-skill.
+The repository is a linter for ASCII diagrams in Markdown and also contains an
+experimental skill that asks agents to answer with a diagram. In
+[the 3ab9de4 run](../evaluation-3ab9de4.md) the skill had 0 wins, 12 ties and 0
+losses against answers from the same model without Feynman on twelve new
+tasks. Those answers already had the top comprehension and readability score on
+every task, so that run showed no benefit of the skill.
 
 The repository owner decided on 2026-12-06 to rewrite the skill and measure it
 again. The skill now builds its answer from a fact ledger, and
@@ -29,26 +29,33 @@ about the skill's benefit.
   than the generating model score the answers without knowing the arms. A win
   or a loss needs both judges.
 - The skill passes only if all five conditions of the plan's pass rule hold:
-  at least 7 wins and at most 2 losses on the twelve unseen tasks; a reading
-  score on those tasks not below the answers without Feynman; no more losses
-  than wins on the fourteen seen tasks; all eight suppression cases pass; no
-  answer of the skill to the unseen or seen tasks has a material error; and no
-  answer of the skill has an instruction violation.
-- The plan, the task files and the pass rule do not change after the freeze or
-  after any output is seen.
+  1. at least 7 wins and at most 2 losses on the twelve unseen tasks;
+  2. a reading score on those tasks not below the answers without Feynman;
+  3. no more losses than wins on the fourteen seen tasks;
+  4. all eight suppression cases pass;
+  5. no skill answer to the unseen or seen tasks has a material error, and no
+     skill answer has an instruction violation, by either judge.
+- Before the freeze the plan allows only two additions, each by its own commit:
+  a replacement generating model and the exact identifiers of the two judges.
+  Nothing else in the plan changes, before or after the freeze. The freeze file
+  records the hashes of the plan, the skill, every task file and the runner
+  before the first model call.
 
 On a pass, the README may say that on this run the skill beat answers from the
-same model without Feynman, naming the model and the counts.
+same model without Feynman, naming the model and the counts. A pass is not the
+acceptance in the ASCII transformation protocol and does not meet the
+requirement for accurate ASCII explanations.
 
 On a failure, including a repeat run that also stops, the README describes the
-skill as experimental and links the report. No new prompt patch, rerun or
-relaxed rule follows without a new decision by the repository owner, which
-would supersede this ADR.
+skill as experimental and links the report. No new prompt patch or rerun
+follows without a new decision by the repository owner, which would supersede
+this ADR.
 
 ## Consequences
 
-Until the result is known, the README and the hook text describe the skill as
-they do now. Every attempt, failure and judge record is reported, whatever the
-outcome. The `repository-quality` spec requires the comparison under a plan
-fixed in advance and the experimental label after a failure, so a later change
-of this rule is a spec change too.
+Until the result is known, the README keeps calling the skill experimental, and
+the hook text stays as it is. The report keeps every attempt, failure,
+per-judge record and disagreement, whatever the outcome. The
+`repository-quality` spec already requires a comparison under a plan fixed in
+advance and the experimental label after a failure; this ADR adds that only a
+new decision by the owner opens another attempt.
