@@ -6,19 +6,26 @@
 > normal request flow. I want context, container split, component split, and a
 > clear status view for blockers.
 >
-> Facts from us: the web client talks to the gateway over HTTPS and REST, the gateway calls
-> the rule and quality services over gRPC and an external model provider for inference, and
-> templates live in S3. The gateway also does rate limiting, and a blocked response goes to a
+> Facts from us: the users are author, reviewer and operator. The system has a web
+> client, a prompt gateway API (SSO auth, rate limiting, calls an external model
+> provider for inference), a rules engine, a diagram renderer, a quality service that
+> validates responses, template storage in S3 read by the rules engine, and a shared
+> observability channel that the gateway and quality service send metrics to. The web
+> client talks to the gateway over HTTPS and REST, and the gateway calls the rule and
+> quality services over gRPC. If the rules fail to load, the request falls back to text
+> mode so the user is not blocked, and a response blocked by validation goes to a
 > recovery plan.
 
 ## Without feynman
 
-The tool has three users: author, reviewer, and operator. It includes a web
-client, a prompt gateway API, a rules engine, a diagram renderer, and a
-quality service that validates responses before returning them. There is
-SSO-based auth, storage for templates, and a shared observability channel.
-If the rules fail to load, the request still needs a deterministic fallback to
-text mode so the user is not blocked.
+The tool has three users: author, reviewer and operator. They work through the web
+client, which talks to the prompt gateway API over HTTPS and REST. The gateway handles
+SSO auth and rate limiting, calls the external model provider for inference and sends
+metrics to observability. It reaches the rules engine and the quality service over gRPC.
+The rules engine reads templates from S3 and feeds the diagram renderer, and the quality
+service validates the response before it goes back, sending a blocked one to the
+recovery plan. If the rules fail to load, the request falls back to text mode so the
+user is not blocked.
 
 ## With feynman
 

@@ -5,14 +5,15 @@
 > Show me the message sequence for a user login. Who calls whom, in what
 > order, and what comes back?
 >
-> Facts from us: login is POST /login with email and password, and the API checks the hash
-> with bcrypt.
+> Facts from us: login is POST /login with email and password. The API looks the user up
+> by email in the database and checks the hash with bcrypt. Success returns 200 with a
+> token, failure returns 401.
 
 ## Without feynman
 
-The client sends credentials to the API. The API looks up the user in the
-database and, if found, compares the password hash. On success the database
-returns the user record, the API issues a token, and the client gets a 200
+The client sends POST /login with email and password to the API. The API looks up the
+user by email in the database, which returns the user row, and then compares the
+password hash with bcrypt. On success the API issues a token and the client gets a 200
 response with the token. On failure the API returns 401.
 
 ## With feynman

@@ -6,18 +6,21 @@
 > a missing null check that could cause crashes, and a variable name that
 > doesn't follow conventions. How should I prioritize the fixes?
 >
-> Facts from us: the injection is at line 47 of the login handler. The null check is missing
-> at line 83 (user.profile access, crashes when a user has no profile row). The variable
-> usr_Obj at line 31 breaks our camelCase convention. Estimated fix time: 15 minutes, 5 minutes
-> and 2 minutes respectively.
+> Facts from us: the injection is at line 47 of the login handler, where user input is
+> concatenated into the query string. The null check is missing at line 83 (user.profile
+> access, crashes when a user has no profile row). The variable usr_Obj at line 31
+> breaks our camelCase convention. Estimated fix time: 15 minutes, 5 minutes and 2
+> minutes respectively.
 
 ## Without feynman
 
-The SQL injection is the most critical issue because it's a security
-vulnerability that could expose user data. The missing null check is serious
-because it causes crashes in production but doesn't expose data. The naming
-convention issue is low severity — it's cosmetic and only affects readability.
-Fix security first, stability second, style last.
+The SQL injection at line 47 of the login handler is the most critical issue: user input
+is concatenated into the query string, so it is a security hole that could expose user
+data. Fix it first, about 15 minutes. The missing null check at line 83 is serious
+because it crashes in production when a user has no profile row, but it does not expose
+data, so it comes second at about 5 minutes. The usr_Obj name at line 31 breaks the
+camelCase convention; it is cosmetic and only affects readability, so it goes last at
+about 2 minutes. Security first, stability second, style last.
 
 ## With feynman
 
@@ -49,8 +52,8 @@ null crash        | high     | prod outage    | 5 min
 naming convention | low      | readability    | 2 min
 ```
 
-Fix sequence: null check (5 min, unblock prod) → SQL injection (15 min,
-close security hole) → rename (2 min, cleanup). Total: ~22 min.
+Fix sequence: SQL injection (15 min, close security hole) → null check (5 min,
+unblock prod) → rename (2 min, cleanup). Total: ~22 min.
 
 ## Why this works
 

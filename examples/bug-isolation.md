@@ -5,15 +5,18 @@
 > Checkout API starts returning 500s at random intervals under normal load. How do we
 > isolate root cause without a full-service shutdown?
 >
-> Facts from us: our logs carry correlation ids grouped by checkout_id, and we have DB
-> pool saturation, cache hit rate and timeout metrics. We call the DB pool healthy when
+> Facts from us: our logs carry correlation ids grouped by checkout_id, we keep release
+> notes and feature flags per deploy, and we can run a canary cohort. We have DB pool
+> saturation, cache hit rate and timeout metrics, and we call the DB pool healthy when
 > saturation stays stable for 15 minutes.
 
 ## Without feynman
 
-Start by checking logs, then look at DB and cache metrics, then inspect release notes,
-and finally reproduce with synthetic traffic around the failure window. If needed, roll
-back gradually while validating with a canary cohort.
+Start with the logs: use the correlation ids to group failures by checkout_id. Then
+check DB pool saturation, cache hit rate and timeouts; the pool is healthy only if
+saturation has been stable for 15 minutes. Inspect release notes and feature flags for a
+recent change, and reproduce with synthetic traffic around the failure window. If
+needed, roll back gradually with the canary cohort.
 
 ## With feynman
 

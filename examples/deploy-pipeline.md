@@ -5,16 +5,18 @@
 > Draw the CI/CD pipeline for our monorepo. We run lint, test, and build in
 > parallel, then deploy to staging, run smoke tests, and promote to production.
 >
-> After the production deploy we also run a rollout health check and roll back automatically
-> if it reports degraded.
+> In production we need a manual approval after smoke tests pass, and a smoke test
+> failure stops the pipeline and alerts on-call. After the production deploy we also run
+> a rollout health check and roll back automatically if it reports degraded.
 
 ## Without feynman
 
-The pipeline starts with lint, unit tests, and the build running in parallel.
-Once all three pass the deploy job sends the artifact to staging. After that
-the smoke test suite runs against staging. If smoke tests pass, a manual
-approval gate is required before the production deployment goes out. If smoke
-tests fail, the pipeline stops and alerts on-call.
+The pipeline starts with lint, unit tests and the build running in parallel. Once all
+three pass, the deploy job sends the artifact to staging and the smoke test suite runs
+there. If smoke tests fail, the pipeline stops and alerts on-call. If they pass, a
+manual approval gate is required before the production deployment goes out. After that
+the rollout health check runs, and if it reports degraded the pipeline rolls back
+automatically.
 
 ## With feynman
 

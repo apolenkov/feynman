@@ -5,16 +5,18 @@
 > Explain how a token-bucket rate limiter works. Walk through the state
 > machine and the per-request decision logic.
 >
-> Facts from us: an empty bucket returns HTTP 429 with a retry-after hint, a token is consumed
-> even if the request later fails, and state is stored as a counter plus a last_refill timestamp.
+> Facts from us: an empty bucket returns HTTP 429 with a retry-after hint, a token is
+> consumed even if the request later fails, and state is stored as a counter plus a
+> last_refill timestamp.
 
 ## Without feynman
 
-A token bucket holds up to N tokens. Tokens are added at a fixed rate (the
-refill rate). When a request arrives, one token is consumed. If the bucket
-is empty the request is rejected. Over time the bucket refills up to its
-capacity. Bursts are handled because a full bucket allows N requests
-immediately; sustained overload is prevented because refill is bounded.
+A token bucket holds up to N tokens. Tokens are added at a fixed refill rate, never
+beyond capacity. When a request arrives, one token is consumed, and it stays consumed
+even if the request later fails. If the bucket is empty the request is rejected with
+HTTP 429 and a retry-after hint. Bursts are handled because a full bucket allows N
+requests immediately; sustained overload is prevented because refill is bounded. The
+whole state is a counter plus a last_refill timestamp.
 
 ## With feynman
 

@@ -5,17 +5,19 @@
 > How does our auth service connect to the user database and rate limiter?
 > Walk me through the request path.
 >
-> Facts from us: the endpoint is POST /auth/token. The rate limiter is Redis-based with 100
-> requests per 60 seconds per IP. Passwords are checked with bcrypt and tokens are JWTs
-> signed with RS256 and a 15 minute TTL.
+> Facts from us: the endpoint is POST /auth/token and requests hit the rate limiter
+> before the auth service. The rate limiter is Redis-based with 100 requests per 60
+> seconds per IP and answers 429 over the limit. The auth service looks the user up by
+> email in the user database. Passwords are checked with bcrypt, bad credentials get
+> 401, and tokens are JWTs signed with RS256 and a 15 minute TTL.
 
 ## Without feynman
 
-The auth service receives incoming requests and first checks the rate limiter
-to see if the caller has exceeded their quota. If not, it queries the user
-database to validate credentials. On success it issues a JWT and logs the
-event. If the rate limiter trips, the request is rejected before the database
-is ever touched.
+A request to POST /auth/token first reaches the Redis-based rate limiter, which allows
+100 requests per 60 seconds per IP. Over the limit the caller gets a 429 and the
+database is never touched. Within the limit, the auth service looks the user up by email
+in the user database and checks the password against the stored hash with bcrypt. A
+mismatch returns 401; a match issues a JWT signed with RS256 and a 15 minute TTL.
 
 ## With feynman
 

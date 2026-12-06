@@ -5,16 +5,18 @@
 > What should a client do when it gets each HTTP error code from our API?
 > Give me a clear mapping I can hand to the frontend team.
 >
-> Facts from us: login is at /login and the health endpoint is /health.
+> Facts from us: our API returns 400, 401 (token missing or expired), 403, 429 (with a
+> Retry-After header) and 503 (service down). Login is at /login and the health endpoint
+> is /health.
 
 ## Without feynman
 
-A 400 means the request payload is malformed and the client should fix and
-retry. A 401 means the token is missing or expired and the client should
-redirect to login. A 403 means the user lacks permission and should see an
-access-denied screen. A 429 means rate limit was hit and the client should
-back off and retry after the Retry-After header value. A 503 means the
-service is down and the client should show a maintenance banner and poll.
+A 400 means the request payload is malformed and the client should fix and retry. A 401
+means the token is missing or expired and the client should redirect to /login. A 403
+means the user lacks permission and should see an access-denied screen. A 429 means the
+rate limit was hit and the client should back off and retry after the Retry-After header
+value. A 503 means the service is down and the client should show a maintenance banner
+and poll /health.
 
 ## With feynman
 

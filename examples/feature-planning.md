@@ -5,21 +5,25 @@
 > We need fast text search by title/body tags. Should we build it ourselves or use
 > a managed search service? Compare the options by cost, speed, and maintenance.
 >
-> Facts from us: our estimates are 8-12 weeks, 60-120ms query latency with cache and 2
-> engineers on call for building in-house, against 1-2 weeks and 40-80ms for a managed service.
-> We would run a 2-week POC and then plan the v1 migration in one sprint. Before signing we
-> review the vendor contract (SLA, data residency) and drill a provider outage fallback. If
-> we adopt the managed API, the rollback trigger is P95 above 2x baseline with rising cost;
-> the response is to cut volume by 50% and enable the fallback within 45 minutes, owned by
-> on-call and the search guild.
+> Facts from us: building in-house is estimated at 8-12 weeks with 2 engineers on call
+> and 60-120ms query latency with cache; a managed service at 1-2 weeks and 40-80ms. We
+> can spend 2 weeks on a POC and one sprint on a v1 migration. A vendor contract review
+> (SLA, data residency) and a provider outage fallback drill are required before
+> signing. If we adopt the managed API, the rollback trigger is P95 above 2x baseline
+> with rising cost; we can cut volume by 50% and enable the fallback within 45 minutes,
+> owned by on-call and the search guild.
 
 ## Without feynman
 
-Building search internally gives us full control over ranking but requires schema
-indexing work, query tuning, and ongoing reliability engineering. A managed API
-is faster to deliver and has better relevance out of the box, but it increases
-vendor dependency and recurring cost. We can reduce risk by evaluating latency,
-cost, and maintenance for a 6-month period and then revisiting.
+Building search in-house gives us full control over ranking, but takes 8-12 weeks, needs
+schema indexing work and query tuning, and ties up 2 engineers on call; latency would be
+60-120ms with cache. A managed API takes 1-2 weeks, gives 40-80ms and better relevance
+out of the box, but increases vendor dependency and recurring cost. I would run the
+2-week POC on the managed option and plan the v1 migration for one sprint if it holds
+up, after reviewing the vendor contract (SLA, data residency) and drilling the provider
+outage fallback. If we adopt it, roll back when P95 goes above 2x baseline while cost
+rises: cut volume by 50% and enable the fallback within 45 minutes, owned by on-call and
+the search guild.
 
 ## With feynman
 

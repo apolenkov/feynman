@@ -5,19 +5,22 @@
 > We need to migrate billing from Provider A to Provider B. What is the safest rollout
 > sequence with fallback and acceptance gates?
 >
-> Facts from us: we can replay 30 days of traffic in dual-run mode. The rollout goes
-> through a 5% pilot, a 30% wave and then 100%, with an auto-scaling smoke check before
-> the 30% wave. Go/no-go gates are divergence_rate <= 1%, failed callbacks < 0.2%,
-> latency_p95 <= baseline + 20ms and no growth of the reconciliation queue. An error
-> rate above the threshold disables the 30% wave; critical incidents or a payment
-> failure spike mean fallback to A, which must complete in under 10 minutes and is
-> owned by on-call plus the fintech lead.
+> Facts from us: we can run both providers side by side (dual-run) and replay 30 days of
+> past traffic against Provider B. Pilot sizes we can use are 5% and 30% of users, and
+> an auto-scaling smoke check is available. Acceptance thresholds: divergence rate at
+> most 1%, failed callbacks under 0.2%, p95 latency at most baseline + 20ms, and no
+> growth of the reconciliation queue. Back-off signals are an error rate above an agreed
+> threshold, critical incidents and a payment failure spike. Fallback to A must complete
+> in under 10 minutes and is owned by on-call plus the fintech lead.
 
 ## Without feynman
 
-Start in read mode to keep both providers enabled, compare charge outcomes for a
-sample of users, run a pilot for low-risk plans, then run a staged migration to
-full traffic with manual approval and rollback checkpoints.
+Run both providers in dual-run mode and replay the 30 days of traffic, requiring
+divergence of at most 1%. Then pilot at 5%, run the auto-scaling smoke check, widen to
+30% and then 100%, advancing only while failed callbacks stay under 0.2%, p95 is within
+baseline + 20ms and the reconciliation queue is not growing. An error rate above the
+threshold stops the 30% wave; critical incidents or a payment failure spike mean
+fallback to A within 10 minutes (on-call plus the fintech lead).
 
 ## With feynman
 

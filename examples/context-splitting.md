@@ -6,16 +6,20 @@
 > legal review, and customer support. How should we split work so leadership can
 > understand risk, dependencies, and rollout order in one view?
 >
-> Facts from us: telemetry must emit onboarding_success and onboarding_fail. The assistant must
-> fall back to silent mode if latency exceeds 300ms, the kill-switch must work in under 2
-> minutes, and there is a 60-day rollback check after the pilot.
+> Facts from us: we plan a pilot with 10% of new users. Telemetry must emit
+> onboarding_success and onboarding_fail. The assistant must fall back to silent mode if
+> latency exceeds 300ms, the kill-switch must work in under 2 minutes, and there is a
+> 60-day rollback check after the pilot.
 
 ## Without feynman
 
-The initiative includes multiple teams and timelines. First we should do discovery and
-alignment between engineering, legal, and support. Then UI and backend work must start,
-because both rely on design contracts. A pilot should run with 10% of new users, then
-global rollout should happen after legal and reliability checks are complete.
+The initiative spans engineering, legal and support, so start with discovery and
+alignment between them. UI and backend work then starts, because both rely on design
+contracts, and integration tests follow. Run the pilot with 10% of new users, with a
+60-day rollback check afterwards, and do the global rollout only after legal and
+reliability checks are complete. Throughout, telemetry must emit onboarding_success and
+onboarding_fail, the assistant must fall back to silent mode if latency exceeds 300ms,
+and the kill-switch must work in under 2 minutes.
 
 ## With feynman
 
