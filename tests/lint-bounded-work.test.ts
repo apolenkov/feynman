@@ -96,8 +96,9 @@ describe('F25 labeled connections', () => {
 });
 
 // The frame definition written plainly: the first same-indent closer after an
-// opener ends the frame, its inner rows are the fully bordered rows between,
-// and a frame inside a closed frame is skipped.
+// opener ends the frame, its inner rows are the fully bordered rows between
+// (to the end of the lines when no closer follows), and a frame inside a closed
+// frame is skipped.
 function referenceFrames(lines: readonly string[]) {
   const frames = [];
   for (let start = 0; start < lines.length;) {
@@ -107,7 +108,7 @@ function referenceFrames(lines: readonly string[]) {
     const closes = (line: string, li: number) =>
       li > topLi && /^\s*└─*┘\s*$/.test(line) && /^\s*/.exec(line)?.[0] === indent;
     const closeLi = lines.findIndex(closes);
-    const rows = closeLi === -1 ? [] : lines.slice(topLi + 1, closeLi);
+    const rows = closeLi === -1 ? lines.slice(topLi + 1) : lines.slice(topLi + 1, closeLi);
     frames.push({ topLi, closeLi, indent, inner: rows.filter((row) => /^\s*│.*│\s*$/.test(row)) });
     start = closeLi === -1 ? topLi + 1 : closeLi + 1;
   }

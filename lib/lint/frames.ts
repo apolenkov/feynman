@@ -44,7 +44,7 @@ export interface FrameInfo {
   readonly closeLi: number;
   /** Whitespace-only prefix of the opener (the indent string). */
   readonly indent: string;
-  /** Fully bordered rows strictly between opener and closer; empty when unclosed. */
+  /** Fully bordered rows between opener and closer, or after an unclosed opener. */
   readonly inner: readonly string[];
 }
 
@@ -63,7 +63,17 @@ export function frameIndent(line: string): string | undefined {
 export function* iterateFrames(lines: readonly string[]): Generator<FrameInfo, void, unknown> {
   const closes = (line: string) => BOT_RE.exec(line)?.[1];
   for (const { topLi, closeLi, key } of pairFrames(lines, frameIndent, closes)) {
-    const rows = closeLi === -1 ? [] : lines.slice(topLi + 1, closeLi);
-    yield { topLi, closeLi, indent: key, inner: rows.filter((row) => INNER_RE.test(row)) };
+    const end = closeLi === -1 ? lines.length : closeLi;
+    let inner: readonly string[] | undefined;
+    yield {
+      topLi,
+      closeLi,
+      indent: key,
+      // Rows after unclosed openers overlap, so they are read only on request.
+      get inner() {
+        inner ??= lines.slice(topLi + 1, end).filter((row) => INNER_RE.test(row));
+        return inner;
+      },
+    };
   }
 }

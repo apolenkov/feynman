@@ -7,7 +7,7 @@ Four pieces of code pair the opening and closing rows of an ASCII frame. `lib/li
 - `lib/lint/frames.ts` gets one pairing function, `pairFrames`: an opening row pairs with the nearest later closing row that has the same key, and a frame inside a closed frame is skipped. `iterateFrames` keys whole-row frames by indent with it. L09 keys rows holding `┌`/`┐` and `└`/`┘` by the column of the left corner, and L08 gives such rows one key, so both keep their current results.
 - `nextFrame` is removed; the property test that compared `iterateFrames` with it compares with a plain reference in the test.
 - Autofix asks `frames.ts` whether a row opens a frame instead of repeating the pattern.
-- Registry records for the removed loops go; one record covers `pairFrames`.
+- Registry records for the removed loops go; one record covers `pairFrames` and two cover the rows of an `iterateFrames` frame, which are read only on request because the rows after unclosed openers overlap.
 
 ## Impact
 

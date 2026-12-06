@@ -50,7 +50,7 @@ SHALL preserve the content and skip alignment and conversion.
 
 ### Requirement: lint rules and autofix pair frame rows with one function
 
-Every lint rule and autofix pass that pairs the opening and closing rows of a frame SHALL use `pairFrames` in `lib/lint/frames.ts`. An opening row SHALL pair with the nearest later closing row that has the same key, and a frame that starts inside a closed frame SHALL be skipped. Rules differ only in which rows open or close a frame and in the key that matches them.
+Every lint rule and autofix pass that pairs the opening and closing rows of a frame SHALL use `pairFrames` in `lib/lint/frames.ts`. An opening row SHALL pair with the nearest later closing row that has the same key, and a frame that starts inside a closed frame SHALL be skipped. Rules choose which rows open or close a frame, the key that pairs them, and which rows of a paired frame they check.
 
 #### Scenario: a frame inside a frame
 

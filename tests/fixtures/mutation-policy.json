@@ -105,6 +105,22 @@
       "test": "tests/lint-bounded-work.test.ts"
     },
     {
+      "file": "lib/lint/frames.ts",
+      "owner": "iterateFrames",
+      "mutationHash": "891acdabd0b918822cfdd7413ae6d6235bcc6be716ace73bc3ec016fe0eca33c",
+      "count": 1,
+      "reason": "Each yielded frame declares one local memo slot for its inner rows; pairing and order come from pairFrames.",
+      "test": "tests/lint-bounded-work.test.ts"
+    },
+    {
+      "file": "lib/lint/frames.ts",
+      "owner": "inner",
+      "mutationHash": "667316bd2caeb0165a5db95756fda06697c53b1d4637b9085ca3c280a826aac6",
+      "count": 1,
+      "reason": "The accessor filters the frame rows once and memoizes them, so the overlapping rows after unclosed openers are read only on request.",
+      "test": "tests/lint-bounded-work.test.ts"
+    },
+    {
       "file": "lib/lint/flow-rules.ts",
       "owner": "hasAsciiFlow",
       "mutationHash": "1f74e5f5969d5a44c7dc17c1af5a5d3977a9380c3e17be653aa6c733f3ebfada",
