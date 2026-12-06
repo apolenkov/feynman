@@ -420,6 +420,48 @@ describe('autofix(text) — language-tagged fences are never rewritten', () => {
     assert.equal(autofix(input, cliOptions), expected);
   });
 
+  it('repairs frames on both sides of a ```js line inside a plain block', () => {
+    const input = ['```', brokenFrame, '```js', brokenFrame, '```', ''].join('\n');
+    const expected = ['```', 'x\n- y', '```js', 'x\n- y', '```', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), expected);
+  });
+
+  it('does not close a four-backtick fence with a shorter backtick line', () => {
+    const input = ['````markdown', '```', brokenFrame, '````', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('closes a three-backtick fence with a longer backtick line', () => {
+    const input = ['```', 'plain', '````', '', '```ts', brokenFrame, '```', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('repairs a bare four-backtick fence like a plain one', () => {
+    const input = ['````', brokenFrame, '````', ''].join('\n');
+    assert.equal(autofix(input, cliOptions), ['````', 'x\n- y', '````', ''].join('\n'));
+  });
+
+  it('treats tags the parser does not recognise, such as ```c++, as tagged', () => {
+    const input = `\`\`\`c++\n${brokenFrame}\n\`\`\`\n`;
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
+  it('does not open a block on inline code such as ```npm ci``` in prose', () => {
+    const input = [
+      '```npm ci``` installs the exact lockfile.',
+      '',
+      '```',
+      'plain',
+      '```',
+      '',
+      '```ts',
+      brokenFrame,
+      '```',
+      '',
+    ].join('\n');
+    assert.equal(autofix(input, cliOptions), input);
+  });
+
   it('feynman-lint --fix leaves code fences on disk unchanged', (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-tagged-'));
     t.after(() => {

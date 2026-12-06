@@ -54,7 +54,7 @@
       "mutationHash": "08e80415ea10e234a0f859156136ee1c5ab1a0b5c9d4bde6f57da8fd5de11f23",
       "count": 27,
       "reason": "A cursor and one frame iterator per fence-free segment advance in source order; one immutable fence state value, replaced at each fence line, keeps language-tagged fences untouched; an owned output buffer retains untouched lines and converted payloads.",
-      "test": "tests/lint-bounded-work.test.ts"
+      "test": "tests/autofix.test.ts"
     },
     {
       "file": "lib/lint/align-rows.ts",
