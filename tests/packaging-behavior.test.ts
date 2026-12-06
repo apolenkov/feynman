@@ -62,6 +62,8 @@ describe('build package behavior', () => {
         fs.mkdirSync(path.join(fixture.root, '.build', 'lib'), { recursive: true });
         fs.writeFileSync(path.join(fixture.root, '.build', 'bin', 'feynman.js'), 'bin');
         fs.writeFileSync(path.join(fixture.root, '.build', 'lib', 'index.js'), 'lib');
+        fs.writeFileSync(path.join(fixture.root, '.build', 'lib', 'index.d.ts'), 'types');
+        fs.writeFileSync(path.join(fixture.root, '.build', 'bin', 'feynman.d.ts'), 'types');
         return OK;
       }
       const staged: unknown = JSON.parse(
@@ -71,8 +73,11 @@ describe('build package behavior', () => {
         name: '@test/feynman',
         version: '1.0.0',
         main: 'lib/index.js',
+        types: 'lib/index.d.ts',
         bin: { feynman: 'bin/feynman.js' },
       });
+      assert.equal(fs.readFileSync(path.join(options.cwd, 'lib', 'index.d.ts'), 'utf8'), 'types');
+      assert.equal(fs.existsSync(path.join(options.cwd, 'bin', 'feynman.d.ts')), false);
       assert.equal(
         fs.readFileSync(path.join(options.cwd, 'install.sh'), 'utf8'),
         'node bin/feynman.js\n',

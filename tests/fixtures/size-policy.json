@@ -265,7 +265,7 @@
       "file": "scripts/build-package.ts",
       "symbol": "buildPackage",
       "identity": "aace6a4a6974327122aa0c4fbbb4593d767eae50966c7faa871f02562c130369",
-      "lines": 91,
+      "lines": 88,
       "owner": "release automation",
       "reason": "Long failure and cleanup path; the standard keeps try/finally at the operation boundary and extracts private result checks only.",
       "test": "tests/packaging-failures.test.ts"

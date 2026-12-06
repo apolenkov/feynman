@@ -95,17 +95,27 @@ function checkedCommand(
   return result.stdout;
 }
 
-function copyDir(src: string, dest: string): void {
+function copyDir(src: string, dest: string, keep: (name: string) => boolean = () => true): void {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (!keep(entry.name)) continue;
     const source = path.join(src, entry.name);
     const destination = path.join(dest, entry.name);
-    if (entry.isDirectory()) copyDir(source, destination);
+    if (entry.isDirectory()) copyDir(source, destination, keep);
     else fs.copyFileSync(source, destination);
   }
 }
 
-function packageManifest(root: string): Record<string, unknown> {
+// Only lib/ is the API behind package.json main, so only its declarations are shipped.
+function stageCompiled(buildDir: string, staging: string): void {
+  for (const dir of ['hooks', 'bin', 'lib']) {
+    const source = path.join(buildDir, dir);
+    const keep = (name: string): boolean => dir === 'lib' || !name.endsWith('.d.ts');
+    if (fs.existsSync(source)) copyDir(source, path.join(staging, dir), keep);
+  }
+}
+
+export function packageManifest(root: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   if (!isRecord(parsed)) throw new Error('package.json must contain an object');
   const rawBin = parsed['bin'];
@@ -119,7 +129,9 @@ function packageManifest(root: string): Record<string, unknown> {
   return {
     ...parsed,
     bin,
-    ...(typeof main === 'string' ? { main: main.replace(/\.ts$/, '.js') } : {}),
+    ...(typeof main === 'string'
+      ? { main: main.replace(/\.ts$/, '.js'), types: main.replace(/\.ts$/, '.d.ts') }
+      : {}),
   };
 }
 
@@ -148,10 +160,7 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
       cwd: root,
       env: { ...process.env },
     });
-    for (const dir of ['hooks', 'bin', 'lib']) {
-      const source = path.join(buildDir, dir);
-      if (fs.existsSync(source)) copyDir(source, path.join(staging, dir));
-    }
+    stageCompiled(buildDir, staging);
     for (const item of [
       'rules',
       'docs',
