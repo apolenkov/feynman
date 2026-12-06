@@ -1,74 +1,76 @@
 import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
+import { pairFrames } from './frames.ts';
 import { visualWidth, firstVisualColumnOf, lastVisualColumnOf } from './width.ts';
+
+// A row holding both corners opens or closes a frame. L09 keys it by the visual
+// column of its first left corner, so a frame closes at the nearest later row
+// whose └ is under its ┌. L08 gives every such row one key, so a frame closes
+// at the nearest later row holding └ and ┘, and checks an unclosed frame to the end.
+function corners(
+  left: string,
+  right: string,
+  byColumn: boolean,
+): (line: string) => number | undefined {
+  return (line) => {
+    if (!line.includes(left) || !line.includes(right)) return undefined;
+    return byColumn ? firstVisualColumnOf(line, left) : 0;
+  };
+}
+
+interface CheckedRow {
+  readonly line: string;
+  readonly docLine: number;
+  readonly closing: boolean;
+}
+
+// Each frame with its opening row and the rows L08 and L09 check: the rows
+// after it that carry │ (decorative gap rows are skipped), then its closing row.
+function checkedFrames(
+  ast: ASTNode,
+  byColumn: boolean,
+): { top: string; topLine: number; rows: CheckedRow[] }[] {
+  if (!ast.content.includes('┌')) return [];
+  const lines = ast.content.split('\n');
+  const pairs = Array.from(
+    pairFrames(lines, corners('┌', '┐', byColumn), corners('└', '┘', byColumn)),
+  );
+  // L09 leaves unclosed frames to L01. L08 checks the first unclosed frame to the
+  // end; with one key no later row closes a frame after it.
+  const firstOpen = pairs.findIndex(({ closeLi }) => closeLi === -1);
+  const checked = byColumn
+    ? pairs.filter(({ closeLi }) => closeLi !== -1)
+    : pairs.slice(0, firstOpen === -1 ? pairs.length : firstOpen + 1);
+  return checked.map(({ topLi, closeLi }) => ({
+    top: lines[topLi] ?? '',
+    topLine: ast.startLine + topLi,
+    rows: lines
+      .slice(topLi + 1, closeLi === -1 ? lines.length : closeLi + 1)
+      .flatMap((line, offset) => {
+        const closing = topLi + 1 + offset === closeLi;
+        const docLine = ast.startLine + topLi + 1 + offset;
+        return closing || line.includes('│') ? [{ line, docLine, closing }] : [];
+      }),
+  }));
+}
 
 // ---------------------------------------------------------------------------
 // L08 — Frame width discipline
 // All rows inside ┌─...─┐ frame have consistent display width
 // ---------------------------------------------------------------------------
 export function L08_frame_width(ast: ASTNode): Issue[] {
-  if (ast.content.length === 0) return [];
-
-  const content = ast.content;
-  if (!content.includes('┌')) return [];
-
-  const lines = content.split('\n');
-  const baseLineNum = ast.startLine;
-  const issues: Issue[] = [];
-
-  let frameStartLine = 0;
-  let frameWidth: number | null = null;
-
-  for (const [li, line] of lines.entries()) {
-    const docLine = baseLineNum + li;
-
-    // Detect frame open line (contains ┌ and ┐)
-    if (frameWidth === null && line.includes('┌') && line.includes('┐')) {
-      frameStartLine = docLine;
-      frameWidth = visualWidth(line.trimEnd());
-      continue;
-    }
-
-    if (frameWidth !== null) {
-      // Detect frame close line (contains └ and ┘)
-      if (line.includes('└') && line.includes('┘')) {
-        const closeWidth = visualWidth(line.trimEnd());
-        if (closeWidth !== frameWidth) {
-          issues.push(
-            issue(
-              'L08',
-              'error',
-              docLine,
-              1,
-              `Frame close row width ${closeWidth} differs from frame open width ${frameWidth} (line ${frameStartLine})`,
-              `Make all frame rows the same display width`,
-            ),
-          );
-        }
-        frameWidth = null;
-        continue;
-      }
-
-      // Check internal row width
-      // Internal rows may have │ at start and end, or be content lines
-      if (line.includes('│')) {
-        const rowWidth = visualWidth(line.trimEnd());
-        if (rowWidth !== frameWidth) {
-          issues.push(
-            issue(
-              'L08',
-              'error',
-              docLine,
-              1,
-              `Frame row width ${rowWidth} differs from frame header width ${frameWidth} (line ${frameStartLine})`,
-              `Make all frame rows the same display width`,
-            ),
-          );
-        }
-      }
-    }
-  }
-
-  return issues;
+  return checkedFrames(ast, false).flatMap(({ top, topLine, rows }) => {
+    const width = visualWidth(top.trimEnd());
+    return rows.flatMap(({ line, docLine, closing }) => {
+      const rowWidth = visualWidth(line.trimEnd());
+      if (rowWidth === width) return [];
+      const message = closing
+        ? `Frame close row width ${rowWidth} differs from frame open width ${width} (line ${topLine})`
+        : `Frame row width ${rowWidth} differs from frame header width ${width} (line ${topLine})`;
+      return [
+        issue('L08', 'error', docLine, 1, message, 'Make all frame rows the same display width'),
+      ];
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -79,73 +81,16 @@ export function L08_frame_width(ast: ASTNode): Issue[] {
 // count as 2 cols (shared with L08 via lib/lint/width.ts).
 // ---------------------------------------------------------------------------
 export function L09_right_edge_alignment(ast: ASTNode): Issue[] {
-  if (ast.content.length === 0) return [];
-  const content = ast.content;
-  if (!content.includes('┌')) return [];
-
-  const lines = content.split('\n');
-  const baseLineNum = ast.startLine;
-  const issues: Issue[] = [];
-  const nearestCloserByColumn = new Map<number, number>();
-  const closerByOpener = new Map<number, number>();
-
-  // In reverse order each opener can look up its first later closer at the
-  // same visual left column. Record a row's opener before indexing its closer.
-  for (let li = lines.length - 1; li >= 0; li--) {
-    const line = lines[li] ?? '';
-    if (line.includes('┌') && line.includes('┐')) {
-      const closer = nearestCloserByColumn.get(firstVisualColumnOf(line, '┌'));
-      if (closer !== undefined) closerByOpener.set(li, closer);
-    }
-    if (line.includes('└') && line.includes('┘')) {
-      nearestCloserByColumn.set(firstVisualColumnOf(line, '└'), li);
-    }
-  }
-
-  for (let li = 0; li < lines.length; li++) {
-    const closeLi = closerByOpener.get(li);
-    if (closeLi === undefined) continue; // L01 reports unclosed frames.
-    const topLine = lines[li] ?? '';
-    const anchorCol = lastVisualColumnOf(topLine, '┐');
-    const topAbsLine = baseLineNum + li;
-
-    // Inner rows: strictly between top and close
-    for (let lj = li + 1; lj < closeLi; lj++) {
-      const innerLine = lines[lj] ?? '';
-      if (!innerLine.includes('│')) continue; // skip decorative gap lines
-      const actualCol = lastVisualColumnOf(innerLine, '│');
-      if (actualCol !== anchorCol) {
-        issues.push(
-          issue(
-            'L09',
-            'error',
-            baseLineNum + lj,
-            anchorCol,
-            `Frame inner row '│' at col ${actualCol} does not align with top '┐' at col ${anchorCol} (line ${topAbsLine})`,
-            `Pad or trim the row so the closing │/┘ lands at column ${anchorCol}`,
-          ),
-        );
-      }
-    }
-
-    const closeLine = lines[closeLi] ?? '';
-    const actualBotCol = lastVisualColumnOf(closeLine, '┘');
-    if (actualBotCol !== anchorCol) {
-      issues.push(
-        issue(
-          'L09',
-          'error',
-          baseLineNum + closeLi,
-          anchorCol,
-          `Frame bottom '┘' at col ${actualBotCol} does not align with top '┐' at col ${anchorCol} (line ${topAbsLine})`,
-          `Pad or trim the row so the closing │/┘ lands at column ${anchorCol}`,
-        ),
-      );
-    }
-
-    // Advance past the closed frame so we can detect a stacked sibling frame next.
-    li = closeLi;
-  }
-
-  return issues;
+  return checkedFrames(ast, true).flatMap(({ top, topLine, rows }) => {
+    const anchorCol = lastVisualColumnOf(top, '┐');
+    return rows.flatMap(({ line, docLine, closing }) => {
+      const actualCol = lastVisualColumnOf(line, closing ? '┘' : '│');
+      if (actualCol === anchorCol) return [];
+      const message = closing
+        ? `Frame bottom '┘' at col ${actualCol} does not align with top '┐' at col ${anchorCol} (line ${topLine})`
+        : `Frame inner row '│' at col ${actualCol} does not align with top '┐' at col ${anchorCol} (line ${topLine})`;
+      const fix = `Pad or trim the row so the closing │/┘ lands at column ${anchorCol}`;
+      return [issue('L09', 'error', docLine, anchorCol, message, fix)];
+    });
+  });
 }

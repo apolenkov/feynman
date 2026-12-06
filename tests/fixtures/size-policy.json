@@ -45,7 +45,7 @@
       "file": "lib/lint/autofix.ts",
       "symbol": "autofix",
       "identity": "52cb9c024deb603142119c4ee68215648cb2c909e63a981bb3cd2d6f9dfc988d",
-      "lines": 98,
+      "lines": 97,
       "owner": "lint core",
       "reason": "Public autofix entry keeps frame transformation priority after row alignment moved to align-rows.ts; it first turns a CRLF or CR file into LF and gives the ending back.",
       "test": "tests/autofix-golden.test.ts"
@@ -68,26 +68,6 @@
       "lines": 51,
       "owner": "lint core",
       "reason": "Retained as baseline pending extraction. The L15 callback excludes structural and status frames before classifying content and reporting estimated savings. The registry records this size as it was found, without changing implementation sources. Extraction belongs in a separate behavior-preserving change.",
-      "test": "tests/lint-golden.test.ts"
-    },
-    {
-      "rule": "max-lines-per-function",
-      "file": "lib/lint/frame-geometry.ts",
-      "symbol": "L08_frame_width",
-      "identity": "9007c668352a99135dc5c1c9f53ec14a622222bb2ea456c2756d09ccb5089556",
-      "lines": 53,
-      "owner": "lint core",
-      "reason": "Keep the ordered traversal together. L08 tracks open frames across diagram lines and emits width diagnostics in encounter order.",
-      "test": "tests/lint-golden.test.ts"
-    },
-    {
-      "rule": "max-lines-per-function",
-      "file": "lib/lint/frame-geometry.ts",
-      "symbol": "L09_right_edge_alignment",
-      "identity": "5ac3625f0badf68b6833e2ee86df7705a32d54f5b3deeeedb5c4990180bcf2c4",
-      "lines": 60,
-      "owner": "lint core",
-      "reason": "Keep the ordering visible. L09 indexes closing rows, then checks matched frames in diagram order, advancing past each closer to reach stacked siblings.",
       "test": "tests/lint-golden.test.ts"
     },
     {

@@ -98,26 +98,10 @@
     },
     {
       "file": "lib/lint/frames.ts",
-      "owner": "iterateFrames",
-      "mutationHash": "1debc96aa774a9f871a2cf0827af5a6dfe90e556a9787f2c6811bbc0b6e7b009",
-      "count": 8,
-      "reason": "Owned lookup and row buffers index each line once; the generator cursor skips enclosed openers while preserving source order.",
-      "test": "tests/lint-bounded-work.test.ts"
-    },
-    {
-      "file": "lib/lint/frames.ts",
-      "owner": "inner",
-      "mutationHash": "9cc36260a67a3fb62194cb5126cbee11f03ef957e2d611f09e3a55be9a7b64d1",
-      "count": 2,
-      "reason": "The accessor reverses a private row slice and memoizes it so unclosed frames only allocate overlapping row arrays on request.",
-      "test": "tests/lint-bounded-work.test.ts"
-    },
-    {
-      "file": "lib/lint/frames.ts",
-      "owner": "nextFrame",
-      "mutationHash": "12026a607781ebb37ea4c366eff957d49304f9174c6bce7c8c0a3b20b2ee7027",
-      "count": 7,
-      "reason": "Lookahead cursor and owned inner-row buffer detect the canonical closer for a single frame query without copying the scanned suffix.",
+      "owner": "pairFrames",
+      "mutationHash": "07bedef7e55f6dd40ec80aecfbfc2cf9dae00d7a3ec9de094957c7ac12f9d387",
+      "count": 6,
+      "reason": "One walk back records the nearest later closer for each key in a local map, one walk forward yields frames with a cursor that skips frames inside a closed frame, so every row is read twice.",
       "test": "tests/lint-bounded-work.test.ts"
     },
     {
@@ -199,22 +183,6 @@
       "count": 2,
       "reason": "A local cursor jumps from one fence opening to the next, so the search for a mermaid block reads each line once and keeps a flat stack however many blocks precede it.",
       "test": "tests/fence-model.test.ts"
-    },
-    {
-      "file": "lib/lint/frame-geometry.ts",
-      "owner": "L08_frame_width",
-      "mutationHash": "889034942131954634e1610ccfad7de6845663d0535b5cce5678d6de96219f32",
-      "count": 7,
-      "reason": "Current-frame state associates successive rows with their opener; an owned diagnostic buffer preserves source-order findings in one pass.",
-      "test": "tests/lint.test.ts"
-    },
-    {
-      "file": "lib/lint/frame-geometry.ts",
-      "owner": "L09_right_edge_alignment",
-      "mutationHash": "f877d2f7b487c0c81d2ba975524f29dd0bef12822ddf01316d8d3372f101902a",
-      "count": 11,
-      "reason": "Local maps index the nearest later closer at each visual left column. The forward cursor and diagnostic buffer retain frame order and coordinates.",
-      "test": "tests/lint-bounded-work.test.ts"
     },
     {
       "file": "lib/lint/width.ts",

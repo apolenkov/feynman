@@ -14,7 +14,7 @@ import {
   nextFenceLine,
   splitLines,
 } from './fences.ts';
-import { iterateFrames } from './frames.ts';
+import { frameIndent, iterateFrames } from './frames.ts';
 
 // Strip indent prefix and the outer │ chars from an inner line. Returns the
 // raw cell content without trailing space.
@@ -281,8 +281,7 @@ export function autofix(text: string, opts?: AutofixOptions): string {
       i++;
       continue;
     }
-    const topMatch = /^(\s*)┌─[^┌\n]*┐\s*$/.exec(line);
-    if (!topMatch) {
+    if (frameIndent(line) === undefined) {
       out.push(line);
       i++;
       continue;
