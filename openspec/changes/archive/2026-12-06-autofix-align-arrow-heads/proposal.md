@@ -18,7 +18,7 @@ Affects `lib/lint/arrows.ts`, `lib/lint/align-rows.ts`, their tests and `docs/li
 - Reporting misaligned arrows as a lint diagnostic.
 - The junction (`──┐`) and separator passes.
 - Arrows glued to ordinary text: `[x]-->` still gets one space before the arrow, as before.
-- Other arrow shapes (`<──→`, `<-->`, `-→`) and ASCII trees (`+-->`): alignment treats them as before and can still split them. `══→` and `━━→` rows count as rows that cannot move, since `═` and `━` are box-drawing characters.
-- The junction pass: it runs after arrow alignment and can still move an arrow that follows a junction (`──┤ →`).
+- Other arrow shapes (`<──→`, `<-->`, `-→`) and ASCII trees (`+-->`): alignment can still split them, as it did before; the column it pads to can differ, since it now follows the heads. `══→` and `━━→` rows count as rows that cannot move, since `═` and `━` are box-drawing characters.
+- The junction pass: it runs after arrow alignment and can still move an arrow that follows a junction (`──┤ →`) and pad the text before a junction in a row that alignment leaves unchanged (`├──→ a ──┐`).
 - Keeping heads in one column across groups separated by other lines.
 - Moving the autofix requirements already in `diagram-lint` to `diagram-autofix`.
