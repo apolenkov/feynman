@@ -4,11 +4,11 @@ The package exports a lint API through `main` (`lint`, `format`, rule registry),
 
 ## What Changes
 
-The build emits declarations (`declaration: true`). The staged `package.json` gets `types` next to `main`, derived from it the same way. Only `lib/` declarations are copied into the tarball; `bin/` and `hooks/` are entrypoints, not API. A test builds the declarations, installs them as a package and type-checks a consumer project, including one error case, so the types are proven to be real.
+The build emits declarations (`declaration: true`). The staged `package.json` gets `types` next to `main`, derived from it the same way. Only `lib/` declarations are copied into the tarball; `bin/` and `hooks/` are entrypoints, not API. tsc leaves `./x.ts` in the declarations, which TypeScript before 5.0 cannot resolve; staging rewrites those imports to `./x.js`, which every version resolves to the `.d.ts` beside it. `types` is added only when `main` is a `.ts` path. A test builds the declarations, installs them as a package and type-checks a consumer project, including one error case, so the types are proven to be real.
 
 ## Impact
 
-Affects `tsconfig.build.json`, `scripts/build-package.ts` (`packageManifest` is exported for the test, `copyDir` takes a filter), the package tests and the `plugin-install` spec. The tarball grows by 17 small `.d.ts` files (about 12 KB before compression). Runtime code does not change.
+Affects `tsconfig.build.json`, `scripts/build-package.ts` (`packageManifest` and `stageCompiled` are exported for the tests, `copyDir` takes a filter, `declarationImports` rewrites the imports), the package tests and the `plugin-install` spec. The tarball grows by 17 small `.d.ts` files (about 12 KB before compression). Runtime code does not change.
 
 ## Non-goals
 

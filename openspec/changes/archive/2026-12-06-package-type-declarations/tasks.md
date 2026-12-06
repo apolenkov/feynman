@@ -1,4 +1,5 @@
 - [x] Turn on `declaration` in the build config and add `types` to the staged manifest. Touches `tsconfig.build.json`, `scripts/build-package.ts`.
-- [x] Copy only `lib/` declarations into the tarball. Touches `scripts/build-package.ts`.
+- [x] Copy only `lib/` declarations into the tarball and rewrite their `./x.ts` imports to `./x.js`. Touches `scripts/build-package.ts`.
+- [x] Test the rewrite on a real tarball (manifest `types`, the declarations present, `bin/` declarations absent). Touches `tests/package-types.test.ts`.
 - [x] Test the staged manifest and files, and a consumer project that imports the built package. Touches `tests/packaging-behavior.test.ts`, `tests/package-types.test.ts`.
 - [x] Run `npm run ci`. Touches no files.
