@@ -28,6 +28,7 @@ describe('Pattern A — arrow heads and connectors', () => {
       ['root', '├──→ a', '├──→ b', '└──→ c'],
       ['  ├──→ a', '  ├─→ bb'],
       ['A ──┬──→ x', 'BB ─┴──→ y'],
+      ['╰──→ a', '╰──→ bb'],
     ]) {
       const text = rows.join('\n');
       assert.equal(autofix(text), text);
@@ -40,6 +41,35 @@ describe('Pattern A — arrow heads and connectors', () => {
       ['  ──→ a', '  ──→ b'],
       ['──→ a', '  ──→ b'],
       ['Client ──→ API', '       ──→ Cache'],
+    ]) {
+      const text = rows.join('\n');
+      assert.equal(autofix(text), text);
+    }
+  });
+
+  it('keeps the rows around a row it cannot move in their column', () => {
+    for (const rows of [
+      ['Build ──→ a', '      ──→ b', 'Go    ──→ c', 'Run   ──→ d'],
+      ['Build ──→ a', '     ├──→ b', 'Go    ──→ c', 'Run   ──→ d'],
+      ['Client    ──→ API', 'Server    ──→ DB', '          ──→ Cache'],
+      ['Go    ──→ a', '└────→ b', 'Lint  ──→ c'],
+      ['Go → t0', '└────→ t1', '漢字 → t2', '      --> t3'],
+    ]) {
+      const text = rows.join('\n');
+      assert.equal(autofix(text), text);
+    }
+  });
+
+  it('lines up the other rows with a row it cannot move', () => {
+    const before = ['Build ──→ a', '      ──→ b', 'Go ──→ c'].join('\n');
+    const after = ['Build ──→ a', '      ──→ b', 'Go    ──→ c'].join('\n');
+    assert.equal(autofix(before), after);
+  });
+
+  it('leaves the group alone when the rows it cannot move leave no room', () => {
+    for (const rows of [
+      ['ab ──→ x', '├──→ y'],
+      ['x ──→ b', '  ──→ a', '──→ c'],
     ]) {
       const text = rows.join('\n');
       assert.equal(autofix(text), text);

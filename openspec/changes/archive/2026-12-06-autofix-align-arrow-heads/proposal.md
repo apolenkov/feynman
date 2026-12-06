@@ -4,13 +4,13 @@
 
 ## What Changes
 
-The arrow pass measures where each arrow head lies, not where the arrow starts. A group of consecutive rows with one flow arrow each is aligned when its heads lie within 3 display columns of each other, and the pass pads the space between the row text and the arrow so that every head lands in one column. Heads that already share a column keep sharing one. A row whose arrow continues a box-drawing connector (`├──→`, `│──→`) or starts the row after its indentation is left unchanged and ends the group, so padding never splits a connector or shifts an indentation.
+The arrow pass measures where each arrow head lies, not where the arrow starts. A group of consecutive rows with one flow arrow each is aligned when its heads lie within 3 display columns of each other, and the pass sets the space between the row text and the arrow so that every head lands in one column. Heads in a group that already share a column keep sharing one. A row whose arrow continues a box-drawing connector (`├──→`, `└──→`, `╰──→`) or starts the row after its indentation is never rewritten: the other rows of its group line up with it, or the group stays as it is when they cannot.
 
-For a group whose arrows have the same width, the result is the same as before. A group whose arrows start in one column but have shafts of different lengths is now rewritten so that the heads meet: `Build ─→ Test` / `Ship ───→ Done` becomes `Build  ─→ Test` / `Ship ───→ Done`.
+For a group whose arrows have the same width and that has no such row, the result is the same as before. A group whose arrows start in one column but have shafts of different lengths is now rewritten so that the heads meet: `Build ─→ Test` / `Ship ───→ Done` becomes `Build  ─→ Test` / `Ship ───→ Done`.
 
 ## Impact
 
-Affects `lib/lint/arrows.ts`, `lib/lint/align-rows.ts`, their tests and `docs/lint-rules.md`. The linter output does not change. The requirements go to a new capability, `diagram-autofix`, for how autofix rewrites diagram rows: `diagram-lint` is at the repository's size limit for one file.
+Affects `lib/lint/arrows.ts`, `lib/lint/align-rows.ts`, their tests and `docs/lint-rules.md`. The linter output does not change. The requirements go to a new capability, `diagram-autofix`, because they describe how autofix rewrites rows, not a diagnostic.
 
 ## Non-goals
 
@@ -18,4 +18,6 @@ Affects `lib/lint/arrows.ts`, `lib/lint/align-rows.ts`, their tests and `docs/li
 - Reporting misaligned arrows as a lint diagnostic.
 - The junction (`──┐`) and separator passes.
 - Arrows glued to ordinary text: `[x]-->` still gets one space before the arrow, as before.
+- Other arrow shapes (`<──→`, `<-->`, `══→`, `━━→`, `-→`) and ASCII trees (`+-->`): alignment treats them as before.
+- Keeping heads in one column across groups separated by other lines.
 - Moving the autofix requirements already in `diagram-lint` to `diagram-autofix`.

@@ -1,24 +1,30 @@
 import { flowArrowSpan, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
-import { DIAGRAM_CHAR_RE } from './frame-economy.ts';
 import { visualWidth } from './width.ts';
 
 // ---------------------------------------------------------------------------
 // Pattern A — arrow head alignment
-// Detects regions of ≥2 consecutive lines each containing exactly one arrow
-// symbol (→ / --> / ──> / ─→, with any shaft length) whose heads lie within ±3
-// visual columns of each other, then pads the gap between the text and the
-// arrow (one space at least) so every head lands in one column. Heads that an
-// author lined up with shafts of different lengths stay lined up. A row whose
-// arrow continues a box-drawing connector (├──→) or starts the row after its
-// indentation is never padded: it ends the region.
+// A region is ≥2 consecutive lines each containing exactly one arrow symbol
+// (→ / --> / ──> / ─→, with any shaft length). When the heads lie within ±3
+// visual columns of each other, the gap between the text and the arrow (one
+// space at least) is set so every head lands in one column; heads an author
+// lined up with shafts of different lengths stay lined up. A row whose arrow
+// continues a box-drawing connector (├──→, ╰──→) or starts the row after its
+// indentation is never rewritten: the other rows line up with it, or the
+// region stays as it is when they cannot.
 // ---------------------------------------------------------------------------
 
+// Box Drawing block (U+2500–U+257F).
+const BOX_DRAWING_RE = /[\u2500-\u257f]/u;
+
 interface ArrowRow {
+  readonly line: string;
   readonly left: string;
   readonly rest: string;
-  // Display width of the arrow, and the display column just past its head.
-  readonly arrowWidth: number;
+  // Display column just past the arrow head, and the least one with a gap of one space.
   readonly head: number;
+  readonly end: number;
+  // The arrow continues a connector or starts the row, so the row cannot move.
+  readonly fixed: boolean;
 }
 
 function arrowRow(line: string): ArrowRow | undefined {
@@ -26,21 +32,26 @@ function arrowRow(line: string): ArrowRow | undefined {
   if (span === undefined) return undefined;
   const before = line.slice(0, span.start);
   const left = before.trimEnd();
-  if (left.trim() === '' || DIAGRAM_CHAR_RE.test(before.slice(-1))) return undefined;
   return {
+    line,
     left,
     rest: line.slice(span.start),
-    arrowWidth: visualWidth(line.slice(span.start, span.end)),
     head: visualWidth(line.slice(0, span.end)),
+    end: visualWidth(left) + 1 + visualWidth(line.slice(span.start, span.end)),
+    fixed: left.trim() === '' || BOX_DRAWING_RE.test(before.slice(-1)),
   };
 }
 
 function alignArrowRows(rows: readonly ArrowRow[]): string[] | undefined {
   const heads = rows.map((row) => row.head);
   if (Math.max(...heads) - Math.min(...heads) > 3) return undefined;
-  const ends = rows.map((row) => visualWidth(row.left) + 1 + row.arrowWidth);
-  const column = Math.max(...ends);
-  return rows.map((row, k) => row.left + ' '.repeat(1 + column - (ends[k] ?? column)) + row.rest);
+  const fixedHeads = [...new Set(rows.filter((row) => row.fixed).map((row) => row.head))];
+  const moving = rows.filter((row) => !row.fixed);
+  const column = fixedHeads[0] ?? Math.max(...moving.map((row) => row.end));
+  if (fixedHeads.length > 1 || moving.some((row) => row.end > column)) return undefined;
+  return rows.map((row) =>
+    row.fixed ? row.line : row.left + ' '.repeat(1 + column - row.end) + row.rest,
+  );
 }
 
 // Fence tracking shared by every autofix pass, following CommonMark for
@@ -111,7 +122,12 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
   if (!hasFlowArrow(text)) return text;
   const lines = text.split('\n');
   const skip = buildSkipSet(lines, processFenced);
-  const rows = lines.map((line, index) => (skip.has(index) ? undefined : arrowRow(line)));
+  // The skip set holds tree branches such as `└──→ a` as frame lines; here such a
+  // row stays in its region as a row that cannot move.
+  const rows = lines.map((line, index) => {
+    const row = arrowRow(line);
+    return skip.has(index) && row?.fixed !== true ? undefined : row;
+  });
   const result = [...lines];
   let i = 0;
   while (i < lines.length) {
