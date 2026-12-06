@@ -1,0 +1,3 @@
+- [x] Record this change. Touches `openspec/changes/one-frame-pairing/`.
+- [ ] Add `pairFrames` and build `iterateFrames`, L08 and L09 on it; drop `nextFrame`; let autofix use the opening-row test of `frames.ts`; move the reference for the frame property test into the test; update the registry records and ESLint suppressions. Touches `lib/lint/frames.ts`, `lib/lint/frame-geometry.ts`, `lib/lint/autofix.ts`, `tests/lint-bounded-work.test.ts`, `tests/autofix.test.ts`, `tests/fixtures/mutation-policy.json`, `tests/fixtures/size-policy.json`, `eslint-suppressions.json`.
+- [ ] Compare lint, `--fix` and `--explain` output on every tracked Markdown file with the base, run `npm run ci` and archive this change. Touches `openspec/`.
