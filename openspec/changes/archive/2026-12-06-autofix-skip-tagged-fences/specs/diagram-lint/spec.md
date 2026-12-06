@@ -13,3 +13,12 @@ Autofix SHALL leave every line of a fence opened with a language tag unchanged, 
 
 - **WHEN** the same content sits in a plain ``` fence
 - **THEN** autofix repairs it as before
+
+### Requirement: autofix finds fence boundaries like CommonMark
+
+Every autofix pass SHALL use one fence rule, as CommonMark defines it for backtick fences. A line that starts with three or more backticks (after leading whitespace) SHALL open a block, and a non-empty rest of that line SHALL make the block language-tagged. Only a line made of backticks alone, at least as many as the opening run, SHALL close it. Every other line inside a block is content. `~~~` lines are not fences.
+
+#### Scenario: nested fence line
+
+- **WHEN** a ```markdown fence contains a line ```ts, then a broken frame, then a closing ```
+- **THEN** the ```ts line does not close the block and the block is byte-identical after `feynman lint --fix`

@@ -1,4 +1,4 @@
-- [x] Add a regression test: under the CLI options, ```ts, ```bash, ```mermaid and ```text fences stay byte-identical, a plain fence with the same content is repaired, and `feynman-lint --fix` leaves code fences on disk unchanged. Touches `tests/autofix.test.ts`.
-- [x] Skip language-tagged fences in the frame pass and in the arrow, junction and separator passes. Touches `lib/lint/autofix.ts`, `lib/lint/align-rows.ts`.
-- [x] Describe the rule in the lint rules reference. Touches `docs/lint-rules.md`.
+- [x] Add regression tests under the CLI options: ```ts, ```bash, ```mermaid and ```text fences stay byte-identical, a plain fence with the same content is repaired; the arrow, junction and separator passes each rewrite a trigger in a plain fence and leave it unchanged in ```text and ```bash; a ```ts line inside ```markdown, a ```js line inside a plain fence and a four-backtick fence with an inner ```text block keep the right block boundaries; `feynman-lint --fix` leaves code fences with arrow triggers unchanged on disk. Touches `tests/autofix.test.ts`.
+- [x] Track fences with one CommonMark-style rule (`advanceFence` in `lib/lint/align-rows.ts`) shared by the frame loop in `autofix` and the skip set of the arrow, junction and separator passes; skip language-tagged fences in all of them. Touches `lib/lint/autofix.ts`, `lib/lint/align-rows.ts`.
+- [x] Describe the rule, including the known limit for tags the parser does not recognise, in the lint rules reference. Touches `docs/lint-rules.md`.
 - [x] Run `npm run ci`. Touches no files.
