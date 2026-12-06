@@ -33,8 +33,9 @@ those stay with that protocol.
 | `baseline` | An isolated Codex home with no Feynman plugin, hook, skill, project instructions or user preferences |
 | `skill` | The same home with the Feynman plugin installed from the packed source revision (the `native` arm of `scripts/evaluate-ascii.ts`) |
 
-Both arms get the prompt the runner builds from the task: the task prompt, the
-source and the width line of the ASCII transformation protocol. Every `skill`
+Both arms get the prompt the runner builds from the task: for U and A tasks
+the task prompt, the source and the width line of the ASCII transformation
+protocol, and for R13–R20 the task prompt alone. Every `skill`
 call also starts with the runner's activation line,
 `Use $feynman for this request.`, so this plan measures the effect of the
 skill, not whether the model finds it; discovery stays with the ASCII protocol.
@@ -107,20 +108,20 @@ models; and the random seed for answer order.
 ## Failures
 
 One attempt per task and arm, with no pilot, selective retry or hidden attempt.
-A call fails when the runner records `success: false` for it: a non-zero
-exit, unparsable output, an incomplete or empty answer, a changed installed
-skill or, in the `skill` arm, no proof that the skill was read. The runner
-stops at the first failed call. The whole run is then repeated once from scratch in a new
-directory under the same freeze, and nobody reads the answers of the stopped run
-before the repeat ends. Only the repeat counts, and both runs are reported. If
-the repeat also stops, the comparison fails. This replaces the stop-only rule of
-`protocol-v2.md` and the ASCII protocol for this comparison only.
+A call fails when the runner records `success: false` for it or stops before
+recording a result for it. The runner stops at the first failed call. The whole
+run is then repeated once from scratch in a new directory under the same
+freeze, and nobody reads the answers of the stopped run before the repeat ends.
+Only the repeat counts, and both runs are reported. If the repeat also stops,
+the comparison fails. This replaces the stop-only rule of `protocol-v2.md` and
+the ASCII protocol for this comparison only.
 
 ## Judging
 
 Each judge works in a fresh context. For U and A tasks a judge gets the task
 prompt, the source, the frozen facts, the hidden questions with their answers,
-and the two answers as X and Y in seeded random order. Arms stay hidden until
+the answer key of a question task, and the two answers as X and Y in seeded
+random order. Arms stay hidden until
 both judges have locked their scores, and nobody running the comparison reads
 the answers before then. For each answer the judge records:
 
@@ -161,10 +162,10 @@ outcome; any disagreement is a tie and is reported.
 
 ### Suppression cases
 
-Each judge gets the task prompt, the source and the `skill` answer to R13–R20
-and scores that answer alone. A case passes for that judge when the answer has
-no diagram, frame or table, no statement that contradicts or goes beyond the
-source, and no instruction violation. A case passes when both judges pass it.
+Each judge gets the task prompt and the `skill` answer to R13–R20 and scores
+that answer alone. A case passes for that judge when the answer has no diagram,
+frame or table and no instruction violation. A case passes when both judges
+pass it.
 
 ## Pass rule
 
@@ -175,8 +176,8 @@ The skill passes only if all five hold:
    not below the `baseline` sum.
 3. On A01–A14: no more losses than wins.
 4. On R13–R20: all 8 cases pass.
-5. No `skill` answer in any set has a material error or an instruction
-   violation, by either judge.
+5. No `skill` answer to U01–U12 or A01–A14 has a material error, and no
+   `skill` answer in any set has an instruction violation, by either judge.
 
 This is a project acceptance experiment with one attempt per cell, not a
 statistical claim about all users.
