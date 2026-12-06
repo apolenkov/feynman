@@ -74,7 +74,7 @@ describe('published type declarations', () => {
       if (name.endsWith('.d.ts'))
         assert.doesNotMatch(
           fs.readFileSync(path.join(installed, 'lib', name), 'utf8'),
-          /from\s+['"]\.[^'"]*\.ts['"]/u,
+          /(?:from\s+|import\s*\(?\s*)['"]\.[^'"]*\.ts['"]/u,
           `${name} still imports a .ts file`,
         );
     }
