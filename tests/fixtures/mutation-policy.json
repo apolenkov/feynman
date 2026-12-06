@@ -51,17 +51,17 @@
     {
       "file": "lib/lint/autofix.ts",
       "owner": "autofix",
-      "mutationHash": "d34a10ce5b46ea091d997e93f59b0cf6f37101aacbad726ef68e9db55dade37b",
+      "mutationHash": "08e80415ea10e234a0f859156136ee1c5ab1a0b5c9d4bde6f57da8fd5de11f23",
       "count": 27,
-      "reason": "A cursor and one frame iterator per fence-free segment advance in source order; an owned output buffer retains untouched lines and converted payloads.",
-      "test": "tests/lint-bounded-work.test.ts"
+      "reason": "A cursor and one frame iterator per fence-free segment advance in source order; one immutable fence state value, replaced at each fence line, keeps language-tagged fences untouched; an owned output buffer retains untouched lines and converted payloads.",
+      "test": "tests/autofix.test.ts"
     },
     {
       "file": "lib/lint/align-rows.ts",
       "owner": "buildSkipSet",
-      "mutationHash": "5ca0854660ae4b3e45a645345dc216fc6a0ead8c6767412b89cfe45a8e17bb54",
+      "mutationHash": "205842659d7c41ae80d275b78d9b25cdfd71b380707ef254583e472e0db480bc",
       "count": 7,
-      "reason": "Single source-order fence scan builds an owned membership set without repeated set copying; fenced source remains untouched.",
+      "reason": "Single source-order fence scan builds an owned membership set without repeated set copying; one immutable fence state value, replaced at each fence line, marks tagged fences, and plain fences when processFenced is off, as skipped; plain fences stay processed when it is on.",
       "test": "tests/autofix.test.ts"
     },
     {
