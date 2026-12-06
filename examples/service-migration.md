@@ -35,7 +35,7 @@ Migration ladder:
 
 ## Why this works
 
-The ladder puts the steps in one order, and the stage that moves real traffic
-carries its acceptance gate (manual approval) and its fallback (a rollback
-checkpoint) as attributes. The reader sees where the gates and the fallback from
+The ladder puts the steps in one order, and the staged migration carries its
+acceptance gate (manual approval) and its fallback (a rollback checkpoint) as
+attributes. The reader sees where the gates and the fallback from
 the question sit in the sequence.
