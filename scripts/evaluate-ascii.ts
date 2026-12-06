@@ -858,3 +858,4 @@ async function asciiEvaluationMain(args: readonly string[]): Promise<void> {
 if (import.meta.main) {
   void asciiEvaluationMain(process.argv.slice(2));
 }
+/* eslint-enable max-lines */

@@ -478,3 +478,4 @@ export function fileHash(file: string): string | null {
     return null;
   }
 }
+/* eslint-enable max-lines */

@@ -42,10 +42,10 @@ operations stay at their named adapters or script boundaries.
 
 Each exception is an `eslint-disable`/`eslint-enable` pair for
 `feynman/no-local-mutation` around one function, with the operation's reason and
-the owning test after `--`; the rule is its automated enforcement. New
-exceptions need review; ESLint fails on an unused or undescribed directive and on
-a disable without its enable, so an exception cannot become a permanent blanket
-permission. Tests may deliberately mutate an owned mock or fixture
+the owning test after `--`; the rule is its automated enforcement. New or
+widened exceptions need review, which also checks that a pair surrounds only the
+function its reason names. ESLint fails on an unused or undescribed directive and
+on a disable without its enable. Tests may deliberately mutate an owned mock or fixture
 when exercising a failure or preservation guarantee, and must restore shared
 runtime objects in cleanup.
 

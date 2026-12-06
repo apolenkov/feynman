@@ -536,3 +536,4 @@ function extractPackagedArtifact(
   });
   return packageRoot;
 }
+/* eslint-enable max-lines */
