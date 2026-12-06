@@ -111,14 +111,9 @@ it('parses generated arrow rows and aligns them idempotently without changing la
   );
 });
 
+// An arrow starts at its shaft: `──→` at its first `─`, `--->` at its first `-`.
 function referenceArrowOffsets(line: string): number[] {
-  const offsets: number[] = [];
-  for (let i = 0; i < line.length;) {
-    const token = ['─→', '→', '──>', '-->'].find((value) => line.startsWith(value, i));
-    if (token !== undefined) offsets.push(i);
-    i += token?.length ?? 1;
-  }
-  return offsets;
+  return [...line.matchAll(/─+→|─{2,}>|-{2,}>|→/gu)].map((match) => match.index);
 }
 
 it('matches nonempty boxes and complete arrow tokens in generated rows', () => {
@@ -126,7 +121,8 @@ it('matches nonempty boxes and complete arrow tokens in generated rows', () => {
   const piece = fc.oneof(
     token,
     token.map((arrow) => `[漢${arrow}]`),
-    fc.constantFrom('[]', '[', ']', '[[x]', '[unclosed', '🧭'),
+    fc.tuple(fc.constantFrom('─', '──', '-', '--'), token).map(([shaft, arrow]) => shaft + arrow),
+    fc.constantFrom('[]', '[', ']', '[[x]', '[unclosed', '🧭', '─', '-'),
   );
   fc.assert(
     fc.property(fc.array(piece, { minLength: 1, maxLength: 16 }), (pieces) => {

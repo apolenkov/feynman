@@ -15,8 +15,18 @@ export function hasFlowArrow(text: string): boolean {
   return flowArrowIndex(text) !== -1;
 }
 
+// The token list holds the shortest form of each arrow, so a longer shaft
+// (`──→`, `───>`, `--->`) is matched one or more characters into the arrow.
+// An arrow starts at its shaft: padding inserted before it, or a row split at
+// it, then never separates the shaft from the head.
+export function arrowStart(line: string, index: number): number {
+  const shaft = line[index] === '-' ? /-+$/u : /─+$/u;
+  return index - (shaft.exec(line.slice(0, index))?.[0].length ?? 0);
+}
+
 export function flowArrowIndex(line: string): number {
-  return firstArrow(line, 0)?.index ?? -1;
+  const first = firstArrow(line, 0);
+  return first === undefined ? -1 : arrowStart(line, first.index);
 }
 
 export function hasExactlyOneArrow(line: string): boolean {

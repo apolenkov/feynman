@@ -5,7 +5,8 @@ import { visualWidth } from './width.ts';
 // Pattern A — arrow column alignment
 // Detects regions of ≥2 consecutive lines each containing exactly one arrow
 // symbol (→ / --> / ──> / ─→) within ±3 visual columns of each other, then
-// pads left-side text so all arrows line up in one column.
+// pads left-side text so all arrows line up in one column. An arrow with a
+// longer shaft (──→, --->) is measured and padded from its first character.
 // ---------------------------------------------------------------------------
 
 function arrowColPos(line: string): number {

@@ -1,6 +1,6 @@
 import { visualWidth } from './width.ts';
 import { STATE_MARKER_RE } from './markers.ts';
-import { hasFlowArrow } from './arrows.ts';
+import { arrowStart, hasFlowArrow } from './arrows.ts';
 import {
   JUNCTION_RE,
   detectAndFixArrows,
@@ -100,7 +100,9 @@ export function autofixFrameToDotLeader(node: FrameNodeFull): string {
     if (!stateMatch) return { kind: 'bullet', content };
     const matchedState = stateMatch[0].trim();
     const glyphIndex = content.search(/[✓✗◐⌛→←]/u);
-    const stateIdx = glyphIndex === -1 ? content.lastIndexOf(matchedState) : glyphIndex;
+    // A `→` state keeps its shaft: `──→ Queue`, not `→ Queue` after a `──` label.
+    const stateIdx =
+      glyphIndex === -1 ? content.lastIndexOf(matchedState) : arrowStart(content, glyphIndex);
     const state = content.slice(stateIdx).trim();
     // Label = everything before state, with trailing dots/whitespace stripped.
     const label = content.slice(0, stateIdx).replace(/[\s.]+$/, '');

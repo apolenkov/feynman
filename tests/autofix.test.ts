@@ -816,6 +816,48 @@ describe('Pattern A — arrow column alignment', () => {
     const twice = autofix(once);
     assert.equal(twice, once, 'second autofix pass should be a no-op');
   });
+
+  it('pads before a long shaft and never inside the arrow', () => {
+    const before = ['Build ──→ Test', 'Lint ──→ Deploy now', 'Ship ──→ Done'].join('\n');
+    const after = ['Build ──→ Test', 'Lint  ──→ Deploy now', 'Ship  ──→ Done'].join('\n');
+    assert.equal(autofix(before), after);
+    const ascii = ['A ───> B', 'CC ───> D', 'DDD ---> E'].join('\n');
+    assert.equal(autofix(ascii), ['A   ───> B', 'CC  ───> D', 'DDD ---> E'].join('\n'));
+  });
+});
+
+describe('autofix(text) — frame conversion keeps arrows whole', () => {
+  const options = { processFenced: true, convertL11: true, convertL15: true };
+
+  it('keeps the shaft of `──→` with its head in dot-leader rows', () => {
+    const before = [
+      '```',
+      '┌──────────────────┐',
+      '│ API ──→ Queue    │',
+      '│ Queue ──→ Worker │',
+      '└──────────────────┘',
+      '```',
+    ].join('\n');
+    assert.equal(
+      autofix(before, options),
+      ['```', 'API   .... ──→ Queue', 'Queue .... ──→ Worker', '```'].join('\n'),
+    );
+  });
+
+  it('keeps `──→` whole in bullet rows', () => {
+    const before = [
+      '```',
+      '┌────────────────┐',
+      '│ Build ──→ Test │',
+      '│ Deploy         │',
+      '└────────────────┘',
+      '```',
+    ].join('\n');
+    assert.equal(
+      autofix(before, options),
+      ['```', '- Build ──→ Test', '- Deploy', '```'].join('\n'),
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------
