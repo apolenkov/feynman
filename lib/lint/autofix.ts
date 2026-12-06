@@ -6,6 +6,7 @@ import {
   detectAndFixArrows,
   detectAndFixJunctions,
   detectAndFixSeparators,
+  isTaggedFenceOpen,
 } from './align-rows.ts';
 import { iterateFrames } from './frames.ts';
 
@@ -226,8 +227,9 @@ function nextFenceLine(lines: readonly string[], from: number): number {
 // with └), build node objects, and rewrite each region in place.
 //
 // Two orthogonal opt-ins, both default OFF to keep programmatic use conservative:
-//   - opts.processFenced — also process frames inside ``` fenced code blocks.
+//   - opts.processFenced — also process frames inside plain ``` fenced blocks.
 //     CLI --fix opts in; default callers preserve fenced author samples.
+//     Fences with a language tag are never rewritten.
 //   - opts.convertL11 — for L11-eligible frames (1-5 inner lines, no nested
 //     tree, no embedded table column), convert to dot-leader list instead of
 //     just aligning. CLI --fix opts in; default callers avoid semantic rewrites.
@@ -252,6 +254,7 @@ export function autofix(text: string, opts?: AutofixOptions): string {
   const out: string[] = [];
   let i = 0;
   let inFence = false;
+  let taggedFence = false;
   let segmentStart = 0;
   let frames: ReturnType<typeof iterateFrames> | undefined;
   while (i < lines.length) {
@@ -259,13 +262,14 @@ export function autofix(text: string, opts?: AutofixOptions): string {
     if (line === undefined) break;
     // Fenced code block toggle — opt-out by default to preserve author intent.
     if (/^\s*```/.test(line)) {
+      taggedFence = !inFence && isTaggedFenceOpen(line);
       inFence = !inFence;
       frames = undefined;
       out.push(line);
       i++;
       continue;
     }
-    if (inFence && !processFenced) {
+    if (inFence && (!processFenced || taggedFence)) {
       out.push(line);
       i++;
       continue;

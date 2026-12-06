@@ -45,7 +45,7 @@
       "file": "lib/lint/autofix.ts",
       "symbol": "autofix",
       "identity": "52cb9c024deb603142119c4ee68215648cb2c909e63a981bb3cd2d6f9dfc988d",
-      "lines": 94,
+      "lines": 96,
       "owner": "lint core",
       "reason": "Public autofix entry keeps frame transformation priority after R04 moved row alignment to align-rows.ts.",
       "test": "tests/autofix-golden.test.ts"

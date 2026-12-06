@@ -13,20 +13,29 @@ function arrowColPos(line: string): number {
   return index >= 0 ? visualWidth(line.slice(0, index)) : -1;
 }
 
+// A fence opened with a language tag (```ts, ```bash, ```mermaid, ```text) holds
+// code or another format. Autofix never rewrites it, even when the caller
+// processes plain ``` fences, the blocks the linter checks.
+export function isTaggedFenceOpen(line: string): boolean {
+  return /^\s*```\s*[^`\s]/.test(line);
+}
+
 // Build a set of line indices that should be skipped for new-pattern fixes:
-// fenced-block lines (when processFenced=false) and frame border/inner lines.
+// tagged fences, plain fences when processFenced=false, and frame lines.
 function buildSkipSet(lines: readonly string[], processFenced: boolean): ReadonlySet<number> {
   const skip = new Set<number>();
   let inFence = false;
+  let tagged = false;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (l === undefined) break;
     if (/^\s*```/.test(l)) {
+      tagged = !inFence && isTaggedFenceOpen(l);
       inFence = !inFence;
       skip.add(i);
       continue;
     }
-    if (inFence && !processFenced) {
+    if (inFence && (!processFenced || tagged)) {
       skip.add(i);
       continue;
     }

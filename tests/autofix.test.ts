@@ -315,6 +315,50 @@ describe('autofix(text) — frame definition shared with the linter', () => {
 // ---------------------------------------------------------------------------
 // autofixFrameToDotLeader — L11 conversion (Plan 09-04 / LINT-14)
 // ---------------------------------------------------------------------------
+describe('autofix(text) — language-tagged fences are never rewritten', () => {
+  const cliOptions = { processFenced: true, convertL11: true, convertL15: true } as const;
+  const body = [
+    '┌─ x ─┐',
+    '│ y │',
+    '└──────┘',
+    'echo "C  -->  D"',
+    'alpha  →  one',
+    'b →     two',
+    '├── first',
+    '└─ second',
+    '────────────',
+  ].join('\n');
+
+  for (const tag of ['ts', 'bash', 'mermaid', 'text']) {
+    it(`leaves a \`\`\`${tag} fence byte-identical under the CLI options`, () => {
+      const input = `Intro.\n\n\`\`\`${tag}\n${body}\n\`\`\`\n`;
+      assert.equal(autofix(input, cliOptions), input);
+    });
+  }
+
+  it('still repairs the same content in a plain ``` fence', () => {
+    const input = `Intro.\n\n\`\`\`\n${body}\n\`\`\`\n`;
+    assert.notEqual(autofix(input, cliOptions), input);
+  });
+
+  it('feynman-lint --fix leaves code fences on disk unchanged', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-tagged-'));
+    t.after(() => {
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    const tmp = path.join(dir, 'input.md');
+    const input = `# Sample\n\n\`\`\`ts\nconst t = \`\n${body}\n\`;\n\`\`\`\n\n\`\`\`bash\necho "A  -->  B"\n\`\`\`\n`;
+    fs.writeFileSync(tmp, input);
+    const result = spawnSync(
+      process.execPath,
+      [path.resolve(import.meta.dirname, '..', 'bin', 'feynman-lint.ts'), '--fix', tmp],
+      { encoding: 'utf8' },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.readFileSync(tmp, 'utf8'), input);
+  });
+});
+
 describe('autofixFrameToDotLeader — L11 conversion', () => {
   it('exports autofixFrameToDotLeader', () => {
     assert.equal(typeof autofixFrameToDotLeader, 'function');

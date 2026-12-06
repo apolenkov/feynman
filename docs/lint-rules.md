@@ -354,11 +354,12 @@ joiners (U+200B..U+200F), and BOM strip to width 0; CJK wide chars
 (decorative gap lines) are skipped. Frames that never close are not
 flagged here — L01 reports unclosed frames separately.
 
-Frames in bare prose (outside fenced code blocks) can be **autofixed**
-in-place via `feynman lint --fix <file>`. The autofix engine rebuilds the
-top/bottom borders and pads inner rows so every `│`/`┘` lands at the same
-visual column. Fenced frames (` ```...``` `) are skipped — those are
-user-authored samples that should not be silently rewritten.
+Frames in bare prose and in plain ` ``` ` fences, the blocks the linter checks,
+can be **autofixed** in-place via `feynman lint --fix <file>`. The autofix
+engine rebuilds the top/bottom borders and pads inner rows so every `│`/`┘`
+lands at the same visual column. Fences with a language tag (` ```ts `,
+` ```bash `, ` ```mermaid `, ` ```text `) hold code or samples and are never
+rewritten.
 
 ### Valid
 

@@ -51,17 +51,17 @@
     {
       "file": "lib/lint/autofix.ts",
       "owner": "autofix",
-      "mutationHash": "d34a10ce5b46ea091d997e93f59b0cf6f37101aacbad726ef68e9db55dade37b",
-      "count": 27,
-      "reason": "A cursor and one frame iterator per fence-free segment advance in source order; an owned output buffer retains untouched lines and converted payloads.",
+      "mutationHash": "67b5952fd19b37de341bc4858b510275c2dbb10f73b08cb62d27c209c74383d6",
+      "count": 29,
+      "reason": "A cursor and one frame iterator per fence-free segment advance in source order; a tagged-fence flag keeps language-tagged fences untouched; an owned output buffer retains untouched lines and converted payloads.",
       "test": "tests/lint-bounded-work.test.ts"
     },
     {
       "file": "lib/lint/align-rows.ts",
       "owner": "buildSkipSet",
-      "mutationHash": "5ca0854660ae4b3e45a645345dc216fc6a0ead8c6767412b89cfe45a8e17bb54",
-      "count": 7,
-      "reason": "Single source-order fence scan builds an owned membership set without repeated set copying; fenced source remains untouched.",
+      "mutationHash": "380f56bb70b8234ee5742f891df1c57e592e1f29efb8c44097907d0a220f148c",
+      "count": 9,
+      "reason": "Single source-order fence scan builds an owned membership set without repeated set copying; a tagged-fence flag keeps language-tagged fences untouched; fenced source remains untouched.",
       "test": "tests/autofix.test.ts"
     },
     {
