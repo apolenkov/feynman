@@ -5,22 +5,13 @@
 > Checkout error rate jumps during peak and latency is now above SLO. We need a
 > concrete action sequence for recovery, including who does what, when to rollback,
 > and when to stop doing damage-control.
->
-> Facts from us: on-call acknowledges an alert within 60 seconds. Our gates are P95
-> latency <= 700ms (owner SRE), error budget burn <= 3% per 15 minutes (owner SRE), DB
-> retry pressure <= 2x baseline (owner Backend lead) and cache hit rate >= 78% (owner
-> Platform lead). Containment levers we have: queue throttling, replica reads and a
-> circuit breaker.
 
 ## Without feynman
 
-On-call acknowledges the alert within 60 seconds, opens an emergency channel and asks
-the backend and DB teams to investigate. Each gate has an owner: SRE watches P95 latency
-(limit 700ms) and error budget burn (3% per 15 minutes), the Backend lead watches DB
-retry pressure (2x baseline) and the Platform lead watches cache hit rate (78% or
-better). While they investigate, contain the damage with queue throttling, replica reads
-and the circuit breaker. If a single failing dependency turns up, roll back that change.
-Communication goes out if the user impact is material.
+The team usually starts by checking dashboards, then opens an emergency channel,
+then asks backend and DB teams to investigate. If they find a single failing
+dependency they rollback that change; otherwise they add read-through cache and
+throttle traffic. Communication goes out if the user impact is material.
 
 ## With feynman
 

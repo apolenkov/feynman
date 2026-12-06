@@ -5,20 +5,15 @@
 > My API started returning intermittent 502s and latency jumped from 120ms to
 > 4s. I have Redis, API pods, and DB replicas. How should we triage and restore
 > service in the next 20 minutes?
->
-> Facts from us: we have a queue fallback available, and the write path is
-> security-sensitive, so stopping writes is allowed if needed.
 
 ## Without feynman
 
-The API latency went from 120ms to 4s, so with 20 minutes to restore service, first
-verify whether the issue is traffic-related or a deployment regression, then inspect
-pods, then check cache hit rates, and then inspect database query times. If the pods are
-overloaded, scale horizontally and enable degraded mode, and turn on the queue fallback
-for non-critical work. If Redis errors increase, fail over to DB reads with a strict
-timeout. If replicas are behind on replication lag, move read traffic back to primary
-only. Because the write path is security-sensitive, stop writes if needed, and notify
-users of elevated error rates.
+The API has a latency issue. First verify if the issue is traffic-related or a
+deployment regression, then inspect pods, then check cache hit rates, and then
+inspect database query times. If the pods are overloaded, scale horizontally and
+enable degraded mode. If Redis errors increase, fail over to DB reads with a strict
+timeout. If replicas are behind replication lag, move read traffic back to primary
+only and notify users of elevated error rates.
 
 ## With feynman
 

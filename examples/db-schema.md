@@ -4,20 +4,14 @@
 
 > Show me the relationships between users, orders, and products.
 > Which tables are involved and how do they connect?
->
-> Facts from us: users has a unique email, password_hash and created_at. orders has
-> status, total_amount and created_at. products has name, price and stock_count and
-> points to categories through category_id. order_items is the junction table between
-> orders and products, with a quantity field.
 
 ## Without feynman
 
-Users can place multiple orders. The users table has a primary key that the orders table
-references via user_id; users also has a unique email, password_hash and created_at,
-while orders adds status, total_amount and created_at. Each order contains one or more
-line items in the order_items junction table, which connects orders to products with a
-quantity field. Products have a name, price and stock_count, and belong to categories
-via a category_id foreign key.
+Users can place multiple orders. Each order contains one or more line items,
+and each line item references a product. The users table has a primary key
+that the orders table references via user_id. The order_items junction table
+connects orders to products with a quantity field. Products belong to
+categories via a category_id foreign key.
 
 ## With feynman
 

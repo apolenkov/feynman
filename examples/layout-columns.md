@@ -3,17 +3,12 @@
 ## Question
 
 > Show me the old and new nginx config side by side so I can see what changed.
->
-> Facts from us: the old config had no gzip and one worker process; the new one has gzip
-> on at level 6 and worker_processes auto. The timeout is set as keepalive_timeout and
-> proxy_read_timeout, both 30 before and 10 after.
 
 ## Without feynman
 
-The old config had no gzip, a single worker process, and keepalive_timeout and
-proxy_read_timeout both at 30 seconds. The new config enables gzip with level 6, sets
-worker_processes to auto, and reduces both timeouts to 10 seconds for faster failure
-detection.
+The old config had no gzip, a single worker process, and a 30-second
+timeout. The new config enables gzip with level 6, sets worker_processes
+to auto, and reduces the timeout to 10 seconds for faster failure detection.
 
 ## With feynman
 

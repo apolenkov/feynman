@@ -4,21 +4,15 @@
 
 > Walk me through exactly what happens when a client sends POST /api/login.
 > Include middleware, validation, and the response path.
->
-> Facts from us: the middleware order is CORS, then body-parser. Passwords are hashed
-> with bcrypt and the session token is a JWT. Failed validation returns 400, unknown
-> user or wrong password 401, and a dependency timeout 503/504; rate limiting and
-> overload answer 429/503.
 
 ## Without feynman
 
-When a login request arrives the framework runs the CORS middleware first, then
-body-parser parses the JSON payload. The validation layer checks that email and password
-are present and well-formed, and returns 400 if not. The controller calls the auth
-service, which queries the database for the user. An unknown user, or a password that
-fails the bcrypt comparison, returns 401. If the credentials match, a JWT session token
-is issued and returned with 200. A dependency timeout surfaces as 503/504, and rate
-limiting or overload as 429/503.
+When a login request arrives the framework runs the CORS middleware first,
+then body-parser parses the JSON payload. The validation layer checks that
+email and password fields are present and well-formed. The controller calls
+the auth service, which queries the database. If credentials match, a session
+token is issued and returned. If anything fails along the way an appropriate
+error response is sent.
 
 ## With feynman
 
