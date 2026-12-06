@@ -74,3 +74,42 @@ it('numbers lines the same way for every line ending', () => {
   for (const ending of ['\r\n', '\r'])
     assert.deepEqual(report(rows.join(ending)), expected, JSON.stringify(ending));
 });
+
+it('fixes a CRLF or CR file as LF and keeps its line ending', () => {
+  const text = 'Step:\n\n```\n[x] --> [a]\n[yy]  --> [b]\n```\n';
+  const fixed = autofix(text, { processFenced: true });
+  assert.notEqual(fixed, text);
+  for (const ending of ['\r\n', '\r'])
+    assert.equal(
+      autofix(text.replaceAll('\n', ending), { processFenced: true }),
+      fixed.replaceAll('\n', ending),
+      JSON.stringify(ending),
+    );
+});
+
+it('reads a ```mermaid line inside another block as content (L07)', () => {
+  const ascii = '\n```\n[A] --> [B]\n```\n';
+  const rules = (text: string) => lint(text, { rules: ['L07'] }).issues.map((issue) => issue.rule);
+  assert.deepEqual(rules('```mermaid\ngraph TD\n```\n' + ascii), ['L07']);
+  assert.deepEqual(rules('````markdown\n```mermaid\ngraph TD\n```\n````\n' + ascii), []);
+  // Many blocks before the mermaid one: the search walks them in a loop.
+  const many = '```\n```\n'.repeat(60_000) + '```mermaid\ngraph TD\n```\n' + ascii;
+  assert.deepEqual(rules(many), ['L07']);
+});
+
+it('reads a prose line that starts with inline code as prose (L14)', () => {
+  const report = (after: string) =>
+    lint(['```', '┌──┐', '│ x│', '└──┘', '```', after].join('\n'), { rules: ['L14'] }).issues.map(
+      (issue) => [issue.rule, issue.line],
+    );
+  assert.deepEqual(report('```npm ci``` runs it.'), [['L14', 5]]);
+  assert.deepEqual(report('```npm ci``` runs it.'), report('It runs.'));
+});
+
+it('keeps a standalone block going through a line that starts with inline code', () => {
+  const text = 'Intro.\n\nsrc/\n├── a.ts\n└── b.ts\n```npm ci``` installs it.';
+  assert.deepEqual(
+    parse(text).map(({ startLine, endLine }) => [startLine, endLine]),
+    [[3, 6]],
+  );
+});

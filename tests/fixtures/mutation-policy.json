@@ -185,6 +185,14 @@
       "test": "tests/lint.test.ts"
     },
     {
+      "file": "lib/lint/flow-rules.ts",
+      "owner": "mermaidFenceIndex",
+      "mutationHash": "3adc5aa514fa3a60ace176f10905dd1df99e3327896b4932ff6859b202106d3b",
+      "count": 2,
+      "reason": "A local cursor jumps from one fence opening to the next, so the search for a mermaid block reads each line once and keeps a flat stack however many blocks precede it.",
+      "test": "tests/fence-model.test.ts"
+    },
+    {
       "file": "lib/lint/frame-geometry.ts",
       "owner": "L08_frame_width",
       "mutationHash": "889034942131954634e1610ccfad7de6845663d0535b5cce5678d6de96219f32",

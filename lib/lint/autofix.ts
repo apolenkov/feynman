@@ -7,7 +7,13 @@ import {
   detectAndFixJunctions,
   detectAndFixSeparators,
 } from './align-rows.ts';
-import { OUTSIDE_FENCE, advanceFence, isProtectedFenceBody, nextFenceLine } from './fences.ts';
+import {
+  OUTSIDE_FENCE,
+  advanceFence,
+  isProtectedFenceBody,
+  nextFenceLine,
+  splitLines,
+} from './fences.ts';
 import { iterateFrames } from './frames.ts';
 
 // Strip indent prefix and the outer │ chars from an inner line. Returns the
@@ -229,9 +235,20 @@ export function autofixFrameToPlain(node: FrameNodeFull): string {
 // Each frame is matched by indent: top and bottom lines share leading
 // whitespace; inner lines start with `indent + │`.
 //
+// The line ending of a file whose every line ends with CRLF, or every line
+// with CR; undefined for LF or mixed endings.
+function soleCrEnding(text: string): string | undefined {
+  const ending = /\r\n?/.exec(text)?.[0];
+  return ending !== undefined && splitLines(text).join(ending) === text ? ending : undefined;
+}
+
 // @param {string} text
 // @param {AutofixOptions} [opts]
 export function autofix(text: string, opts?: AutofixOptions): string {
+  // Lines split at LF below, so a CRLF or CR file is fixed as LF and keeps its ending.
+  const ending = soleCrEnding(text);
+  if (ending !== undefined)
+    return autofix(splitLines(text).join('\n'), opts).replaceAll('\n', ending);
   const processFenced = opts?.processFenced === true;
   const convertL11 = opts?.convertL11 === true;
   const convertL15 = opts?.convertL15 === true;

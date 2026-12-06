@@ -206,7 +206,7 @@ export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue
     const trimmed = line.trim();
     const isExempt =
       trimmed === '' ||
-      trimmed.startsWith('```') ||
+      fenceOpening(line) !== undefined ||
       /^\s*(?:[-*+]|\d+\.)\s/.test(line) ||
       trimmed.startsWith('#');
     return isExempt
@@ -231,7 +231,7 @@ export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue
     const trimmed = line.trim();
     const isExempt =
       trimmed === '' ||
-      trimmed.startsWith('```') ||
+      fenceOpening(line) !== undefined ||
       /^\s*(?:[-*+]|\d+\.)\s/.test(line) ||
       trimmed.startsWith('#');
     return isExempt

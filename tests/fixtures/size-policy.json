@@ -45,9 +45,9 @@
       "file": "lib/lint/autofix.ts",
       "symbol": "autofix",
       "identity": "52cb9c024deb603142119c4ee68215648cb2c909e63a981bb3cd2d6f9dfc988d",
-      "lines": 95,
+      "lines": 98,
       "owner": "lint core",
-      "reason": "Public autofix entry keeps frame transformation priority after row alignment moved to align-rows.ts.",
+      "reason": "Public autofix entry keeps frame transformation priority after row alignment moved to align-rows.ts; it first turns a CRLF or CR file into LF and gives the ending back.",
       "test": "tests/autofix-golden.test.ts"
     },
     {
