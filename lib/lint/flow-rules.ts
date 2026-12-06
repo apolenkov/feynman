@@ -42,15 +42,9 @@ export function L02_tree_chars(ast: ASTNode): Issue[] {
         break;
       }
 
-      // A line that is "shallower" (shorter prefix) means we've gone up
-      // Check: if line doesn't start with prefix at all (excluding │ continuation)
-      if (!next.startsWith(prefix) || next.startsWith(prefix.replace(/\s*$/, '').slice(0, -4))) {
-        // could be end of parent block
-        if (next.trim().startsWith('└') || next.trim().startsWith('├')) {
-          // same or shallower level — no more siblings
-          break;
-        }
-      }
+      // A tree item whose prefix does not start with ours belongs to a shallower
+      // (or different) group, so our group has ended. Non-tree lines are skipped.
+      if (/^\s*(?:│\s*)*[├└]──/.test(next) && !next.startsWith(prefix)) break;
     }
 
     if (!hasNextSibling) {

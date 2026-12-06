@@ -219,7 +219,7 @@
     {
       "file": "lib/lint/width.ts",
       "owner": "visualCharacters",
-      "mutationHash": "188ab741c7d355526a671c031abab04c63432e8c8b858fae6d5a7e82a7a5562e",
+      "mutationHash": "1ed7396b3f5ea1c25b8ed1f04b2e9595e5181642d34901d6b27db3af8ddefbfd",
       "count": 7,
       "reason": "Owned UTF-16/display cursors and result buffer process ANSI sequences and code points once; source coordinates remain separate from display columns.",
       "test": "tests/lint.test.ts"

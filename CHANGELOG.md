@@ -31,6 +31,14 @@ All notable changes to this project are documented here.
   before (#44).
 - The `install`, `bootstrap` and `doctor` banners print closed frames of equal
   width, and `feynman examples` prints one dash before the question (#45).
+- `feynman-lint` counts `⌛` and the other characters with East Asian Width W
+  or F in Unicode 17, such as `✅` and `🚀`, as two columns, as terminals draw
+  them. A character followed by U+FE0F counts as two columns, so `😀️` and
+  keycaps such as `1️⃣` are no longer three. A frame that is level on screen no
+  longer gets L01, L08 or L09 errors, and `--fix` aligns it correctly. Frames
+  padded for the old count now get the same errors and need realigning (#49).
+- L02 reports a last `├──` at depth 2 or deeper that should be `└──`; before,
+  another branch below with the same prefix hid it (#49).
 
 ### Changed
 
@@ -47,6 +55,16 @@ All notable changes to this project are documented here.
 - Development dependencies are updated, including security fixes for fast-uri,
   minimatch and cross-spawn (#7, #34). The package still has no runtime
   dependencies.
+- `docs/lint-rules.md` describes the L14 and L15 checks as the code runs
+  them, and the public docs no longer name private paths or removed
+  commands (#47).
+- The showcase examples `service-migration` and `bug-isolation` use only the
+  facts in their question and in the answer without feynman, and their notes
+  are in English (#48).
+- The README, the banner and the npm package description present feynman as an
+  ASCII diagram linter. The explanation skill and the Codex session hook are
+  marked experimental, with the results of three comparisons with ordinary
+  answers (#51).
 
 ## 2.1.1 - 2026-09-08
 
