@@ -1,0 +1,4 @@
+- [x] Add a regression test: under the CLI options, ```ts, ```bash, ```mermaid and ```text fences stay byte-identical, a plain fence with the same content is repaired, and `feynman-lint --fix` leaves code fences on disk unchanged. Touches `tests/autofix.test.ts`.
+- [x] Skip language-tagged fences in the frame pass and in the arrow, junction and separator passes. Touches `lib/lint/autofix.ts`, `lib/lint/align-rows.ts`.
+- [x] Describe the rule in the lint rules reference. Touches `docs/lint-rules.md`.
+- [x] Run `npm run ci`. Touches no files.
