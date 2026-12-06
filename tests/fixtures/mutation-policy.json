@@ -35,7 +35,7 @@
     {
       "file": "bin/feynman-lint.ts",
       "owner": "main",
-      "mutationHash": "b4c09245f9ac719c557fa5778c0c85591228f2817e958cffeec564ee5c3ebf4b",
+      "mutationHash": "d48409dbcb01946389cc1563e7e37c405c816045346a792a805b8ee1baf9ba22",
       "count": 2,
       "reason": "The CLI boundary records the lint status for stdin and files, letting stdout and stderr drain before process exit.",
       "test": "tests/lint-execution.test.ts"

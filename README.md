@@ -182,6 +182,7 @@ prose-only requests remain prose. Model compliance is not guaranteed.
 
 ```bash
 feynman lint README.md      # lint ASCII visuals in a file
+feynman lint docs/*.md      # lint several files in one run
 feynman lint --strict FILE  # treat warnings as errors
 feynman lint --json FILE    # print issues as JSON
 feynman install             # register the Codex hook

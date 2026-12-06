@@ -20,7 +20,7 @@ describe('feynman-lint argument output', () => {
     [['--help', '--unknown'], 0, usage, ''],
     [['--unknown', '--help'], 2, '', "feynman-lint: unknown flag '--unknown'\n" + usage],
     [[], 2, '', usage],
-    [['one', 'two', '--help'], 2, '', 'feynman-lint: too many file arguments\n' + usage],
+    [['one', 'two', '--help'], 0, usage, ''],
     [['--fix', '-'], 2, '', 'feynman-lint: --fix requires a file path (not stdin)\n'],
   ] as const) {
     it(`argv ${JSON.stringify(argv)}`, () => {

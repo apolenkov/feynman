@@ -1,16 +1,6 @@
 {
-  "bin/cli/lint-arguments.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "bin/commands/bootstrap.ts": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "bin/feynman-lint.ts": {
-    "max-lines-per-function": {
       "count": 1
     }
   },

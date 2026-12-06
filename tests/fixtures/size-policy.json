@@ -1,16 +1,6 @@
 {
   "exceptions": [
     {
-      "rule": "max-lines-per-function",
-      "file": "bin/cli/lint-arguments.ts",
-      "symbol": "parseArguments",
-      "identity": "91c4ce2d933d9f41836e6072c043a6ce48eb9f0163dfec05485edcfeae18d0d1",
-      "lines": 55,
-      "owner": "CLI presentation",
-      "reason": "One reduce over argv with a visible arm per flag and immutable terminal results (S03); splitting the arms would hide flag precedence.",
-      "test": "tests/lint-arguments.test.ts"
-    },
-    {
       "rule": "max-lines",
       "file": "bin/commands/bootstrap.ts",
       "symbol": "<file>",
@@ -19,16 +9,6 @@
       "owner": "CLI use cases",
       "reason": "R11 added staging, ownership recheck, promotion and rollback to the export command; target-architecture keeps these R11 responsibilities with cmdBootstrap.",
       "test": "tests/commands-coverage.test.ts"
-    },
-    {
-      "rule": "max-lines-per-function",
-      "file": "bin/feynman-lint.ts",
-      "symbol": "main",
-      "identity": "8a5ddc5a98dc29c9f4fd69765f6cb04a260ac99d1f75bc260dcc20f276a1a916",
-      "lines": 108,
-      "owner": "CLI entry",
-      "reason": "CLI boundary for stdin, files, output mode and process.exitCode (R18); target-architecture keeps main and stdio at the existing bin.",
-      "test": "tests/lint-execution.test.ts"
     },
     {
       "rule": "max-lines-per-function",
