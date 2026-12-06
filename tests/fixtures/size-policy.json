@@ -95,9 +95,9 @@
       "file": "lib/lint/parser.ts",
       "symbol": "parse",
       "identity": "8a90f614ed248ff34d3f7ad185bc69b15510e239c7357c820ec1af1f7ddc914f",
-      "lines": 111,
+      "lines": 96,
       "owner": "lint core",
-      "reason": "Target-architecture retains parser and scanner; fence-block extraction waits for a test that distinguishes generic, language and unfenced blocks.",
+      "reason": "One pass over the lines finds fenced blocks, standalone blocks and diagram suffixes and keeps their line numbers; fence boundaries come from fences.ts.",
       "test": "tests/lint.test.ts"
     },
     {

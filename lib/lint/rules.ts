@@ -2,6 +2,7 @@ import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { visualCharacters } from './width.ts';
 import { DIAGRAM_CHAR_RE } from './frame-economy.ts';
 import { hasFlowArrow } from './arrows.ts';
+import { fenceOpening, splitLines } from './fences.ts';
 export type { Issue } from './lint-diagnostics.ts';
 export type { ASTNode } from './lint-diagnostics.ts';
 export { L02_tree_chars } from './flow-rules.ts';
@@ -183,15 +184,15 @@ export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue
   // Indented / list-adjacent blocks: be lenient.
   if (ast.indent > 0) return [];
 
-  const lines = fullText.split('\n');
+  const lines = splitLines(fullText);
 
   // Determine whether this is a fenced block.
   // Parser: startLine = 1-based first content line; opening ``` is at (startLine-1) 1-based
   // = (startLine-2) 0-indexed.
   const openFenceLi = ast.startLine - 2; // 0-indexed
   if (openFenceLi < 0) return []; // startLine <= 1 — can't be a fenced block
-  const openFenceLine = lines[openFenceLi]?.trim() ?? '';
-  if (openFenceLine !== '```') return []; // not a fenced block — standalone
+  const opening = fenceOpening(lines[openFenceLi] ?? '');
+  if (opening === undefined || opening.tagged) return []; // not a fenced block — standalone
 
   // Closing fence is at endLine (1-based) = (endLine-1) 0-indexed.
   // For fenced blocks the parser sets endLine to the line index of the closing ```.

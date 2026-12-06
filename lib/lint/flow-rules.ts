@@ -1,5 +1,6 @@
 import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { boxes } from './boxes.ts';
+import { splitLines } from './fences.ts';
 
 // ---------------------------------------------------------------------------
 // L02 — Tree chars
@@ -367,7 +368,7 @@ export function L07_no_mermaid_mix(fullText: string): Issue[] {
   // Mermaid must be a real opening fence at the start of a line — not a
   // `\`\`\`mermaid` mention in prose or inline code, which would warn on any
   // answer that merely references mermaid next to an ASCII diagram.
-  const lines = fullText.split('\n');
+  const lines = splitLines(fullText);
   const mermaidIdx = lines.findIndex((l) => /^\s*```+\s*mermaid\b/i.test(l));
   if (mermaidIdx === -1) return [];
 

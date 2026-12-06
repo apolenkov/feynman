@@ -368,20 +368,16 @@ lands at the same visual column. Fences with a language tag (` ```ts `,
 ` ```bash `, ` ```mermaid `, ` ```text `) hold code or samples and are never
 rewritten.
 
-Autofix finds block boundaries like CommonMark does for backtick fences. A line
-that starts with three or more backticks opens a block, and a non-empty rest of
-that line (the info string) makes it a tagged block. An info string cannot
-contain a backtick, so ` ```npm ci``` ` in prose is inline code and opens
-nothing. Only a line made of
-backticks alone, at least as many as the opening run, closes the block. Every
-other line inside is content: a ` ```ts ` line inside a ` ````markdown ` block
-neither closes it nor starts a new one. `~~~` fences are not recognised. The
-linter parser does not recognise some tags (` ```c++ `, ` ``` ts `,
-` ```ts title="a.ts" `), so the linter checks those blocks as prose, but
-`--fix` treats them as tagged and does not rewrite them. The parser also does
-not recognise fences of four or more backticks, so it checks a plain ` ``` `
-block nested in ` ````markdown `, which `--fix` leaves alone. These are known
-parser limitations.
+The linter and autofix find block boundaries the same way, like CommonMark
+does for backtick fences. A line that starts with three or more backticks
+opens a block, and a non-empty rest of that line (the info string) makes it a
+tagged block. An info string cannot contain a backtick, so ` ```npm ci``` ` in
+prose is inline code and opens nothing. Only a line made of backticks alone,
+at least as many as the opening run, closes the block. Every other line inside
+is content: a ` ```ts ` line inside a ` ````markdown ` block neither closes it nor
+starts a new one. `~~~` fences are not recognised. Any non-empty tag, such as
+` ```c++ `, ` ``` ts ` or ` ```ts title="a.ts" `, makes a tagged block, which the
+linter skips and `--fix` does not rewrite.
 
 ### Valid
 

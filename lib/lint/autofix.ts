@@ -6,11 +6,8 @@ import {
   detectAndFixArrows,
   detectAndFixJunctions,
   detectAndFixSeparators,
-  OUTSIDE_FENCE,
-  advanceFence,
-  isProtectedFenceBody,
-  type FenceState,
 } from './align-rows.ts';
+import { OUTSIDE_FENCE, advanceFence, isProtectedFenceBody, nextFenceLine } from './fences.ts';
 import { iterateFrames } from './frames.ts';
 
 // Strip indent prefix and the outer │ chars from an inner line. Returns the
@@ -215,18 +212,6 @@ export function autofixFrameToPlain(node: FrameNodeFull): string {
     return type === 'bullet' ? indent + '- ' + content : indent + content;
   });
   return [...titleLine, ...contentLines].join('\n');
-}
-
-// Index of the next fence line (one that opens or closes a block under the
-// shared fence rule) at or after `from`, or lines.length if none. `state` is the
-// fence state at `from`. Used to bound frame detection to one fence-free
-// segment so a frame can never span a fence boundary.
-function nextFenceLine(lines: readonly string[], from: number, state: FenceState): number {
-  for (let k = from; k < lines.length; k++) {
-    const line = lines[k];
-    if (line !== undefined && advanceFence(state, line).fenceLine) return k;
-  }
-  return lines.length;
 }
 
 // Walk text, locate frame regions (sequence of lines starting with ┌ … ending
