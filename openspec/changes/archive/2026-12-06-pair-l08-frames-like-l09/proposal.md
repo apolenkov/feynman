@@ -5,12 +5,12 @@ L08 and L09 check the same frames but pair their rows differently. L09 closes a 
 ## What Changes
 
 - L08 pairs frames as L09 does: by the visual column of `┌` and `└`, closed frames only. A frame with no closing row is reported by L01 alone.
-- Tests cover frame characters in prose, an unclosed frame and a row after a nested frame.
-- `docs/lint-rules.md` says which frames L08 checks, and the frame-definition requirement no longer names L08 among the users of `iterateFrames`, which L08 does not use.
+- A new test file, `tests/lint-frame-pairs.test.ts`, covers frame characters in prose, an unclosed frame and a row after a nested frame.
+- `docs/lint-rules.md` says which frames L08 checks. The pairing requirement names the key of L08 and L09, and the frame-definition requirement no longer names L08 among the users of `iterateFrames`, which L08 does not use.
 
 ## Impact
 
-Affects `lib/lint/frame-geometry.ts`, `tests/lint.test.ts` and `docs/lint-rules.md`. On the 177 tracked Markdown files three L08 diagnostics go and none is added: the false one in `openspec/changes/archive/2026-06-02-add-diagram-lint-spec/specs/diagram-lint/spec.md` and two on the unclosed frame of `tests/fixtures/invalid-l01-unclosed-box.md`, which L01 reports. `--fix` output is unchanged on all 177 files.
+Affects `lib/lint/frame-geometry.ts`, `tests/lint-frame-pairs.test.ts` and `docs/lint-rules.md`. On the 177 tracked Markdown files three L08 diagnostics go and none is added: the false one in `openspec/changes/archive/2026-06-02-add-diagram-lint-spec/specs/diagram-lint/spec.md` and two on the unclosed frame of `tests/fixtures/invalid-l01-unclosed-box.md`, which L01 reports. `--fix` output is unchanged on all 177 files.
 
 ## Non-goals
 

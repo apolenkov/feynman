@@ -1,3 +1,0 @@
-- [x] Record this change. Touches `openspec/changes/pair-l08-frames-like-l09/`.
-- [ ] Pair L08 frames by column and drop its unclosed-frame branch; add tests for prose, an unclosed frame and a nested frame; update `docs/lint-rules.md`. Touches `lib/lint/frame-geometry.ts`, `tests/lint.test.ts`, `docs/lint-rules.md`.
-- [ ] Compare lint and `--fix` output on every tracked Markdown file with the base, run `npm run ci` and archive this change. Touches `openspec/`.

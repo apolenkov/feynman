@@ -1,25 +1,23 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
-### Requirement: L08 and L09 check the same closed frames
+### Requirement: lint rules and autofix pair frame rows with one function
 
-L08 and L09 SHALL check the same frames: a row holding `┌` and `┐` opens a frame that closes at the nearest later row holding `└` and `┘` whose `└` is at the visual column of its `┌`, and a frame that starts inside a closed frame is checked only as rows of that frame. A frame with no closing row SHALL be left to L01.
+Every lint rule and autofix pass that pairs the opening and closing rows of a frame SHALL use `pairFrames` in `lib/lint/frames.ts`. An opening row SHALL pair with the nearest later closing row that has the same key, and a frame that starts inside a closed frame SHALL be skipped. Rules choose which rows open or close a frame, the key that pairs them, and which rows of a paired frame they check. L08 and L09 key frames by the column of `┌` and `└` and leave unclosed frames to L01.
+
+#### Scenario: a frame inside a frame
+
+- **WHEN** a closed frame holds a nested frame and a row after the nested frame's closing row is wider than the opening row
+- **THEN** L08 and L09 report that row against the outer frame's opening row and report nothing for the nested frame
 
 #### Scenario: frame characters in prose
 
-- **WHEN** a line of prose names a `┌─…─┐` frame in inline code and a later line of a different width names `│`
+- **WHEN** prose names `┌─…─┐` in inline code and a later line names `│`
 - **THEN** L08 and L09 report nothing
 
 #### Scenario: an unclosed frame
 
-- **WHEN** a frame has no closing row and an inner row is wider than its opening row
-- **THEN** L01 reports the frame, and L08 and L09 report nothing
-
-#### Scenario: a row after a nested frame (L08)
-
-- **WHEN** a closed frame holds a nested frame and a row after the nested frame's closing row is wider than the opening row
-- **THEN** L08 reports that row against the outer frame's opening row
-
-## MODIFIED Requirements
+- **WHEN** a frame has no closing row
+- **THEN** L01 reports it, and L08 and L09 do not
 
 ### Requirement: autofix and the linter share one frame definition
 
