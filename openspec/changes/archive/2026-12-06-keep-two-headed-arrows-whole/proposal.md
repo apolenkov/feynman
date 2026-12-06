@@ -4,7 +4,7 @@
 
 ## What Changes
 
-The start of a flow arrow includes a left head written right against its shaft: `←` before a `─` shaft or a bare `→`, and `<` before a `─` or `-` shaft or a bare `→`. Padding is then set before the whole arrow, and the heads of a group are measured and lined up as before. A `←` or `<` that has a space between it and the shaft stays part of the row text, as before. The change adds this form to the requirement "arrow alignment never splits a drawing"; the other requirements stay as they are.
+The start of a flow arrow includes a left head written right against its shaft: `←` or `<` before a shaft of any kind (`─` or `-`) or a bare `→`. Padding is then set before the whole arrow, and the heads of a group are measured and lined up as before. A `←` or `<` that has a space between it and the shaft stays part of the row text, as before. The change adds this form to the requirement "arrow alignment never splits a drawing"; the other requirements stay as they are.
 
 ## Impact
 

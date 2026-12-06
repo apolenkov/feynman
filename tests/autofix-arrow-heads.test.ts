@@ -77,7 +77,7 @@ describe('Pattern A — arrow heads and connectors', () => {
   });
 
   it('keeps a left head written against the shaft part of the arrow', () => {
-    for (const arrow of ['←──→', '<──>', '<-->', '<──→']) {
+    for (const arrow of ['←──→', '<──>', '<-->', '<──→', '←--->']) {
       const before = ['a ' + arrow + ' b', 'bbbb ' + arrow + ' c'].join('\n');
       const after = ['a    ' + arrow + ' b', 'bbbb ' + arrow + ' c'].join('\n');
       assert.equal(autofix(before), after);
