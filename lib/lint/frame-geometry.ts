@@ -18,7 +18,8 @@ interface CheckedRow {
 
 // Each closed frame with its opening row and the rows L08 and L09 check: the
 // rows after it that carry │ (decorative gap rows are skipped), then its closing
-// row. Both rules leave unclosed frames to L01.
+// row. Neither rule checks a frame with no closing row; L01 reports a ┌ with no
+// └ under it.
 function checkedFrames(ast: ASTNode): { top: string; topLine: number; rows: CheckedRow[] }[] {
   if (!ast.content.includes('┌')) return [];
   const lines = ast.content.split('\n');

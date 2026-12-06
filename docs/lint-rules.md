@@ -312,7 +312,7 @@ Consistent width makes the frame a clean visual container.
 Display width counts each Unicode character as 1 column (box-drawing
 characters, arrows, Latin, and Cyrillic are single-width); characters with
 East Asian Width W or F in Unicode 17, such as CJK and emoji like `⌛`, are
-double-width. L08 checks the frames L09 checks; L01 reports unclosed frames.
+double-width. L08 checks the closed frames that L09 checks.
 
 ### Valid
 

@@ -2,26 +2,26 @@
 
 ### Requirement: lint rules and autofix pair frame rows with one function
 
-Every lint rule and autofix pass that pairs the opening and closing rows of a frame SHALL use `pairFrames` in `lib/lint/frames.ts`. An opening row SHALL pair with the nearest later closing row that has the same key, and a frame that starts inside a closed frame SHALL be skipped. Rules choose which rows open or close a frame, the key that pairs them, and which rows of a paired frame they check. L08 and L09 key frames by the column of `┌` and `└` and leave unclosed frames to L01.
+Every lint rule and autofix pass that pairs the opening and closing rows of a frame SHALL use `pairFrames` in `lib/lint/frames.ts`. An opening row SHALL pair with the nearest later closing row that has the same key, and a frame that starts inside a closed frame SHALL be skipped. Rules choose which rows open or close a frame, the key that pairs them, and which rows they check. L08 and L09 key frames by the column of `┌` and `└` and skip frames with no closing row.
 
 #### Scenario: a frame inside a frame
 
 - **WHEN** a closed frame holds a nested frame and a row after the nested frame's closing row is wider than the opening row
 - **THEN** L08 and L09 report that row against the outer frame's opening row and report nothing for the nested frame
 
-#### Scenario: frame characters in prose
+#### Scenario: frame marks in prose
 
 - **WHEN** prose names `┌─…─┐` in inline code and a later line names `│`
 - **THEN** L08 and L09 report nothing
 
 #### Scenario: an unclosed frame
 
-- **WHEN** a frame has no closing row
-- **THEN** L01 reports it, and L08 and L09 do not
+- **WHEN** a `┌` has no `└` below it in the same column
+- **THEN** L01 reports it; L08 and L09 do not
 
 ### Requirement: autofix and the linter share one frame definition
 
-Autofix and L11/L12/L15 SHALL share the canonical frame definition
+Autofix and L11/L12/L13/L15 SHALL share the canonical frame definition
 (`iterateFrames` in `lib/lint/frames.ts`). A frame SHALL stay within a fence-free segment and end at the
 first matching same-indent closer. Its inner rows SHALL be fully bordered.
 Fenced sample frames are left untouched. Autofix MAY collapse empty non-inner

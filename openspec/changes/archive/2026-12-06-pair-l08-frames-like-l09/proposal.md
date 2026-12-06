@@ -4,9 +4,9 @@ L08 and L09 check the same frames but pair their rows differently. L09 closes a 
 
 ## What Changes
 
-- L08 pairs frames as L09 does: by the visual column of `┌` and `└`, closed frames only. A frame with no closing row is reported by L01 alone.
+- L08 pairs frames as L09 does: by the visual column of `┌` and `└`, closed frames only. Neither rule checks a frame with no closing row; L01 reports a `┌` with no `└` under it.
 - A new test file, `tests/lint-frame-pairs.test.ts`, covers frame characters in prose, an unclosed frame and a row after a nested frame.
-- `docs/lint-rules.md` says which frames L08 checks. The pairing requirement names the key of L08 and L09, and the frame-definition requirement no longer names L08 among the users of `iterateFrames`, which L08 does not use.
+- `docs/lint-rules.md` says which frames L08 checks. The pairing requirement names the key of L08 and L09, and the frame-definition requirement names L13, which uses `iterateFrames`, instead of L08, which does not.
 
 ## Impact
 
@@ -14,5 +14,5 @@ Affects `lib/lint/frame-geometry.ts`, `tests/lint-frame-pairs.test.ts` and `docs
 
 ## Non-goals
 
-- L01, which also reports the two prose lines of that archived spec: it matches single corners, not rows, and is left as it is.
-- The other users of `iterateFrames` named in the frame-definition requirement.
+- L01, which matches single corners, not rows, and is left as it is. It also reports the two prose lines of that archived spec. A frame whose bottom corners sit on different rows, each under its top corner, satisfies L01 but has no closing row, so no rule reports it; before, L08 measured such a frame to the end of the block.
+- The false L09 errors on two frames side by side with different heights, which L08 now repeats.
