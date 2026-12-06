@@ -15,13 +15,14 @@ All notable changes to this project are documented here.
 
 - `feynman-lint` writes complete JSON, GCC and explanation output when stdout
   is a pipe; before, the process could exit before the output drained (#19).
-- A failed read of the settings file no longer resets them, so a disabled
+- A failed read of the preferences file no longer resets it, so a disabled
   session hook stays disabled (#19).
-- An ordinary reinstall repairs a stale hook path and keeps unrelated hooks,
-  including empty groups and events (#19).
-- `bootstrap --force` keeps the previous export until the new one is complete
-  and restores it if the replacement fails; before, a failed copy left a
-  partial directory that a retry did not repair (#19, #31).
+- `install` and `uninstall` keep unrelated hooks, including empty groups and
+  events, and an ordinary reinstall repairs a stale hook path (#19).
+- `bootstrap` assembles the export in a staging directory next to the
+  destination: a failed first export leaves nothing behind, and `--force` keeps the previous export until
+  the new one is complete and restores it if the replacement fails. Before, a
+  failed copy left a partial directory that a retry did not repair (#19, #31).
 - `examples --random` help says that it prints a preview; `examples --name`
   prints the full example (#19).
 - `feynman lint --fix` leaves fenced blocks with a language tag, such as `ts`,
