@@ -3,6 +3,9 @@
 ## Question
 
 > Show me the old and new nginx config side by side so I can see what changed.
+>
+> Facts from us: the timeout is set as keepalive_timeout and proxy_read_timeout, both 30
+> before and 10 after.
 
 ## Without feynman
 

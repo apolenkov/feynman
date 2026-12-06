@@ -5,6 +5,9 @@
 > My API started returning intermittent 502s and latency jumped from 120ms to
 > 4s. I have Redis, API pods, and DB replicas. How should we triage and restore
 > service in the next 20 minutes?
+>
+> Facts from us: we have a queue fallback available, and the write path is security-sensitive,
+> so stopping writes is allowed if needed.
 
 ## Without feynman
 

@@ -4,6 +4,10 @@
 
 > Checkout API starts returning 500s at random intervals under normal load. How do we
 > isolate root cause without a full-service shutdown?
+>
+> Facts from us: our logs carry correlation ids grouped by checkout_id, and we have DB
+> pool saturation, cache hit rate and timeout metrics. We call the DB pool healthy when
+> saturation stays stable for 15 minutes.
 
 ## Without feynman
 
@@ -84,6 +88,6 @@ deployment diff   | feature flags + release notes  | no new high-risk delta
 
 ## Why this works
 
-Схема строит диагностику от гипотез к действиям: дерево сокращает пространство
-поиска, flow управляет последовательностью экспериментов, а приоритетный блок
-показывает, что лечится немедленно.
+The diagram builds the diagnosis from hypotheses to actions: the tree narrows the
+search space, the flow controls the order of experiments, and the priority block
+shows what to fix immediately.

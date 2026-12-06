@@ -4,6 +4,10 @@
 
 > How does our auth service connect to the user database and rate limiter?
 > Walk me through the request path.
+>
+> Facts from us: the endpoint is POST /auth/token. The rate limiter is Redis-based with 100
+> requests per 60 seconds per IP. Passwords are checked with bcrypt and tokens are JWTs
+> signed with RS256 and a 15 minute TTL.
 
 ## Without feynman
 

@@ -4,6 +4,10 @@
 
 > Walk me through exactly what happens when a client sends POST /api/login.
 > Include middleware, validation, and the response path.
+>
+> Facts from us: passwords are hashed with bcrypt and the session token is a JWT. Failed
+> validation returns 400, unknown user or wrong password 401, and a dependency timeout
+> 503/504; rate limiting and overload answer 429/503.
 
 ## Without feynman
 

@@ -4,6 +4,14 @@
 
 > We need to migrate billing from Provider A to Provider B. What is the safest rollout
 > sequence with fallback and acceptance gates?
+>
+> Facts from us: we can replay 30 days of traffic in dual-run mode. The rollout goes
+> through a 5% pilot, a 30% wave and then 100%, with an auto-scaling smoke check before
+> the 30% wave. Go/no-go gates are divergence_rate <= 1%, failed callbacks < 0.2%,
+> latency_p95 <= baseline + 20ms and no growth of the reconciliation queue. An error
+> rate above the threshold disables the 30% wave; critical incidents or a payment
+> failure spike mean fallback to A, which must complete in under 10 minutes and is
+> owned by on-call plus the fintech lead.
 
 ## Without feynman
 
@@ -39,11 +47,11 @@ Vendor comparison:
 
 ```
 Option A (keep)   | Option B (move)      | Hybrid (dual)
-------------------|----------------------|------------------
-steady risk       | new integration risk  | controlled transition
-low complexity     | higher validation    | higher ops cost
-higher cost risk   | lower long-term cost  | medium monitoring
-fast execution     | phased execution      | slower initial step
+------------------|----------------------|---------------------
+steady risk       | new integration risk | controlled transition
+low complexity    | higher validation    | higher ops cost
+higher cost risk  | lower long-term cost | medium monitoring
+fast execution    | phased execution     | slower initial step
 ```
 
 Go/no-go gates:
@@ -73,6 +81,6 @@ Execution priority:
 
 ## Why this works
 
-В миграции ключевая ценность — показывать не просто шаги, а условия перехода между
-ступенями. Поток делает это явно: переход к следующей стадии возможен только при
-прохождении метрик и готовности fallback.
+The key value in a migration is to show not just the steps but the conditions for moving
+between stages. The flow makes this explicit: the next stage is reachable only when the
+metrics pass and the fallback is ready.

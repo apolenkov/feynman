@@ -4,6 +4,9 @@
 
 > Show me the message sequence for a user login. Who calls whom, in what
 > order, and what comes back?
+>
+> Facts from us: login is POST /login with email and password, and the API checks the hash
+> with bcrypt.
 
 ## Without feynman
 

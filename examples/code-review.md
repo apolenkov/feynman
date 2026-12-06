@@ -5,6 +5,11 @@
 > Review this PR. It has a SQL injection vulnerability in the login handler,
 > a missing null check that could cause crashes, and a variable name that
 > doesn't follow conventions. How should I prioritize the fixes?
+>
+> Facts from us: the injection is at line 47 of the login handler. The null check is missing
+> at line 83 (user.profile access, crashes when a user has no profile row). The variable
+> usr_Obj at line 31 breaks our camelCase convention. Estimated fix time: 15 minutes, 5 minutes
+> and 2 minutes respectively.
 
 ## Without feynman
 

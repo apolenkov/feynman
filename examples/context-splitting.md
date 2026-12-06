@@ -5,6 +5,10 @@
 > We want to launch a new onboarding assistant next quarter. It touches web UI, backend,
 > legal review, and customer support. How should we split work so leadership can
 > understand risk, dependencies, and rollout order in one view?
+>
+> Facts from us: telemetry must emit onboarding_success and onboarding_fail. The assistant must
+> fall back to silent mode if latency exceeds 300ms, the kill-switch must work in under 2
+> minutes, and there is a 60-day rollback check after the pilot.
 
 ## Without feynman
 

@@ -5,6 +5,11 @@
 > Checkout error rate jumps during peak and latency is now above SLO. We need a
 > concrete action sequence for recovery, including who does what, when to rollback,
 > and when to stop doing damage-control.
+>
+> Facts from us: on-call acknowledges within 60 seconds. Our gates are P95 latency <= 700ms
+> (owner SRE), error budget burn <= 3% per 15 minutes (SRE), DB retry pressure <= 2x baseline
+> (Backend lead) and cache hit rate >= 78% (Platform lead). Containment uses queue throttling,
+> replica reads and a circuit breaker.
 
 ## Without feynman
 

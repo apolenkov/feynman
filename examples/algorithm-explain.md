@@ -4,6 +4,9 @@
 
 > Explain how a token-bucket rate limiter works. Walk through the state
 > machine and the per-request decision logic.
+>
+> Facts from us: an empty bucket returns HTTP 429 with a retry-after hint, a token is consumed
+> even if the request later fails, and state is stored as a counter plus a last_refill timestamp.
 
 ## Without feynman
 

@@ -4,6 +4,12 @@
 
 > We have a monthly release with API, web, and mobile changes. What gates and
 > rollback triggers do we need before and after deploy?
+>
+> Facts from us: gate owners are platform (migrations), product QA, SRE and infosec. Our bars
+> are migrations that pass a dry-run and stay backward-compatible, smoke tests covering 100% of
+> critical auth and checkout paths, error rate <= baseline + 0.2%, and zero new critical
+> security findings. Current status: staging deploy done, smoke tests in progress, security
+> gate pending, rollback drill ready, comms draft in progress.
 
 ## Without feynman
 

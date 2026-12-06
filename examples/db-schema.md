@@ -4,6 +4,10 @@
 
 > Show me the relationships between users, orders, and products.
 > Which tables are involved and how do they connect?
+>
+> Facts from us: users has a unique email, password_hash and created_at. orders has status,
+> total_amount and created_at. products has name, price and stock_count. Categories are a
+> separate table.
 
 ## Without feynman
 

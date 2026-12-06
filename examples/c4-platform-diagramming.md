@@ -5,6 +5,11 @@
 > Sketch a clean C4-style view for an AI documentation tool and show the
 > normal request flow. I want context, container split, component split, and a
 > clear status view for blockers.
+>
+> Facts from us: the web client talks to the gateway over HTTPS and REST, the gateway calls
+> the rule and quality services over gRPC and an external model provider for inference, and
+> templates live in S3. The gateway also does rate limiting, and a blocked response goes to a
+> recovery plan.
 
 ## Without feynman
 

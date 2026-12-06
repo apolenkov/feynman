@@ -4,6 +4,8 @@
 
 > What should a client do when it gets each HTTP error code from our API?
 > Give me a clear mapping I can hand to the frontend team.
+>
+> Facts from us: login is at /login and the health endpoint is /health.
 
 ## Without feynman
 

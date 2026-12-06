@@ -4,6 +4,9 @@
 
 > Draw the CI/CD pipeline for our monorepo. We run lint, test, and build in
 > parallel, then deploy to staging, run smoke tests, and promote to production.
+>
+> After the production deploy we also run a rollout health check and roll back automatically
+> if it reports degraded.
 
 ## Without feynman
 
