@@ -31,10 +31,12 @@ All notable changes to this project are documented here.
   before (#44).
 - The `install`, `bootstrap` and `doctor` banners print closed frames of equal
   width, and `feynman examples` prints one dash before the question (#45).
-- `feynman-lint` measures `⌛` and other emoji (East Asian Width W and F in
-  Unicode 17, emoji with U+FE0F, keycaps) as two columns, as terminals draw
-  them, so a frame that is level on screen no longer gets L01, L08 or L09
-  errors and `--fix` aligns it correctly (#49).
+- `feynman-lint` counts `⌛`, other emoji and the other characters with East
+  Asian Width W or F in Unicode 17 as two columns, as terminals draw them. A
+  character followed by U+FE0F, such as `⚠️`, and keycaps such as `1️⃣` count
+  as two columns too. A frame that is level on screen no longer gets L01, L08
+  or L09 errors, and `--fix` aligns it correctly. Frames padded for the old
+  one-column count now get L08 and L09 and need realigning (#49).
 - L02 reports a last `├──` at depth 2 or deeper that should be `└──`; before,
   another branch below with the same prefix hid it (#49).
 
@@ -53,11 +55,12 @@ All notable changes to this project are documented here.
 - Development dependencies are updated, including security fixes for fast-uri,
   minimatch and cross-spawn (#7, #34). The package still has no runtime
   dependencies.
-- The showcase examples `service-migration` and `bug-isolation` use only
-  the facts their question states, and their notes are in English (#48).
 - `docs/lint-rules.md` describes the L14 and L15 checks as the code runs
   them, and the public docs no longer name private paths or removed
   commands (#47).
+- The showcase examples `service-migration` and `bug-isolation` use only the
+  facts in their question and in the answer without feynman, and their notes
+  are in English (#48).
 - The README, the banner and the npm package description present feynman as an
   ASCII diagram linter. The explanation skill and the Codex session hook are
   marked experimental, with the results of three comparisons with ordinary
