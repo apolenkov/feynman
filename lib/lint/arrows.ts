@@ -12,11 +12,24 @@ function firstArrow(line: string, from: number): { index: number; length: number
 }
 
 export function hasFlowArrow(text: string): boolean {
-  return flowArrowIndex(text) !== -1;
+  return firstArrow(text, 0) !== undefined;
+}
+
+// The token list holds the shortest form of each arrow, so a longer shaft
+// (`──→`, `───>`, `--->`) is matched one or more characters into the arrow.
+// An arrow starts at its shaft: padding inserted before it, or a row split at
+// it, then never separates the shaft from the head. The walk back reads each
+// shaft character once, so a long run of `-` or `─` costs linear time.
+export function arrowStart(line: string, index: number): number {
+  const shaft = line[index] === '-' ? '-' : '─';
+  let start = index;
+  while (start > 0 && line[start - 1] === shaft) start--;
+  return start;
 }
 
 export function flowArrowIndex(line: string): number {
-  return firstArrow(line, 0)?.index ?? -1;
+  const first = firstArrow(line, 0);
+  return first === undefined ? -1 : arrowStart(line, first.index);
 }
 
 export function hasExactlyOneArrow(line: string): boolean {
