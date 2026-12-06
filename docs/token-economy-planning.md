@@ -80,7 +80,6 @@ overall avg      436     197   −55%
 ## Where it kicks in for plan writers
 
 · Any "write a plan for X" prompt in a session where the `SessionStart` hook is active
-· Plans the assistant writes to a markdown file, such as `plan.md`, in that session
 · The rules are injected into the session context; they do not depend on a
   file name or a planning tool
 
@@ -124,6 +123,3 @@ to subagents, keep the orchestrator lean.
 feynman ensures that every subagent response — including diagram-heavy planning
 output — stays compact. The orchestrator's context stays below the compaction
 threshold longer.
-
-See: [SUBAGENT-DELEGATION.md](https://github.com/apolenkov/core-principles/blob/main/docs/core/SUBAGENT-DELEGATION.md)
-in the core-principles repository for the full delegation principle.

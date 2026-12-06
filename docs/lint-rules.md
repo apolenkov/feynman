@@ -614,10 +614,15 @@ fixes — L11 silent (whitelisted), L13 fires. A unit test
 ## L14: Blank-Line Separation (severity: warn)
 
 **What:** A diagram block that touches prose without a blank line. The rule
-checks fenced blocks opened with a bare ``` fence (no language tag) whose
-content has box-drawing characters or a flow arrow. It warns when the line
-directly before the opening fence, or directly after the closing fence, is
-prose.
+checks fenced blocks opened with a bare ``` fence (no language tag) that the
+parser recognises as a diagram and whose content has a single-line
+box-drawing character (corners, vertical and horizontal bars, T-junctions,
+crosses) or a flow arrow. The parser accepts a block when box-drawing
+characters are at least 15% of its non-space characters, or it has tree
+lines, or a flow arrow next to a square-bracket label, or two square-bracket
+labels on one line, or `▲` / `▼` scale marks.
+It warns when the line directly before the opening fence, or directly after
+the closing fence, is prose.
 
 **Why:** Markdown parsers and terminal renderers depend on blank-line
 boundaries to detect block-level elements. A code fence that immediately
@@ -628,8 +633,12 @@ monospace rendering and breaking copy-paste fidelity.
 - The neighbouring line is blank, another code fence, a list item, or a heading.
 - The block starts at the top of the file or ends at the end of the file.
 - The block is indented (list-adjacent blocks).
-- The fence has a language tag such as `text`, or the block has no diagram
-  characters (plain code is not checked).
+- The fence has a language tag such as `text`.
+- The parser does not treat the block as a diagram, or it has neither a
+  single-line box-drawing character nor a flow arrow. Examples that are not
+  checked: a bare arrow line (`build → test`), a sentence with one incidental
+  `│`, a double-line frame (`╔═╗`), and a `|` pipe table. `[A] → [B]` is
+  checked.
 
 **Source:** [`L14_blank_line_separation`](../lib/lint/rules.ts)
 
@@ -685,7 +694,9 @@ ambiguous to auto-convert.
 
 **Whitelist (frame is kept as-is):**
 - Any inner line contains tree connectors (`├──` / `└──`).
-- Any inner line contains `│` twice or more (embedded table columns).
+- An inner line has two or more `│` between the frame borders (a table of
+  three or more columns). A two-column table in a frame (`│ name │ value │`)
+  is not excluded and is reported as prose.
 - Any inner line contains a flow arrow (for example `→`).
 - Every inner line matches a state marker (`← готов`, `✓ done`, `done`, etc.).
   This is a status frame; L11 handles its conversion path.
