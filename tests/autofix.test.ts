@@ -237,10 +237,10 @@ describe('autofix(text) — full document rewriting', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Shared frame definition with the linter (nextFrame consolidation)
+// Shared frame definition with the linter
 // ---------------------------------------------------------------------------
-// autofix detects frames using the SAME canonical nextFrame helper as the lint
-// rules (L08/L11/L12/L15): a frame's inner rows are the fully-bordered │ … │
+// autofix detects frames with the SAME iterateFrames helper as the lint
+// rules (L11/L12/L13/L15): a frame's inner rows are the fully-bordered │ … │
 // lines between the opener and the first matching closer found scanning forward,
 // even past a hole (blank line or stray prose). These cases pin the resulting
 // behaviour change. See openspec change consolidate-autofix-frame-iteration.

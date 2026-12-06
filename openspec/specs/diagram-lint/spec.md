@@ -400,7 +400,7 @@ modifying the input.
 ### Requirement: autofix and the linter share one frame definition
 
 Autofix and L08/L11/L12/L15 SHALL share the canonical frame definition
-(`nextFrame`). A frame SHALL stay within a fence-free segment and end at the
+(`iterateFrames` in `lib/lint/frames.ts`). A frame SHALL stay within a fence-free segment and end at the
 first matching same-indent closer. Its inner rows SHALL be fully bordered.
 Fenced sample frames are left untouched. Autofix MAY collapse empty non-inner
 lines during alignment. If any non-empty non-inner line is present, autofix
@@ -456,3 +456,12 @@ Autofix SHALL leave every line of a fence opened with a language tag unchanged, 
 
 - **WHEN** the same content sits in a plain ``` fence
 - **THEN** autofix repairs it as before
+
+### Requirement: lint rules and autofix pair frame rows with one function
+
+Every lint rule and autofix pass that pairs the opening and closing rows of a frame SHALL use `pairFrames` in `lib/lint/frames.ts`. An opening row SHALL pair with the nearest later closing row that has the same key, and a frame that starts inside a closed frame SHALL be skipped. Rules choose which rows open or close a frame, the key that pairs them, and which rows of a paired frame they check.
+
+#### Scenario: a frame inside a frame
+
+- **WHEN** a closed frame holds a nested frame and a row after the nested frame's closing row is wider than the opening row
+- **THEN** L09 reports that row against the outer frame's opening row and reports nothing for the nested frame

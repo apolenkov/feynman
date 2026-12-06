@@ -29,11 +29,6 @@
       "count": 2
     }
   },
-  "lib/lint/frame-geometry.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "lib/lint/parser.ts": {
     "max-lines-per-function": {
       "count": 1
