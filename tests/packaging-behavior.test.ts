@@ -293,7 +293,7 @@ function releaseRunner(failure: ReleaseFailure = 'none'): ReleaseCommandRunner {
       const script = path.join(path.dirname(home), 'packed', 'hooks', 'feynman-session-start.js');
       const codexHome = failure === 'home' ? '/wrong/home' : path.join(home, '.codex');
       const command = `FEYNMAN_HOME='${codexHome}' node '${script}'`;
-      if (failure === 'stale-hook') return result(`│ hook:     ${script}\n`);
+      if (failure === 'stale-hook') return result(`│ hook:     ${script} │\n`);
       fs.writeFileSync(
         settings,
         JSON.stringify({
@@ -307,7 +307,7 @@ function releaseRunner(failure: ReleaseFailure = 'none'): ReleaseCommandRunner {
           },
         }),
       );
-      return result(`│ hook:     ${failure === 'displayed-hook' ? '/wrong/hook.js' : script}\n`);
+      return result(`│ hook:     ${failure === 'displayed-hook' ? '/wrong/hook.js' : script} │\n`);
     }
     if (args[0] === 'doctor') return result(failure === 'doctor' ? 'Status: BAD' : 'Status: OK');
     if (args[0] === '--json')

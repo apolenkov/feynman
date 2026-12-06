@@ -3,6 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { readState } from '../adapters/state-store.ts';
 import { c } from '../cli/ansi.ts';
+import { printFrame } from '../cli/frame.ts';
 import {
   inspectJsonConfig,
   isSessionStartHookCommand,
@@ -26,15 +27,7 @@ function renderCheck(check: DoctorCheck): string {
 }
 
 function renderDoctorReport(checks: readonly DoctorCheck[]): void {
-  const rendered = checks.map(renderCheck);
-  const stripped = rendered.map((line) => line.replace(/\x1b\[[0-9;]*m/g, ''));
-  const innerW = Math.max(Math.max(...stripped.map((line) => line.length)) + 2, 48);
-  const title = 'feynman doctor Codex ';
-  console.log(`┌─ ${title}${'─'.repeat(Math.max(1, innerW - title.length - 1))}┐`);
-  rendered.forEach((line, i) => {
-    console.log(`│ ${line}${' '.repeat(Math.max(0, innerW - 1 - (stripped[i]?.length ?? 0)))}│`);
-  });
-  console.log(`└${'─'.repeat(innerW)}┘`);
+  printFrame('feynman doctor Codex', checks.map(renderCheck));
   const failCount = checks.filter((check) => check.info !== true && !check.pass).length;
   console.log(failCount === 0 ? c.green('Status: OK') : c.red(`Status: ISSUES (${failCount})`));
 }

@@ -13,6 +13,7 @@ import {
 } from '../adapters/codex-config.ts';
 import { SESSION_HOOK_PATH, sessionStartHookCommand } from '../adapters/codex-hook.ts';
 import { removeActiveFlag } from '../adapters/state-store.ts';
+import { printFrame } from '../cli/frame.ts';
 
 const HOME = os.homedir();
 
@@ -76,13 +77,17 @@ export function cmdInstall(opts: Readonly<{ force: boolean }>): void {
   }
   const tc = codexConfig();
   console.log('');
-  console.log('┌─ feynman installed ──────────────────────────────────────────┐');
-  console.log('│ client:   Codex');
-  console.log(`│ hook:     ${SESSION_HOOK_PATH}`);
-  console.log(`│ config:   ${tc.settingsPath.replace(HOME, '~')}`);
-  console.log(`│ state:    ${tc.statePath.replace(HOME, '~')}`);
-  console.log(`│ flag:     ${tc.flagPath.replace(HOME, '~')}`);
-  console.log('└──────────────────────────────────────────────────────────────┘');
+  printFrame(
+    'feynman installed',
+    [
+      'client:   Codex',
+      `hook:     ${SESSION_HOOK_PATH}`,
+      `config:   ${tc.settingsPath.replace(HOME, '~')}`,
+      `state:    ${tc.statePath.replace(HOME, '~')}`,
+      `flag:     ${tc.flagPath.replace(HOME, '~')}`,
+    ],
+    62,
+  );
   console.log('');
   console.log('Open /hooks in Codex, review and trust the Feynman hook, then start a new session.');
   process.exit(0);
