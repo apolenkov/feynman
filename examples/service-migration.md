@@ -16,63 +16,26 @@ full traffic with manual approval and rollback checkpoints.
 Migration ladder:
 
 ```
-[Dual-run mode]
+[Read mode: A and B both enabled]
       |
       v
-[Replay 30 days of traffic]
+[Compare charge outcomes for a sample of users]
       |
       v
-[Compare divergence <= 1%]
+[Pilot on low-risk plans]
       |
       v
-[Pilot 5% users]
+[Staged migration to full traffic on B]
+  gate per stage: manual approval
+  fallback per stage: rollback checkpoint
       |
       v
-[Auto-scaling smoke] --> [Pilot 30% users] --> [100% rollout]
-      |
-      +--> [Error rate > threshold] --> [Disable 30% wave]
-      |
-      +--> [Critical incidents] --> [Fallback to A]
-```
-
-Vendor comparison:
-
-```
-Option A (keep)   | Option B (move)      | Hybrid (dual)
-------------------|----------------------|------------------
-steady risk       | new integration risk  | controlled transition
-low complexity     | higher validation    | higher ops cost
-higher cost risk   | lower long-term cost  | medium monitoring
-fast execution     | phased execution      | slower initial step
-```
-
-Go/no-go gates:
-
-- divergence_rate <= 1%
-- failed callbacks < 0.2%
-- latency_p95 <= baseline + 20ms
-- reconciliation queue no growth
-
-Fallback playbook:
-
-- trigger: payment failure spike
-- action: switch traffic to A
-- deadline: < 10 minutes
-- owner: on-call + fintech lead
-
-Execution priority:
-
-```
-▲ high
-  reconciliation accuracy
-  callback reliability
-▼ low
-  brand messaging tweaks
-  custom dashboard layout
+[Full traffic on B]
 ```
 
 ## Why this works
 
-В миграции ключевая ценность — показывать не просто шаги, а условия перехода между
-ступенями. Поток делает это явно: переход к следующей стадии возможен только при
-прохождении метрик и готовности fallback.
+The ladder puts the steps in one order, and the staged migration carries its
+acceptance gate (manual approval) and its fallback (a rollback checkpoint) as
+attributes. The reader sees where the gates and the fallback from
+the question sit in the sequence.
