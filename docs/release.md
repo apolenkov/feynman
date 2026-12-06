@@ -143,7 +143,7 @@ This is what the repository history shows about them.
   release files of `scripts/feynman-bump.ts`: `package.json`,
   `package-lock.json`, `plugins/feynman/.codex-plugin/plugin.json` and
   `CHANGELOG.md`.
-- `ff2a123` (02:56, seven minutes later), "fix(release): restore verified source
+- `ff2a123` (02:56, about six minutes later), "fix(release): restore verified source
   after rehearsal isolation failure", reverts exactly those five lines. The
   history was not rewritten, so both commits stay in it.
 - `509383f` (04:08) adds `tests/helpers/git-environment.ts`. Its
