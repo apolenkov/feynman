@@ -27,6 +27,11 @@ function run(home: string, args: string[], entrypoint = CLI) {
   });
   return { status: result.status ?? 1, stdout: result.stdout || '', stderr: result.stderr || '' };
 }
+function hasHookRow(stdout: string, hook: string): boolean {
+  return stdout
+    .split('\n')
+    .some((line) => line.startsWith(`│ hook:     ${hook} `) && line.endsWith('│'));
+}
 function configPath(home: string): string {
   return path.join(home, '.codex', 'hooks.json');
 }
@@ -201,7 +206,7 @@ describe('feynman CLI', () => {
       assert.equal(first.status, 0, first.stderr);
       assert.equal(sessionStartGroups(home).length, 1);
       const hook = path.join(ROOT, 'hooks', 'feynman-session-start.ts');
-      assert.ok(first.stdout.split('\n').includes(`│ hook:     ${hook}`));
+      assert.ok(hasHookRow(first.stdout, hook));
       assert.deepEqual(commandsInSessionStart(home), [expectedSessionCommand(home, hook)]);
       const priorConfig = fs.readFileSync(configPath(home), 'utf8');
       const repeat = run(home, ['install']);
@@ -248,7 +253,7 @@ describe('feynman CLI', () => {
 
       const repaired = run(home, ['install']);
       assert.equal(repaired.status, 0, repaired.stderr);
-      assert.ok(repaired.stdout.split('\n').includes(`│ hook:     ${hook}`));
+      assert.ok(hasHookRow(repaired.stdout, hook));
       assert.deepEqual(readConfig(home), {
         ...config,
         hooks: {
