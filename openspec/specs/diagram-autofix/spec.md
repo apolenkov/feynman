@@ -8,7 +8,7 @@ the fix lines rows up without splitting what the author drew.
 
 ### Requirement: autofix aligns arrow heads
 
-Autofix SHALL treat two or more consecutive rows that each hold exactly one flow arrow as a group, and align the group when its arrow heads lie within 3 display columns of each other. It SHALL change only the space between the row text and the arrow, keeping at least one space, so that every head lands in one column. Within a group, heads that share a column before the run SHALL share a column after it.
+The arrow alignment step of autofix SHALL treat two or more consecutive rows that each hold exactly one flow arrow as a group, and align the group when its arrow heads lie within 3 display columns of each other. It SHALL change only the space between the row text and the arrow, keeping at least one space, so that every head lands in one column. Within a group, heads that share a column before the step SHALL share a column after it.
 
 #### Scenario: heads aligned by shaft length
 

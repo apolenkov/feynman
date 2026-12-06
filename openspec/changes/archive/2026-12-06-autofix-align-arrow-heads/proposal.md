@@ -6,7 +6,7 @@
 
 The arrow pass measures where each arrow head lies, not where the arrow starts. A group of consecutive rows with one flow arrow each is aligned when its heads lie within 3 display columns of each other, and the pass sets the space between the row text and the arrow so that every head lands in one column. Heads in a group that already share a column keep sharing one. A row whose arrow continues a box-drawing connector (`├──→`, `└──→`, `╰──→`) or starts the row after its indentation is never rewritten: the other rows of its group line up with it, or the group stays as it is when they cannot.
 
-For a group whose arrows have the same width and that has no such row, the result is the same as before. A group whose arrows start in one column but have shafts of different lengths is now rewritten so that the heads meet: `Build ─→ Test` / `Ship ───→ Done` becomes `Build  ─→ Test` / `Ship ───→ Done`.
+For a group whose arrows have the same width and that has no such row, the result is the same as before. A group whose arrows start in one column but have shafts of different lengths is now rewritten so that the heads meet: `Build ─→ Test` / `Ship ───→ Done` becomes `Build  ─→ Test` / `Ship ───→ Done`. A tree branch such as `└──→ c` now stays in its group instead of ending it, so text rows next to it are left as they are when their heads cannot meet its head.
 
 ## Impact
 
@@ -18,6 +18,7 @@ Affects `lib/lint/arrows.ts`, `lib/lint/align-rows.ts`, their tests and `docs/li
 - Reporting misaligned arrows as a lint diagnostic.
 - The junction (`──┐`) and separator passes.
 - Arrows glued to ordinary text: `[x]-->` still gets one space before the arrow, as before.
-- Other arrow shapes (`<──→`, `<-->`, `══→`, `━━→`, `-→`) and ASCII trees (`+-->`): alignment treats them as before.
+- Other arrow shapes (`<──→`, `<-->`, `-→`) and ASCII trees (`+-->`): alignment treats them as before and can still split them. `══→` and `━━→` rows count as rows that cannot move, since `═` and `━` are box-drawing characters.
+- The junction pass: it runs after arrow alignment and can still move an arrow that follows a junction (`──┤ →`).
 - Keeping heads in one column across groups separated by other lines.
 - Moving the autofix requirements already in `diagram-lint` to `diagram-autofix`.

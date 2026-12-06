@@ -146,8 +146,11 @@ it('parses generated arrow rows and aligns them idempotently without changing la
       for (let i = 0; i < rows.length; i++)
         for (let j = i + 1; j < rows.length; j++)
           if (before[i] === before[j]) assert.equal(after[i], after[j]);
+      const near = Math.max(...before) - Math.min(...before) <= 3;
+      // Without a row that cannot move, a group whose heads lie within 3 columns is aligned.
+      if (near && rows.every((r) => !r.fixed)) assert.equal(new Set(after).size, 1);
       if (fixed === input) return;
-      assert.ok(Math.max(...before) - Math.min(...before) <= 3);
+      assert.ok(near);
       assert.equal(new Set(after).size, 1);
       // Without a row that cannot move, the row that sets the column has one space.
       if (rows.every((r) => !r.fixed))
