@@ -200,7 +200,9 @@ export function main(argv: readonly string[] = process.argv.slice(2)): void {
   if (parsed.kind === 'fix') {
     // Every file is attempted, so one unreadable file does not leave the others unrepaired.
     const statuses = parsed.filePaths.map(fixFile);
-    process.exit(statuses.includes(2) ? 2 : 0);
+    // exitCode, not exit(): a pipe may still hold the stderr messages of many failed files.
+    process.exitCode = statuses.includes(2) ? 2 : 0;
+    return;
   }
 
   const { input, ...options } = parsed;

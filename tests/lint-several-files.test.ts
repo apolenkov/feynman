@@ -66,6 +66,18 @@ describe('feynman-lint with several files', () => {
     );
   });
 
+  it('leaves an unreadable file out of the JSON array and exits 2', (t) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'feynman-several-'));
+    t.after(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+    const missing = path.join(dir, 'missing.md');
+    const { status, stdout, stderr } = run(['--json', missing, valid]);
+    assert.equal(status, 2);
+    assert.match(stderr, /file not found/);
+    assert.deepEqual(parseJson(stdout), [{ file: valid, passed: true, issues: [] }]);
+  });
+
   it('repairs every file with --fix, even when another one is missing', (t) => {
     const dir = mkdtempSync(path.join(tmpdir(), 'feynman-several-'));
     t.after(() => {

@@ -1,5 +1,6 @@
 - [x] Collect every file argument in `parseArguments` (`filePaths`), keep stdin precedence and the `--fix` with `-` error. Touches `bin/cli/lint-arguments.ts`.
 - [x] Check each file, print per-file output, combine the exit codes, print the JSON array for several files, and repair each file under `--fix`. Touches `bin/feynman-lint.ts`.
+- [x] Change the wording of the `diagram-lint` requirement "CLI accepts a file path or stdin" to one or more paths and an object or an array. Touches `openspec/specs/diagram-lint/spec.md`.
 - [x] Update the usage text, the help texts and the README. Touches `bin/cli/lint-arguments.ts`, `bin/cli/help.ts`, `tests/fixtures/r04/help.txt`, `README.md`.
 - [x] Test the parser, the exit codes, the unreadable file, the JSON array and `--fix` on several files. Touches `tests/lint-several-files.test.ts`, `tests/lint-arguments.test.ts`, `tests/lint-arguments-golden.test.ts`, `tests/commands-coverage.test.ts`.
 - [x] Drop the size exceptions and suppressions that the split made stale; move the mutation permission of `main` to its new hash. Touches `tests/fixtures/size-policy.json`, `tests/fixtures/mutation-policy.json`, `eslint-suppressions.json`.

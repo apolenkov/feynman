@@ -19,7 +19,8 @@
 - **WHEN** `feynman-lint --json` runs with one file
 - **THEN** stdout is one JSON object, as before
 - **WHEN** it runs with several files
-- **THEN** stdout is one JSON array with one report per file, in argument order
+- **THEN** stdout is one JSON array with one report per readable file, in argument order, each with its `file`
+- **AND** an unreadable file has no report; it is named on stderr and the exit code is 2
 
 #### Scenario: repair under --fix
 
