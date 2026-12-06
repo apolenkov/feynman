@@ -36,7 +36,8 @@ about the skill's benefit.
   5. no skill answer to the unseen or seen tasks has a material error, and no
      skill answer has an instruction violation, by either judge.
 - Before the freeze the plan allows only two additions, each by its own commit:
-  a replacement generating model and the exact identifiers of the two judges.
+  a replacement generating model if `gpt-5.6-luna` is not offered, and the
+  exact identifiers of the two judges.
   Nothing else in the plan changes, before or after the freeze. The freeze file
   records the hashes of the plan, the skill, every task file and the runner
   before the first model call.
@@ -57,5 +58,6 @@ Until the result is known, the README keeps calling the skill experimental, and
 the hook text stays as it is. The report keeps every attempt, failure,
 per-judge record and disagreement, whatever the outcome. The
 `repository-quality` spec already requires a comparison under a plan fixed in
-advance and the experimental label after a failure; this ADR adds that only a
-new decision by the owner opens another attempt.
+advance and the experimental label after a failure; with the plan, this ADR
+records that only a new decision by the owner opens another comparison after a
+failure.
