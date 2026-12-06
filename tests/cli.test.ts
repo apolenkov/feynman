@@ -30,7 +30,7 @@ function run(home: string, args: string[], entrypoint = CLI) {
 function hasHookRow(stdout: string, hook: string): boolean {
   return stdout
     .split('\n')
-    .some((line) => line.startsWith(`│ hook:     ${hook} `) && line.endsWith('│'));
+    .some((line) => line.endsWith(' │') && line.replace(/ +│$/, '') === `│ hook:     ${hook}`);
 }
 function configPath(home: string): string {
   return path.join(home, '.codex', 'hooks.json');

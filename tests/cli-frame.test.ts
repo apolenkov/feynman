@@ -1,5 +1,6 @@
 // Console banners must be closed frames: equal terminal width on every row and
-// a clean `feynman lint --strict` when pasted into a fenced block.
+// no lint findings in a fenced block other than the economy advisories L11, L12
+// and L15, which flag any frame of key: value rows.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
