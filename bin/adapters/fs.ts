@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Read one byte beyond the limit so growth after opening cannot bypass the cap.
+/* eslint-disable feynman/no-local-mutation -- An offset tracks short reads into a size-capped local
+   buffer on the same descriptor. Test: tests/bounded-file.test.ts. */
 export function readLimitedFile(file: string, limit: number, tooLarge: () => never): Buffer {
   const fd = fs.openSync(file, 'r');
   try {
@@ -20,6 +22,7 @@ export function readLimitedFile(file: string, limit: number, tooLarge: () => nev
     fs.closeSync(fd);
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 /** Replace complete file contents only after the new bytes are safely written. */
 export function atomicWrite(filePath: string, content: string): void {

@@ -2,6 +2,7 @@ import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { visualCharacters } from './width.ts';
 import { DIAGRAM_CHAR_RE } from './frame-economy.ts';
 import { hasFlowArrow } from './arrows.ts';
+import { fenceOpening, splitLines } from './fences.ts';
 export type { Issue } from './lint-diagnostics.ts';
 export type { ASTNode } from './lint-diagnostics.ts';
 export { L02_tree_chars } from './flow-rules.ts';
@@ -26,6 +27,9 @@ export { L15_homogeneous_frame } from './frame-economy.ts';
 // Every ─┐ must have a matching ─┘ at the same column.
 // Vertical │ chars must align between top and bottom.
 // ---------------------------------------------------------------------------
+/* eslint-disable-next-line max-lines-per-function -- Keep the diagnostic order visible. L01 groups
+   corners by type, searches for opposing corners, then emits the four groups of closure errors in
+   order. Test: tests/lint-golden.test.ts. */
 export function L01_box_closure(ast: ASTNode): Issue[] {
   if (!ast.content) return [];
 
@@ -136,7 +140,7 @@ export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined)
   // a diagram node offsets reported lines by its startLine.
   const text = typeof textOrAst === 'string' ? textOrAst : (textOrAst?.content ?? '');
   const lineOffset = typeof textOrAst === 'string' ? 0 : (textOrAst?.startLine ?? 1) - 1;
-  const lines = text.split('\n');
+  const lines = splitLines(text);
   // Word = run of letters/digits/_/-, including Cyrillic via \p{L}.
   const tokenRe = /[\p{L}\p{N}_-]+/gu;
   return lines.flatMap((line, i) =>
@@ -174,6 +178,10 @@ export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined)
 // Skips: indented/list-adjacent blocks, blocks at file boundaries.
 // ---------------------------------------------------------------------------
 
+/* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction. L14
+   splits the text and checks the rows before and after a fenced block, returning warnings in that
+   order. The registry records this size as it was found, without changing implementation sources.
+   Extraction belongs in a separate behavior-preserving change. Test: tests/lint-golden.test.ts. */
 export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue[] {
   if (ast.content.length === 0) return [];
 
@@ -183,15 +191,15 @@ export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue
   // Indented / list-adjacent blocks: be lenient.
   if (ast.indent > 0) return [];
 
-  const lines = fullText.split('\n');
+  const lines = splitLines(fullText);
 
   // Determine whether this is a fenced block.
   // Parser: startLine = 1-based first content line; opening ``` is at (startLine-1) 1-based
   // = (startLine-2) 0-indexed.
   const openFenceLi = ast.startLine - 2; // 0-indexed
   if (openFenceLi < 0) return []; // startLine <= 1 — can't be a fenced block
-  const openFenceLine = lines[openFenceLi]?.trim() ?? '';
-  if (openFenceLine !== '```') return []; // not a fenced block — standalone
+  const opening = fenceOpening(lines[openFenceLi] ?? '');
+  if (opening === undefined || opening.tagged) return []; // not a fenced block — standalone
 
   // Closing fence is at endLine (1-based) = (endLine-1) 0-indexed.
   // For fenced blocks the parser sets endLine to the line index of the closing ```.
@@ -205,7 +213,7 @@ export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue
     const trimmed = line.trim();
     const isExempt =
       trimmed === '' ||
-      trimmed.startsWith('```') ||
+      fenceOpening(line) !== undefined ||
       /^\s*(?:[-*+]|\d+\.)\s/.test(line) ||
       trimmed.startsWith('#');
     return isExempt
@@ -230,7 +238,7 @@ export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue
     const trimmed = line.trim();
     const isExempt =
       trimmed === '' ||
-      trimmed.startsWith('```') ||
+      fenceOpening(line) !== undefined ||
       /^\s*(?:[-*+]|\d+\.)\s/.test(line) ||
       trimmed.startsWith('#');
     return isExempt

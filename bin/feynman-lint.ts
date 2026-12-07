@@ -45,6 +45,8 @@ function readTextFile(filePath: string): TextFileRead {
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- Invocation-owned stream buffer accumulates stdin
+   until end and never aliases caller data. Test: tests/commands-coverage.test.ts. */
 function readStdin(onEnd: (contents: string) => void): void {
   let inputBuffer = '';
   process.stdin.setEncoding('utf8');
@@ -55,6 +57,7 @@ function readStdin(onEnd: (contents: string) => void): void {
     onEnd(inputBuffer);
   });
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function explainFrames(text: string): ExplainEntry[] {
   if (!text.includes('┌')) return [];
@@ -187,6 +190,9 @@ function lintFiles(paths: readonly string[], options: LintOptions): 0 | 1 | 2 {
 
 // Exporting the entrypoint keeps the CLI testable without spawning a second
 // process (which Node's coverage collector cannot merge).
+/* eslint-disable feynman/no-local-mutation -- The CLI boundary records the lint status for stdin,
+   files and --fix, letting stdout and stderr drain before process exit. Test:
+   tests/lint-execution.test.ts. */
 export function main(argv: readonly string[] = process.argv.slice(2)): void {
   const parsed = parseArguments(argv);
   if (parsed.kind === 'help') {
@@ -216,5 +222,6 @@ export function main(argv: readonly string[] = process.argv.slice(2)): void {
     process.exitCode = lintFiles(input.paths, options);
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) main();

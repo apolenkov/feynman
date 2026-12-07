@@ -20,6 +20,9 @@ import { cmdDoctor } from './commands/doctor.ts';
 import { cmdState } from './commands/state.ts';
 
 /** Dispatch one CLI invocation; exported so all public routes are testable. */
+/* eslint-disable-next-line max-lines-per-function -- The dispatcher delegates valid commands.
+   Install, uninstall and doctor reject extra arguments inline. CLI tests check the install and
+   doctor failures. Test: tests/cli.test.ts. */
 export function main(argv: readonly string[] = process.argv.slice(2)): void {
   const sub = argv[0];
   const rest = argv.slice(1);

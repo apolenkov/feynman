@@ -35,6 +35,9 @@ export function decodeHookCommand(encoded: string): string {
   return command;
 }
 
+/* eslint-disable feynman/no-local-mutation -- Invocation-owned stream buffer collects at most 4 MiB
+   while tracking byte count and awaiting unchanged output relay. Test:
+   tests/capture-evaluation-hook.test.ts. */
 async function readAndRelay(
   source: Readable,
   target: Writable,
@@ -66,7 +69,12 @@ async function readAndRelay(
     target.off('error', stop);
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
+/* eslint-disable feynman/no-local-mutation -- A new digest builder hashes the observed hook output
+   before exposing the finalized digest. Test: tests/capture-evaluation-hook.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- Long failure and cleanup path; the standard
+   keeps try/finally at the operation boundary. Test: tests/capture-evaluation-hook.test.ts. */
 export async function captureHook(options: Readonly<HookCaptureOptions>): Promise<number> {
   const originalCommand = decodeHookCommand(options.encodedCommand);
   // Fail before executing anything if evidence cannot be created or already exists.
@@ -122,7 +130,10 @@ export async function captureHook(options: Readonly<HookCaptureOptions>): Promis
     fs.closeSync(capture);
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary exposes the child and relay
+   outcome through process status. Test: tests/capture-evaluation-hook.test.ts. */
 export async function hookCaptureMain(args: readonly string[]): Promise<void> {
   try {
     const [encodedCommand] = args;
@@ -147,6 +158,7 @@ export async function hookCaptureMain(args: readonly string[]): Promise<void> {
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 if (
   process.argv[1] !== undefined &&

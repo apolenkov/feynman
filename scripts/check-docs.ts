@@ -128,6 +128,11 @@ function readInput(file: string, required: boolean): string | null | undefined {
   }
 }
 
+// Examples show what the skill should produce, so a lint warning in one fails too.
+function lintArguments(lint: string, file: string): string[] {
+  return /^examples[\\/]/.test(file) ? [lint, file, '--strict'] : [lint, file];
+}
+
 export function checkDocs(root = ROOT): DocsCheckResult {
   const extension = sourceExtension(root);
   const lint = path.join(root, 'bin', `feynman-lint${extension}`);
@@ -153,7 +158,7 @@ export function checkDocs(root = ROOT): DocsCheckResult {
 
   const lintFailures = files.flatMap((file) => {
     if (driftReadFailures.includes(file)) return [];
-    const result = spawnSync(process.execPath, [lint, file], {
+    const result = spawnSync(process.execPath, lintArguments(lint, file), {
       cwd: root,
       encoding: 'utf8',
       env: { ...process.env, NO_COLOR: '1' },

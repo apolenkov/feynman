@@ -237,10 +237,10 @@ describe('autofix(text) — full document rewriting', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Shared frame definition with the linter (nextFrame consolidation)
+// Shared frame definition with the linter
 // ---------------------------------------------------------------------------
-// autofix detects frames using the SAME canonical nextFrame helper as the lint
-// rules (L08/L11/L12/L15): a frame's inner rows are the fully-bordered │ … │
+// autofix detects frames with the SAME iterateFrames helper as the lint
+// rules (L11/L12/L13/L15): a frame's inner rows are the fully-bordered │ … │
 // lines between the opener and the first matching closer found scanning forward,
 // even past a hole (blank line or stray prose). These cases pin the resulting
 // behaviour change. See openspec change consolidate-autofix-frame-iteration.
@@ -875,6 +875,39 @@ describe('autofix(text) — frame conversion keeps arrows whole', () => {
       autofix(before, options),
       ['```', '- Build ──→ Test', '- Deploy', '```'].join('\n'),
     );
+  });
+
+  it('keeps a left head with its shaft in dot-leader rows', () => {
+    const before = [
+      '```',
+      '┌───────────────────┐',
+      '│ API <──→ Queue    │',
+      '│ Queue <──→ Worker │',
+      '└───────────────────┘',
+      '```',
+    ].join('\n');
+    assert.equal(
+      autofix(before, options),
+      ['```', 'API   .... <──→ Queue', 'Queue .... <──→ Worker', '```'].join('\n'),
+    );
+  });
+
+  it('keeps a left head with its shaft in bullet rows that line up', () => {
+    for (const arrow of ['←──→', '<──→', '<-->']) {
+      const before = [
+        '```',
+        '┌──────────────────┐',
+        '│ a ' + arrow + ' b       │',
+        '│ bbbb ' + arrow + ' c    │',
+        '│ Deploy           │',
+        '└──────────────────┘',
+        '```',
+      ].join('\n');
+      assert.equal(
+        autofix(before, options),
+        ['```', '- a    ' + arrow + ' b', '- bbbb ' + arrow + ' c', '- Deploy', '```'].join('\n'),
+      );
+    }
   });
 });
 

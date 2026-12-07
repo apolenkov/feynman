@@ -194,11 +194,14 @@ export function highlightExitCode(
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary assigns status after the
+   reversible edit and any restoration finish. Test: tests/maintenance-scripts.test.ts. */
 export function highlightMain(
   argv: readonly string[] = process.argv.slice(2),
   environment: HighlightEnvironment = createHighlightEnvironment(DEFAULT_ROOT),
 ): void {
   process.exitCode = highlightExitCode(argv, environment);
 }
+/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) highlightMain();

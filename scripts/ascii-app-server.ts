@@ -30,6 +30,10 @@ export type HookTrustRunner = (
   cwd: string,
 ) => Promise<HookTrustResult>;
 
+/* eslint-disable feynman/no-local-mutation -- Each reader owns its bounded stdout capture, pending
+   JSON line, and raw byte count. Test: tests/ascii-evaluation-runner.test.ts. Nested pushChunk: A
+   forward byte cursor updates the owned line and capture once per segment through the terminal
+   reply or byte cap. Test: tests/ascii-evaluation-runner.test.ts. */
 function appServerStdout(
   handleLine: (line: string) => void,
   settled: () => boolean,
@@ -65,6 +69,7 @@ function appServerStdout(
     },
   };
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function handleDiscoveryLine(
   line: string,
@@ -82,6 +87,14 @@ function handleDiscoveryLine(
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- Each discovery invocation owns its stderr capture and
+   handshake state. Test: tests/ascii-evaluation-runner.test.ts. Nested finish: Each invocation
+   marks its app-server response settled once and terminates its owned child process. Test:
+   tests/ascii-evaluation-runner.test.ts. Nested sendSkillsRequest: Invocation-local guard sends the
+   skills discovery RPC exactly once after initialization. Test:
+   tests/ascii-evaluation-runner.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- App-server discovery moved as a unit; request,
+   timeout and cleanup share one promise lifecycle. Test: tests/ascii-evaluation-runner.test.ts. */
 export async function discoverInstalledSkills(
   environment: Readonly<NodeJS.ProcessEnv>,
   cwd: string,
@@ -101,6 +114,9 @@ export async function discoverInstalledSkills(
     method: 'skills/list',
     params: { cwds: [cwd], forceReload: true },
   });
+  /* eslint-disable-next-line max-lines-per-function -- Promise executor that owns the discovery
+     child process, timeout and cleanup; counted separately from its caller. Test:
+     tests/ascii-evaluation-runner.test.ts. */
   return await new Promise((resolve) => {
     const child = spawn('codex', ['app-server', '--listen', 'stdio://'], {
       cwd,
@@ -157,6 +173,7 @@ export async function discoverInstalledSkills(
     child.stdin.write(`${initialize}\n`);
   });
 }
+/* eslint-enable feynman/no-local-mutation */
 
 interface ListedHook {
   readonly key: unknown;
@@ -209,10 +226,22 @@ function trustedSessionStartCount(value: unknown): number {
   ).length;
 }
 
+/* eslint-disable feynman/no-local-mutation -- Each hook trust invocation owns its stderr capture
+   and retains the handshake result. Test: tests/ascii-evaluation-runner.test.ts. Nested finish:
+   Each invocation marks its app-server response settled once and terminates its owned child
+   process. Test: tests/ascii-evaluation-runner.test.ts. Nested handleTrustLine: The trust handshake
+   retains the two list replies in invocation-local fields for evidence. Test:
+   tests/ascii-evaluation-runner.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- App-server hook trust moved as a unit;
+   request, timeout and cleanup share one promise lifecycle. Test:
+   tests/ascii-evaluation-runner.test.ts. */
 export async function trustInstalledHooks(
   environment: Readonly<NodeJS.ProcessEnv>,
   cwd: string,
 ): Promise<HookTrustResult> {
+  /* eslint-disable-next-line max-lines-per-function -- Promise executor that owns the trust child
+     process, timeout and cleanup; counted separately from its caller. Test:
+     tests/ascii-evaluation-runner.test.ts. */
   return await new Promise((resolve) => {
     const child = spawn('codex', ['app-server', '--listen', 'stdio://'], {
       cwd,
@@ -305,3 +334,4 @@ export async function trustInstalledHooks(
     });
   });
 }
+/* eslint-enable feynman/no-local-mutation */

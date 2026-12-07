@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // lib/lint/parser.ts — ASCII diagram block parser
 // Returns AST: [{type:'diagram', content, startLine, endLine, indent}]
-// Detection: ``` fences (generic only) OR standalone blocks of ≥3 non-space chars
+// Detection: plain fenced blocks (fence rule in fences.ts) OR standalone blocks of ≥3 non-space chars
 // with ≥15% box-drawing chars or a tree, flow, priority or table pattern
 // Zero deps. ESM only.
 
 import { hasFlowArrow } from './arrows.ts';
 import { boxes } from './boxes.ts';
+import { fenceOpening, nextFenceLine, splitLines } from './fences.ts';
 
 // Box-drawing Unicode specifically (high-confidence indicators)
 const BOX_DRAWING_CHARS = new Set([
@@ -42,6 +43,8 @@ interface DiagramCharStats {
   readonly nonSpaceCount: number;
 }
 
+/* eslint-disable feynman/no-local-mutation -- Local counters collect non-whitespace and
+   drawing-character totals in a single pass. Test: tests/lint-bounded-work.test.ts. */
 function countDiagramChars(text: string): DiagramCharStats {
   let boxDrawingCount = 0;
   let nonSpaceCount = 0;
@@ -52,6 +55,7 @@ function countDiagramChars(text: string): DiagramCharStats {
   }
   return { boxDrawingCount, nonSpaceCount };
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function isProseLine(line: string): boolean {
   const trimmed = line.trim();
@@ -104,6 +108,9 @@ function looksLikeDiagram(lines: readonly string[]): boolean {
 
 // On a rejected block, a suffix cannot introduce a structural indicator. Its
 // character density and all-prose classification can still change.
+/* eslint-disable feynman/no-local-mutation -- A backward cursor accumulates suffix density and
+   prose state once per line and records the earliest eligible diagram start. Test:
+   tests/lint-bounded-work.test.ts. */
 function diagramSuffixStart(lines: readonly string[]): number {
   let start = -1;
   let boxDrawingCount = 0;
@@ -125,6 +132,7 @@ function diagramSuffixStart(lines: readonly string[]): number {
   }
   return start;
 }
+/* eslint-enable feynman/no-local-mutation */
 
 /**
  * Get leading indent (number of spaces) of a line
@@ -135,16 +143,28 @@ function getIndent(line: string): number {
   return /^ */.exec(line)?.[0].length ?? 0;
 }
 
+// A blank line, a heading or a fence opening ends a standalone block.
+function endsStandaloneBlock(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed === '' || trimmed.startsWith('#') || fenceOpening(line) !== undefined;
+}
+
 /**
  * Parse markdown string into AST of diagram nodes.
  * @param {string} markdown
  * @returns {Array<DiagramNode>}
  */
+/* eslint-disable feynman/no-local-mutation -- Source cursors and owned buffers retain coordinates
+   when emitting fenced blocks, standalone blocks and accepted suffixes. Test:
+   tests/lint-bounded-work.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- One pass over the lines finds fenced blocks,
+   standalone blocks and diagram suffixes and keeps their line numbers; fence boundaries come from
+   fences.ts. Test: tests/lint.test.ts. */
 export function parse(markdown: string): readonly DiagramNode[] {
   // Normalise CRLF/CR to LF first: a trailing \r left on each line inflates
   // visualWidth, skewing the width-sensitive rules (L08/L11/L12). Splitting on
   // the line-ending family keeps the same line count, so line numbers are intact.
-  const lines = markdown.split(/\r\n?|\n/);
+  const lines = splitLines(markdown);
   const nodes: DiagramNode[] = [];
 
   let i = 0;
@@ -153,40 +173,18 @@ export function parse(markdown: string): readonly DiagramNode[] {
     if (line === undefined) break;
     const trimmed = line.trim();
 
-    // Check for fenced code block: a line that is exactly three backticks plus an
-    // optional language word. KNOWN LIMITATION (won't-fix): only exactly-three
-    // backtick fences are recognised — longer fences (````, valid CommonMark used
-    // to nest a ``` block inside) and nested fences are not parsed; the first inner
-    // ``` is treated as the outer close. No shipped rules/ or examples/ content uses
-    // them, so this stays a documented edge rather than added parser state. Revisit
-    // only if a real diagram needs a nested or 4-backtick fence.
-    const fenceMatch = /^```(\w*)$/.exec(trimmed);
-    if (fenceMatch) {
-      const lang = (fenceMatch[1] ?? '').toLowerCase();
-
-      // Skip named language blocks (js, bash, python, mermaid, etc.)
-      // Only process generic ``` fences (empty lang tag)
-      if (lang !== '') {
-        // Advance to closing fence, skip this block
-        i++;
-        while ((lines[i]?.trim() ?? '```') !== '```') i++;
-        i++; // skip closing ```
-        continue;
-      }
-
-      // Generic fence — collect content
+    // A fenced block, found with the fence model autofix uses (fences.ts):
+    // tagged blocks hold code or another format and are skipped; a plain block
+    // is a diagram candidate.
+    const fence = fenceOpening(line);
+    if (fence !== undefined) {
+      const close = nextFenceLine(lines, i + 1, fence);
+      const startLine = i + 2; // 1-based number of the first content line
+      const endLine = close + 1; // 1-based number of the closing line
       const indent = getIndent(line);
-      const blockLines: string[] = [];
-      i++; // move past opening fence
-      const startLine = i + 1; // 1-based line number of first content line
-      while ((lines[i]?.trim() ?? '```') !== '```') {
-        const blockLine = lines[i];
-        if (blockLine === undefined) break;
-        blockLines.push(blockLine);
-        i++;
-      }
-      const endLine = i + 1; // 1-based (points to closing ```)
-      i++; // skip closing ```
+      const blockLines = lines.slice(i + 1, close);
+      i = close + 1;
+      if (fence.tagged) continue;
 
       // Check if it looks like a diagram
       // Fenced blocks: also accept multiple [Box] tokens (even without arrows)
@@ -218,12 +216,7 @@ export function parse(markdown: string): readonly DiagramNode[] {
       // Extend block: include lines until we hit blank or markdown heading/fence
       while (j < lines.length) {
         const nextLine = lines[j];
-        if (nextLine === undefined) break;
-        const nextTrimmed = nextLine.trim();
-
-        // Stop at blank lines, headings, or fences
-        if (nextTrimmed === '' || nextTrimmed.startsWith('#') || nextTrimmed.startsWith('```'))
-          break;
+        if (nextLine === undefined || endsStandaloneBlock(nextLine)) break;
         blockLines.push(nextLine);
         j++;
       }
@@ -292,3 +285,4 @@ export function parse(markdown: string): readonly DiagramNode[] {
 
   return nodes;
 }
+/* eslint-enable feynman/no-local-mutation */

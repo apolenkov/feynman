@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import fc from 'fast-check';
 import { autofix } from '../lib/lint/autofix.ts';
-import { iterateFrames, nextFrame } from '../lib/lint/frames.ts';
+import { iterateFrames } from '../lib/lint/frames.ts';
 import { lint } from '../lib/lint/index.ts';
 import { parse } from '../lib/lint/parser.ts';
 import { assertBoundedWork } from './helpers/scan-work.ts';
@@ -95,6 +95,26 @@ describe('F25 labeled connections', () => {
   });
 });
 
+// The frame definition written plainly: the first same-indent closer after an
+// opener ends the frame, its inner rows are the fully bordered rows between
+// (to the end of the lines when no closer follows), and a frame inside a closed
+// frame is skipped.
+function referenceFrames(lines: readonly string[]) {
+  const frames = [];
+  for (let start = 0; start < lines.length;) {
+    const topLi = lines.findIndex((line, li) => li >= start && /^\s*┌─[^┌\n]*┐\s*$/.test(line));
+    if (topLi === -1) break;
+    const indent = /^\s*/.exec(lines[topLi] ?? '')?.[0] ?? '';
+    const closes = (line: string, li: number) =>
+      li > topLi && /^\s*└─*┘\s*$/.test(line) && /^\s*/.exec(line)?.[0] === indent;
+    const closeLi = lines.findIndex(closes);
+    const rows = closeLi === -1 ? lines.slice(topLi + 1) : lines.slice(topLi + 1, closeLi);
+    frames.push({ topLi, closeLi, indent, inner: rows.filter((row) => /^\s*│.*│\s*$/.test(row)) });
+    start = closeLi === -1 ? topLi + 1 : closeLi + 1;
+  }
+  return frames;
+}
+
 describe('F26 frame iteration', () => {
   const frame = '┌─────┐\n│ row │\n└─────┘';
   const unclosed = '  ┌───┐\n  │ x │';
@@ -117,14 +137,7 @@ describe('F26 frame iteration', () => {
     );
     fc.assert(
       fc.property(rows, (lines) => {
-        const expected = [];
-        for (let start = 0; start < lines.length;) {
-          const frame = nextFrame(lines, start);
-          if (frame === null) break;
-          expected.push(frame);
-          start = frame.closeLi < 0 ? frame.topLi + 1 : frame.closeLi + 1;
-        }
-        assert.deepEqual([...iterateFrames(Object.freeze(lines))], expected);
+        assert.deepEqual([...iterateFrames(Object.freeze(lines))], referenceFrames(lines));
       }),
       properties,
     );
@@ -164,6 +177,17 @@ describe('F26 frame iteration', () => {
       ['L09', 6, 5],
       ['L09', 9, 3],
     ]);
+  });
+
+  it('skips a frame inside a closed frame and checks the rows after it', () => {
+    const content = [
+      '┌──────────┐',
+      '│ ┌─┐      │',
+      '│ └──┘     │',
+      '│ row        │',
+      '└──────────┘',
+    ];
+    assert.deepEqual(locations(fenced(content.join('\n')), ['L09']), [['L09', 5, 12]]);
   });
 
   it('bounds lint work for unclosed frames with all default rules', () => {

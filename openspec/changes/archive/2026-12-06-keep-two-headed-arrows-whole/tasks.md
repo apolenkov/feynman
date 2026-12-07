@@ -1,0 +1,4 @@
+- [x] Add regression tests: two-headed arrows `←──→`, `<──>`, `<-->` and `<──→` in a group keep their left head and line up by head; a head that stands apart from the shaft is not taken. Touches `tests/autofix-arrow-heads.test.ts`.
+- [x] Include a left head written against the shaft in `arrowStart`. Touches `lib/lint/arrows.ts`.
+- [x] Record the changed requirement in `diagram-autofix`. Touches `openspec/specs/diagram-autofix/spec.md`.
+- [x] Run `npm run ci`. Touches no files.

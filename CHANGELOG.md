@@ -48,7 +48,7 @@ All notable changes to this project are documented here.
   unchanged on 280,000 generated inputs (#14).
 - Lint rules are split into rule-family modules; output is unchanged (#23).
 - Implementation functions are limited to 50 lines and files to 300. Each
-  exception is a reviewed record in `tests/fixtures/size-policy.json` (#29).
+  exception is an ESLint directive with its reason next to the code (#29, #62).
 - CI runs the full gate on Node 22, 24 and 26 on Ubuntu and on Node 22 on
   macOS (#40). Dependabot checks monthly and opens one grouped pull request
   (#11, #17).
