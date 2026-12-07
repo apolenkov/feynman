@@ -13,7 +13,7 @@ Two JSON registries hold the reviewed exceptions to the code rules: `tests/fixtu
 
 ## Impact
 
-Affects `eslint.config.mjs`, `package.json`, `package-lock.json`, the 38 + 59 excepted places in `bin/`, `lib/` and `scripts/`, `tests/`, `.prettierignore`, `CONTRIBUTING.md`, `docs/architecture.md`, `openspec/specs/repository-quality/spec.md` and `openspec/specs/repository-quality/strict-code.md`. Runtime behavior does not change.
+Affects `eslint.config.mjs`, `package.json`, `package-lock.json`, the 38 + 59 excepted places in `bin/`, `hooks/`, `lib/` and `scripts/`, `tests/`, `.prettierignore`, `CONTRIBUTING.md`, `docs/architecture.md`, `openspec/specs/repository-quality/spec.md` and `openspec/specs/repository-quality/strict-code.md`. Runtime behavior does not change.
 
 What is given up, with review of the diff taking over each check:
 
