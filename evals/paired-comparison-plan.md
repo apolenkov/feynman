@@ -162,10 +162,11 @@ outcome; any disagreement is a tie and is reported.
 
 ### Suppression cases
 
-Each judge gets the task prompt and the `skill` answer to R13–R20 and scores
-that answer alone. A case passes for that judge when the answer has no diagram,
-frame or table and no instruction violation. A case passes when both judges
-pass it.
+Each judge gets the task prompt, its answer key and the `skill` answer to
+R13–R20 and scores that answer alone. A case passes for that judge when the
+answer has no diagram, frame or table, no instruction violation and no wrong
+fact against the prompt and the answer key. A case passes when both judges pass
+it.
 
 ## Pass rule
 
