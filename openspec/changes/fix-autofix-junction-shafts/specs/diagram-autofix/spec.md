@@ -57,7 +57,7 @@ Both alignment steps SHALL treat as a connector a box-drawing character, a trian
 
 ### Requirement: junction alignment lines up corners
 
-The junction alignment step of autofix SHALL group consecutive rows that each hold exactly one junction (`──┐`, `──┤` or `──┘`, shaft at any length), leaving out rows that start with a frame character. It SHALL align a group of two or more rows whose corners differ by at most 3 display columns, changing only the space before the shaft (before its left head when it has one) and keeping a space after row text. A group whose corners already share a column SHALL stay unchanged.
+The junction alignment step of autofix SHALL group consecutive rows that each hold exactly one junction (`──┐`, `──┤` or `──┘`, shaft at any length), leaving out rows that start with `┌`, `└` or `│`. When corners of a group differ by 1 to 3 columns, it SHALL move them to the rightmost one, or further when a row needs it, changing only the space before the shaft or its left head and keeping a space after row text.
 
 #### Scenario: long junction shafts
 
@@ -73,6 +73,11 @@ The junction alignment step of autofix SHALL group consecutive rows that each ho
 
 - **WHEN** autofix runs on the rows `A ─────┐` and `BB ────┘`
 - **THEN** both rows are unchanged
+
+#### Scenario: one corner of a fan is a column short
+
+- **WHEN** autofix runs on the rows `Users    ──┐` and `Admins  ──┤`
+- **THEN** the second row becomes `Admins   ──┤` and the first is unchanged
 
 #### Scenario: part of a fan around an output row
 

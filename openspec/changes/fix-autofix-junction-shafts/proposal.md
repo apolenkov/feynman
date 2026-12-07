@@ -9,9 +9,9 @@ up, so a second run changes the file again.
 
 ## What Changes
 
-- The junction step reads the whole shaft of `──┐`, `──┤` or `──┘`, lines up the
-  corners, changes only the space before the shaft, and leaves a group whose
-  corners already share a column.
+- The junction step reads the whole shaft of `──┐`, `──┤` or `──┘`, changes
+  only the space before it, moves corners right to the rightmost one and never
+  pulls an aligned group to the left.
 - The junction step does not move a row whose shaft continues a connector, nor
   a row of an arrow group that the arrow step cannot move or whose arrow would
   shift. A fan with a single output arrow is aligned as before.
@@ -24,6 +24,8 @@ up, so a second run changes the file again.
 - The frame conversions of autofix are not changed.
 - A group that holds a tree branch such as `└──→ c` next to rows whose heads
   cannot reach it stays unchanged.
+- A row that the arrow step cannot move is not padded before its junction, so
+  corners can stay apart when the arrow step moved another row past it.
 - Shafts drawn with other characters, such as `=→` or `..→`, are not covered.
 
 ## Impact
