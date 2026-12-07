@@ -16,7 +16,7 @@ every task, so that run showed no benefit of the skill.
 The repository owner decided on 2026-12-06 to rewrite the skill and measure it
 again. The skill now builds its answer from a fact ledger, and
 [the paired comparison plan](../../evals/paired-comparison-plan.md) was fixed
-on the same day, before any answer was generated.
+on 2026-12-07, before any answer was generated.
 
 ## Decision
 
