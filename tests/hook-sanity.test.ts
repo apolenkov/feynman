@@ -1,4 +1,5 @@
-// tests/hook_sanity.test.ts — unit tests for assertTagPairs (WR-01/02/03)
+// tests/hook-sanity.test.ts — unit tests for assertTagPairs, the <intensity>
+// tag pair check
 // Uses node:test + node:assert/strict. Imports assertTagPairs from the shared
 // core — no child-process spawn needed.
 
