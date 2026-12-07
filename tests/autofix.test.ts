@@ -876,6 +876,39 @@ describe('autofix(text) — frame conversion keeps arrows whole', () => {
       ['```', '- Build ──→ Test', '- Deploy', '```'].join('\n'),
     );
   });
+
+  it('keeps a left head with its shaft in dot-leader rows', () => {
+    const before = [
+      '```',
+      '┌───────────────────┐',
+      '│ API <──→ Queue    │',
+      '│ Queue <──→ Worker │',
+      '└───────────────────┘',
+      '```',
+    ].join('\n');
+    assert.equal(
+      autofix(before, options),
+      ['```', 'API   .... <──→ Queue', 'Queue .... <──→ Worker', '```'].join('\n'),
+    );
+  });
+
+  it('keeps a left head with its shaft in bullet rows that line up', () => {
+    for (const arrow of ['←──→', '<──→', '<-->']) {
+      const before = [
+        '```',
+        '┌──────────────────┐',
+        '│ a ' + arrow + ' b       │',
+        '│ bbbb ' + arrow + ' c    │',
+        '│ Deploy           │',
+        '└──────────────────┘',
+        '```',
+      ].join('\n');
+      assert.equal(
+        autofix(before, options),
+        ['```', '- a    ' + arrow + ' b', '- bbbb ' + arrow + ' c', '- Deploy', '```'].join('\n'),
+      );
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
