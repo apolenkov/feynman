@@ -1,6 +1,6 @@
 ## Why
 
-`rules/feynman-contract.md` asks the agent for an "ASCII tree (+--)", but the parser looks for trees only by `├──` and `└──` (`lib/lint/parser.ts`). A tree drawn the way the contract says is not a diagram for the linter: no rule runs on it, and `feynman lint` passes a tree that L03 or L06 would flag in the Unicode form.
+`rules/feynman-contract.md` asks the agent for an "ASCII tree (+--)", but the parser looks for trees only by `├──` and `└──` (`lib/lint/parser.ts`). A tree drawn the way the contract says is not a diagram for the linter: no per-diagram rule runs on it, and `feynman lint` passes a tree that L03 or L06 would flag in the Unicode form.
 
 ## What Changes
 

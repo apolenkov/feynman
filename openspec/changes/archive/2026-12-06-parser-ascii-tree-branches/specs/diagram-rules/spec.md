@@ -2,7 +2,7 @@
 
 ### Requirement: the parser recognises both tree branch forms
 
-The parser SHALL treat a block as a diagram when a line starts, after optional spaces, tabs, `|` or `│`, with an ASCII tree branch `+--`, in the same way as for `├──` and `└──`. `+-->` and `+---` SHALL NOT count as tree branches. The scan SHALL stay linear in the length of the block.
+The parser SHALL treat a block as a diagram when a line starts, after optional spaces, tabs, `|` or `│`, with an ASCII tree branch `+--` followed by a space or a tab, in the same way as for `├──` and `└──`. `+-->`, `+---`, `+--x` and a bare `+--` SHALL NOT count as tree branches. The scan SHALL stay linear in the length of the block.
 
 #### Scenario: ASCII tree
 
