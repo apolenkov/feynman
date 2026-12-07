@@ -5,7 +5,7 @@ The last comparison of the skill with answers from the same model without Feynma
 ## What Changes
 
 - `plugins/feynman/skills/feynman/SKILL.md` is rewritten around a fact ledger: number every atomic fact in scope, render each one as a visual item, then check that every fact appears and read every row back. It keeps the settings section, the catalog-loading rule, the no-CLI rule and the layout rules of the previous version.
-- The rewrite names the two failures above: a focused answer keeps every fact the answer depends on, and every question, including one the user asks for, is one independently answerable request with one question mark.
+- The rewrite names the two failures above: a focused answer keeps every fact the answer depends on, and a clarifying question, or the one question the user asks for, is one independently answerable request with one question mark.
 - `evals/paired-comparison-plan.md` fixes, before any generation, how the rewritten skill is compared with answers from the same model without Feynman: conditions, tasks (including twelve tasks written by someone who has not seen the skill), the per-task outcome, the pass rule and what happens on failure.
 - `repository-quality` gets two requirements: a rewritten skill is compared with answers from the same model without Feynman under a rule fixed before generation, and a failed comparison leaves the skill marked experimental.
 
