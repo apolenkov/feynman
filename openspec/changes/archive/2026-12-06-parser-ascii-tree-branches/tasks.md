@@ -1,0 +1,3 @@
+- [x] Add `isAsciiTreeBranch` to the parser and use it in the fenced and standalone detection. Touches `lib/lint/parser.ts`.
+- [x] Test both forms: a tree drawn with `├──` and `└──` and one drawn with `+--` is a diagram and gets the lint rules; `+-->` and `+---+---+` are not trees. Touches `tests/ascii-tree-contract.test.ts`.
+- [x] Run `npm run ci`. Touches no files.
