@@ -10,11 +10,13 @@ up, so a second run changes the file again.
 ## What Changes
 
 - The junction step reads the whole shaft of `──┐`, `──┤` or `──┘`, lines up the
-  corners, and changes only the space before the shaft.
-- The junction step never moves a row that holds a flow arrow, or a row whose
-  shaft continues a connector.
-- The arrow step treats a row as unmovable when `-`, `+` or `|` is written
-  against its arrow, as it already does for a box-drawing connector.
+  corners, changes only the space before the shaft, and leaves a group whose
+  corners already share a column.
+- The junction step does not move a row whose shaft continues a connector, nor
+  a row of an arrow group that the arrow step cannot move or whose arrow would
+  shift. A fan with a single output arrow is aligned as before.
+- Both steps treat triangle heads, `-`, `+`, `|`, `\` and a backtick as
+  connectors, next to box-drawing characters.
 
 ## Non-goals
 
@@ -22,9 +24,10 @@ up, so a second run changes the file again.
 - The frame conversions of autofix are not changed.
 - A group that holds a tree branch such as `└──→ c` next to rows whose heads
   cannot reach it stays unchanged.
+- Shafts drawn with other characters, such as `=→` or `..→`, are not covered.
 
 ## Impact
 
-Code: `lib/lint/align-rows.ts`. Some groups that autofix used to move now stay
-as written: a fan whose arrow row is not the widest, and rows with `-`, `+` or
-`|` against an arrow.
+Code: `lib/lint/align-rows.ts`. Groups that autofix used to move now stay as
+written: rows with an ASCII corner against an arrow, junction rows that carry
+an aligned arrow, and corners that already share a column.
