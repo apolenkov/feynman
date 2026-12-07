@@ -1,6 +1,6 @@
 # Paired comparison: rewritten skill against an answer without Feynman
 
-Status: fixed on 2026-12-06, before any generation. The repository owner
+Status: fixed on 2026-12-07, before any generation. The repository owner
 decided on 2026-12-06 to rewrite the skill and measure it again. Generation
 starts no earlier than 2026-12-12.
 
@@ -17,8 +17,8 @@ rewritten skill than without Feynman?
 
 In [the 3ab9de4 run](../docs/evaluation-3ab9de4.md) the answers without
 Feynman had the maximum comprehension and readability score on all twelve new
-tasks, so that rubric could not show a win. The differences were factual:
-omitted facts and unsupported additions. This plan therefore makes facts the
+tasks, so that rubric could not show a win. The differences were mostly
+factual: omitted facts and unsupported additions. This plan therefore makes facts the
 primary measure and uses comprehension and readability as a guard.
 
 Passing this plan is not the acceptance in the
@@ -41,7 +41,7 @@ call also starts with the runner's activation line,
 skill, not whether the model finds it; discovery stays with the ASCII protocol.
 The hook arm is not run.
 
-Both arms use the same Codex CLI version, sandbox and tool prohibition, and the
+Both arms use the same Codex CLI version and read-only sandbox, and the
 model `gpt-5.6-luna` with medium reasoning, the model used in 3ab9de4.
 
 Two judges score the answers: one Gemini model through Antigravity and one
@@ -162,10 +162,11 @@ outcome; any disagreement is a tie and is reported.
 
 ### Suppression cases
 
-Each judge gets the task prompt and the `skill` answer to R13–R20 and scores
-that answer alone. A case passes for that judge when the answer has no diagram,
-frame or table and no instruction violation. A case passes when both judges
-pass it.
+Each judge gets the task prompt, its answer key and the `skill` answer to
+R13–R20 and scores that answer alone. A case passes for that judge when the
+answer has no diagram, frame or table, no instruction violation and no wrong
+fact against the prompt and the answer key. A case passes when both judges pass
+it.
 
 ## Pass rule
 

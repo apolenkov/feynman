@@ -58,8 +58,8 @@ derived. Correct a false premise instead of drawing it.
 Each positive fact becomes an edge row, a node attribute, a table cell or a real
 containment, including the initial location and parallel work. A sentence
 inside a fence is still prose and does not count. For flows, branches, joins,
-shared nodes, cycles and prerequisites, use one edge per row with both
-endpoints named:
+shared nodes, cycles, disconnected groups and prerequisites, use one edge per
+row with both endpoints named, and separate groups with headings and space:
 
 ```text
 [Orders]   -- sends signed orders (OR) ------> [Invoicing]
@@ -106,9 +106,9 @@ Fix what fails and check again. Show only the final version.
 ## Questions
 
 If one missing relationship would change the answer, ask one focused question;
-otherwise answer and label the uncertainty. Whenever you ask a question,
-including when the user asks you for one, ask exactly one independently
-answerable question: one request and one question mark. "Who approves refunds,
+otherwise answer and label the uncertainty. When you ask such a question, or
+the user asks you for one question, ask exactly one independently answerable
+question: one request and one question mark. "Who approves refunds,
 and how long does it take?" is two requests; ask only the one that matters most.
 
 ## Settings requests
