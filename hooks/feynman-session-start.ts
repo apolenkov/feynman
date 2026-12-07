@@ -31,6 +31,8 @@ function readRules(intensity: string): string {
   return readRulesForIntensity(rulesContent, intensity);
 }
 
+/* eslint-disable feynman/no-local-mutation -- Invocation-owned stream buffer accumulates the hook
+   event until end before validation. Test: tests/hook.test.ts. */
 function readStdin(onEnd: (input: string) => void): void {
   let inputBuffer = '';
   process.stdin.setEncoding('utf8');
@@ -41,6 +43,7 @@ function readStdin(onEnd: (input: string) => void): void {
     onEnd(inputBuffer);
   });
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function handleSessionStart(input: string): void {
   try {

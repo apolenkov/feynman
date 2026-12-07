@@ -69,6 +69,9 @@ export function isWide(code: number): boolean {
  * owned by this call so ANSI sequences and Unicode code points are processed
  * in linear time without copying the remaining suffix on every character.
  */
+/* eslint-disable feynman/no-local-mutation -- Owned UTF-16/display cursors and result buffer
+   process ANSI sequences and code points once; source coordinates remain separate from display
+   columns. Test: tests/lint.test.ts. */
 export function visualCharacters(line: string): readonly VisualCharacter[] {
   const characters: VisualCharacter[] = [];
   let column = 0;
@@ -99,6 +102,7 @@ export function visualCharacters(line: string): readonly VisualCharacter[] {
 
   return characters;
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // U+FE0F asks for emoji presentation, which terminals draw two columns wide,
 // so a narrow base such as U+26A0 followed by it takes two columns.

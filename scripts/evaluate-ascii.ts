@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/* eslint-disable max-lines -- The target architecture retains the orchestration entry here. The
+   rest of the module, including argument parsing, evidence verification and model-call processing,
+   is retained as baseline pending extraction. The registry records this size as it was found,
+   without changing implementation sources. Extraction belongs in a separate behavior-preserving
+   change. Test: tests/ascii-evaluation-lifecycle.test.ts. */
 import path from 'node:path';
 import {
   type SkillDiscoveryRunner,
@@ -24,13 +29,15 @@ import {
   type InstalledSkill,
   type HookWrapper,
   type DeliveryContext,
-  hookPreferenceSnapshot,
-  sameSnapshot,
-  nativeSnapshot,
   applySetting,
   createSelectedHomes,
   configureDeliveries,
 } from './ascii-delivery.ts';
+import {
+  hookPreferenceSnapshot,
+  sameSnapshot,
+  nativeSnapshot,
+} from './ascii-delivery-snapshots.ts';
 import {
   type PackagedArtifact,
   REASONING,
@@ -276,6 +283,8 @@ function expectedHookOutput(packageRoot: string, call: GenerationCall): string {
   return applyOutputStyle(selectedRules, outputStyle);
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Checks captured hook evidence against the run;
+   one verification with ordered refusals. Test: tests/ascii-evaluation-runner.test.ts. */
 function verifyHookCapture(
   capturePath: string,
   wrapper: HookWrapper,
@@ -337,6 +346,9 @@ function verifyHookCapture(
   };
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Keep effect order visible. Executes one model
+   attempt, saves events and stderr, then writes the per-call evidence. The runner test checks that
+   a failed attempt runs only once. Test: tests/ascii-evaluation-runner.test.ts. */
 function executeModelCall(
   call: GenerationCall,
   options: Readonly<{
@@ -480,6 +492,8 @@ function executeModelCall(
   return success;
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Schedules the selected calls and records
+   progress in order; it stays with the orchestration. Test: tests/ascii-evaluation-runner.test.ts. */
 function executeSelectedCalls(
   calls: readonly GenerationCall[],
   index: number,
@@ -585,6 +599,12 @@ function failedExecution(
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- Outer I/O boundary retains the terminal error and
+   immutable execution result across evidence writes and unconditional isolated-home cleanup;
+   manifests are replaced with new values. Test: tests/ascii-evaluation-runner.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- Orchestration entry that target-architecture
+   keeps at the old path; interrupted-run and cleanup order are characterized. Test:
+   tests/ascii-evaluation-lifecycle.test.ts. */
 export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOptions>): Promise<void> {
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const output = path.resolve(options.outputDirectory);
@@ -680,6 +700,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
         '../lib/state/rules.ts',
         'ascii-app-server.ts',
         'ascii-call-plan.ts',
+        'ascii-delivery-snapshots.ts',
         'ascii-delivery.ts',
         'ascii-evidence.ts',
         'evaluate-ascii.ts',
@@ -819,7 +840,10 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
   }
   if (terminalError !== null) throw terminalError;
 }
+/* eslint-enable feynman/no-local-mutation */
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after the runner
+   completes isolated-home cleanup. Test: tests/ascii-evaluation-runner.test.ts. */
 async function asciiEvaluationMain(args: readonly string[]): Promise<void> {
   try {
     const parsed = parseAsciiEvaluationArguments(args);
@@ -829,7 +853,9 @@ async function asciiEvaluationMain(args: readonly string[]): Promise<void> {
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) {
   void asciiEvaluationMain(process.argv.slice(2));
 }
+/* eslint-enable max-lines */

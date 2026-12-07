@@ -31,7 +31,10 @@ interface BuiltTarball {
   readonly sha256: string;
 }
 
+/* eslint-disable feynman/no-local-mutation -- A newly created cryptographic digest builder consumes
+   one byte buffer and exposes only the finalized digest. Test: tests/reproducibility.test.ts. */
 const hashBytes = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
+/* eslint-enable feynman/no-local-mutation */
 
 function textOutput(value: string | Buffer | null): string {
   return typeof value === 'string' ? value : (value?.toString() ?? '');
@@ -83,6 +86,9 @@ function openSource(absolute: string, relative: string): number | undefined {
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- Invocation-owned cryptographic builder streams sorted
+   source metadata and bytes without concatenating the entire repository in memory. Test:
+   tests/reproducibility.test.ts. */
 function sourceSnapshot(root: string, runner: ReproducibilityRunner): string {
   const result = runner('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
     cwd: root,
@@ -124,6 +130,7 @@ function sourceSnapshot(root: string, runner: ReproducibilityRunner): string {
   }
   return sourceHash.digest('hex');
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function assertUnchanged(expected: string, actual: string, phase: string): void {
   if (actual !== expected)
@@ -184,6 +191,8 @@ export function checkReproducibility(options: Readonly<ReproducibilityOptions> =
   return `reproducible ${path.relative(root, second.filename)} SHA256 ${second.sha256}`;
 }
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports a failed reproducibility
+   check through process status. Test: tests/reproducibility.test.ts. */
 export function reproducibilityMain(): void {
   try {
     process.stdout.write(`${checkReproducibility()}\n`);
@@ -194,6 +203,7 @@ export function reproducibilityMain(): void {
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   reproducibilityMain();

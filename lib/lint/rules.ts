@@ -27,6 +27,9 @@ export { L15_homogeneous_frame } from './frame-economy.ts';
 // Every ─┐ must have a matching ─┘ at the same column.
 // Vertical │ chars must align between top and bottom.
 // ---------------------------------------------------------------------------
+/* eslint-disable-next-line max-lines-per-function -- Keep the diagnostic order visible. L01 groups
+   corners by type, searches for opposing corners, then emits the four groups of closure errors in
+   order. Test: tests/lint-golden.test.ts. */
 export function L01_box_closure(ast: ASTNode): Issue[] {
   if (!ast.content) return [];
 
@@ -175,6 +178,10 @@ export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined)
 // Skips: indented/list-adjacent blocks, blocks at file boundaries.
 // ---------------------------------------------------------------------------
 
+/* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction. L14
+   splits the text and checks the rows before and after a fenced block, returning warnings in that
+   order. The registry records this size as it was found, without changing implementation sources.
+   Extraction belongs in a separate behavior-preserving change. Test: tests/lint-golden.test.ts. */
 export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue[] {
   if (ast.content.length === 0) return [];
 

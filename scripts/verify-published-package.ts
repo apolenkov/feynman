@@ -95,6 +95,11 @@ function consumerEnv(extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...inherited, NO_COLOR: '1', ...extra };
 }
 
+/* eslint-disable feynman/no-local-mutation -- The invocation-local catch slot preserves the
+   original registry or installed-consumer failure when temporary-directory cleanup also fails.
+   Test: tests/packaging-failures.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- Long failure and cleanup path; the standard
+   keeps try/finally at the operation boundary. Test: tests/packaging-failures.test.ts. */
 export function verifyPublishedPackage(options: Readonly<VerifyPublishedOptions> = {}): void {
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const identity = packageIdentity(root);
@@ -170,10 +175,13 @@ export function verifyPublishedPackage(options: Readonly<VerifyPublishedOptions>
     }
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after the isolated
+   published-consumer cleanup finishes. Test: tests/packaging-behavior.test.ts. */
 export function verifyPublishedPackageMain(options: Readonly<VerifyPublishedOptions> = {}): void {
   try {
     verifyPublishedPackage(options);
@@ -182,6 +190,7 @@ export function verifyPublishedPackageMain(options: Readonly<VerifyPublishedOpti
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   verifyPublishedPackageMain();

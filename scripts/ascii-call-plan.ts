@@ -126,6 +126,9 @@ function rotated<T>(values: readonly T[], offset: number): readonly T[] {
   return [...values.slice(start), ...values.slice(0, start)];
 }
 
+/* eslint-disable-next-line max-lines-per-function -- The target architecture retains a pure plan
+   builder. It constructs transformation, suppression and settings schedules, concatenates them in
+   order and checks the total. Test: tests/ascii-evaluation-runner.test.ts. */
 export function buildCallPlan(
   asciiTasks: readonly AsciiTask[],
   suppressionTasks: readonly SuppressionTask[],

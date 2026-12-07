@@ -43,6 +43,8 @@ interface DiagramCharStats {
   readonly nonSpaceCount: number;
 }
 
+/* eslint-disable feynman/no-local-mutation -- Local counters collect non-whitespace and
+   drawing-character totals in a single pass. Test: tests/lint-bounded-work.test.ts. */
 function countDiagramChars(text: string): DiagramCharStats {
   let boxDrawingCount = 0;
   let nonSpaceCount = 0;
@@ -53,6 +55,7 @@ function countDiagramChars(text: string): DiagramCharStats {
   }
   return { boxDrawingCount, nonSpaceCount };
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function isProseLine(line: string): boolean {
   const trimmed = line.trim();
@@ -115,6 +118,9 @@ function looksLikeDiagram(lines: readonly string[]): boolean {
 
 // On a rejected block, a suffix cannot introduce a structural indicator. Its
 // character density and all-prose classification can still change.
+/* eslint-disable feynman/no-local-mutation -- A backward cursor accumulates suffix density and
+   prose state once per line and records the earliest eligible diagram start. Test:
+   tests/lint-bounded-work.test.ts. */
 function diagramSuffixStart(lines: readonly string[]): number {
   let start = -1;
   let boxDrawingCount = 0;
@@ -136,6 +142,7 @@ function diagramSuffixStart(lines: readonly string[]): number {
   }
   return start;
 }
+/* eslint-enable feynman/no-local-mutation */
 
 /**
  * Get leading indent (number of spaces) of a line
@@ -157,6 +164,12 @@ function endsStandaloneBlock(line: string): boolean {
  * @param {string} markdown
  * @returns {Array<DiagramNode>}
  */
+/* eslint-disable feynman/no-local-mutation -- Source cursors and owned buffers retain coordinates
+   when emitting fenced blocks, standalone blocks and accepted suffixes. Test:
+   tests/lint-bounded-work.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- One pass over the lines finds fenced blocks,
+   standalone blocks and diagram suffixes and keeps their line numbers; fence boundaries come from
+   fences.ts. Test: tests/lint.test.ts. */
 export function parse(markdown: string): readonly DiagramNode[] {
   // Normalise CRLF/CR to LF first: a trailing \r left on each line inflates
   // visualWidth, skewing the width-sensitive rules (L08/L11/L12). Splitting on
@@ -282,3 +295,4 @@ export function parse(markdown: string): readonly DiagramNode[] {
 
   return nodes;
 }
+/* eslint-enable feynman/no-local-mutation */

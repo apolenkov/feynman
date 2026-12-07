@@ -47,14 +47,21 @@ export function validateWorkflowSchema(content: string, name: string): void {
 }
 const verified: { binary?: Promise<string> | undefined; directory?: string | undefined } = {};
 // shortcut: disposal does not wait for an in-flight download; callers dispose after their last validation.
+/* eslint-disable feynman/no-local-mutation -- The checker clears its cached download and removes
+   its private tool directory after validation or at process exit. Test:
+   tests/check-workflows.test.ts. */
 export function disposeActionlint(): void {
   verified.binary = undefined;
   if (verified.directory !== undefined)
     fs.rmSync(verified.directory, { recursive: true, force: true });
   verified.directory = undefined;
 }
+/* eslint-enable feynman/no-local-mutation */
 process.once('exit', disposeActionlint);
 // One verified download per process; the private tool directory is removed by disposeActionlint or at exit.
+/* eslint-disable feynman/no-local-mutation -- One process-owned promise shares the verified
+   download across workflows. A failed download clears the promise so another call can retry. Test:
+   tests/check-workflows.test.ts. */
 export function actionlintBinary(): Promise<string> {
   verified.binary ??= downloadActionlint().catch((error: unknown) => {
     verified.binary = undefined;
@@ -62,6 +69,10 @@ export function actionlintBinary(): Promise<string> {
   });
   return verified.binary;
 }
+/* eslint-enable feynman/no-local-mutation */
+/* eslint-disable feynman/no-local-mutation -- The download buffer, response and attempt counter
+   handle up to three tries before the archive checksum is checked. Only a verified archive can
+   populate the private tool directory. Test: tests/check-workflows.test.ts. */
 async function downloadActionlint(): Promise<string> {
   const platform = `${process.platform}_${process.arch === 'x64' ? 'amd64' : process.arch}`;
   const expected = ARCHIVE_DIGESTS[platform];
@@ -99,6 +110,7 @@ async function downloadActionlint(): Promise<string> {
   fs.writeFileSync(binary, executable, { flag: 'wx', mode: 0o700 });
   return binary;
 }
+/* eslint-enable feynman/no-local-mutation */
 export async function validateNativeWorkflow(content: string, name: string): Promise<void> {
   validateWorkflowSchema(content, name);
   const result = spawnSync(
@@ -124,6 +136,8 @@ export async function checkWorkflows(
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- The CLI sets the process exit code when workflow
+   validation or the pinned binary download fails. Test: tests/check-workflows.test.ts. */
 async function workflowMain(): Promise<void> {
   try {
     await checkWorkflows(path.resolve(import.meta.dirname, '..', '.github', 'workflows'));
@@ -137,5 +151,6 @@ async function workflowMain(): Promise<void> {
     disposeActionlint();
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 if (process.argv[1] === import.meta.filename) await workflowMain();

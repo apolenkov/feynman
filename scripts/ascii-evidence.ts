@@ -1,3 +1,6 @@
+/* eslint-disable max-lines -- The target architecture groups evaluation evidence here. Lifecycle
+   fixtures check the serialized manifest bytes for completed and failed runs. Test:
+   tests/ascii-evaluation-lifecycle.test.ts. */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -153,6 +156,11 @@ export function parseJsonLines(
   }
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction.
+   Filters and searches events and items to assemble per-call evidence, including tool activity,
+   commands and the answer. The registry records this size as it was found, without changing
+   implementation sources. Extraction belongs in a separate behavior-preserving change. Test:
+   tests/ascii-evaluation-runner.test.ts. */
 export function eventSummary(events: readonly unknown[]): Readonly<{
   eventTypes: readonly string[];
   itemTypes: readonly string[];
@@ -350,6 +358,9 @@ export function sourceFileHashes(root: string): Readonly<{
   };
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Keep the manifest fields in serialization
+   order. Lifecycle tests compare the completed and failed manifests with byte fixtures. Test:
+   tests/ascii-evaluation-lifecycle.test.ts. */
 export function newManifest(
   options: Readonly<{
     development: boolean;
@@ -467,3 +478,4 @@ export function fileHash(file: string): string | null {
     return null;
   }
 }
+/* eslint-enable max-lines */
