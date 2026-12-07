@@ -28,9 +28,12 @@ such a row, or the group is left as it is.
 
 `--fix` then lines up the corners of consecutive rows that end a shaft in `┐`,
 `┤` or `┘` when they differ by one to three columns. It changes only the gap
-before each shaft and moves corners right, never splitting the shaft. It does
-not pad a row whose shaft continues a connector, or a row of an arrow group
-whose arrow it cannot move or would shift. Other shapes can still be split.
+before each shaft, never splitting it, and moves corners to the rightmost one,
+or to the row it may not pad. It does not pad a row whose shaft continues a
+connector, or a row whose arrow is aligned with a neighbouring row's and that
+it cannot move or would shift, so such a group can stay uneven. A `+`, `|`, `\`
+or backtick is a connector only when a space or the row start precedes it.
+Other shapes can still be split.
 
 Add `--explain` to annotate each frame with a token-cost breakdown:
 `feynman lint --explain <file.md>` — emits per-frame

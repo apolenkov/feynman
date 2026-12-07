@@ -15,11 +15,12 @@ import { visualWidth } from './width.ts';
 // ---------------------------------------------------------------------------
 
 // Connectors an arrow or junction shaft may continue: box drawing, triangle
-// heads, ASCII pipes and plus corners, and backslash/backtick/hyphen corners.
-const CONNECTOR_RE = /[\u2500-\u257f◀◄▶►+|\\`-]/u;
+// heads, a hyphen, and an ASCII corner (+ | \ `) that stands apart from text,
+// so a label such as `C++` or inline code is not one.
+const CONNECTOR_RE = /(?:[\u2500-\u257f◀◄▶►-]|\s[+|\\`])$/u;
 
 function continuesConnector(line: string, index: number): boolean {
-  return CONNECTOR_RE.test(line[index - 1] ?? '');
+  return CONNECTOR_RE.test(` ${line.slice(Math.max(index - 2, 0), index)}`);
 }
 
 interface ArrowRow {
@@ -171,8 +172,8 @@ function junctionRow(line: string): JunctionRow | undefined {
 }
 
 // A row of an arrow group stays when the arrow step cannot move it, or when its
-// arrow follows the junction, so padding would shift the head. A lone arrow row
-// has no head to stay aligned with.
+// arrow follows the junction, so padding would shift the head. A row with no
+// neighbouring head within 3 columns has no head to stay aligned with.
 function heldByArrows(
   arrows: readonly (ArrowRow | undefined)[],
   index: number,
@@ -180,7 +181,9 @@ function heldByArrows(
 ): boolean {
   const arrow = arrows[index];
   if (arrow === undefined) return false;
-  const grouped = arrows[index - 1] !== undefined || arrows[index + 1] !== undefined;
+  const grouped = [arrows[index - 1], arrows[index + 1]].some(
+    (next) => next !== undefined && Math.abs(next.head - arrow.head) <= 3,
+  );
   return grouped && (arrow.fixed || arrow.start >= junctionEnd);
 }
 

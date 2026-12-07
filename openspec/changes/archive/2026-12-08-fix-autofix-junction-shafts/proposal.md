@@ -26,6 +26,10 @@ up, so a second run changes the file again.
   cannot reach it stays unchanged.
 - A row that the arrow step cannot move is not padded before its junction, so
   corners can stay apart when the arrow step moved another row past it.
+- A fan with arrows on two neighbouring rows and uneven corners is left as
+  written, because neither row may be padded.
+- Arrows in rows that are not neighbours, or in rows with two arrows, can still
+  be shifted, and nested brackets are not covered.
 - Shafts drawn with other characters, such as `=→` or `..→`, are not covered.
 
 ## Impact

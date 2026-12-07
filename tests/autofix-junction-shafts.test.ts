@@ -75,6 +75,18 @@ describe('junction alignment', () => {
     assertFix(['Users    ──┐', 'Admins  ──┤'], ['Users    ──┐', 'Admins   ──┤']);
   });
 
+  it('still lines up labels that end like a corner', () => {
+    assertFix(['C++──┐', 'Rust──┘'], ['C++  ──┐', 'Rust ──┘']);
+    assertFix(['`api`──┐', '`worker`──┘'], ['`api`    ──┐', '`worker` ──┘']);
+  });
+
+  it('is not held by a neighbouring arrow that is far away', () => {
+    assertFix(
+      ['in → x', '[B] ──┤──→ out', '[CCCC] ──┘'],
+      ['in → x', '[B]    ──┤──→ out', '[CCCC] ──┘'],
+    );
+  });
+
   it('keeps a triangle head against its shaft', () => {
     assertFix(['api ◄──┐', 'worker ──┘']);
   });
