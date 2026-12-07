@@ -1,6 +1,6 @@
 # Paired comparison: rewritten skill against an answer without Feynman
 
-Status: fixed on 2026-12-06, before any generation. The repository owner
+Status: fixed on 2026-12-07, before any generation. The repository owner
 decided on 2026-12-06 to rewrite the skill and measure it again. Generation
 starts no earlier than 2026-12-12.
 
