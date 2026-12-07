@@ -17,8 +17,8 @@ rewritten skill than without Feynman?
 
 In [the 3ab9de4 run](../docs/evaluation-3ab9de4.md) the answers without
 Feynman had the maximum comprehension and readability score on all twelve new
-tasks, so that rubric could not show a win. The differences were factual:
-omitted facts and unsupported additions. This plan therefore makes facts the
+tasks, so that rubric could not show a win. The differences were mostly
+factual: omitted facts and unsupported additions. This plan therefore makes facts the
 primary measure and uses comprehension and readability as a guard.
 
 Passing this plan is not the acceptance in the
@@ -41,7 +41,7 @@ call also starts with the runner's activation line,
 skill, not whether the model finds it; discovery stays with the ASCII protocol.
 The hook arm is not run.
 
-Both arms use the same Codex CLI version, sandbox and tool prohibition, and the
+Both arms use the same Codex CLI version and read-only sandbox, and the
 model `gpt-5.6-luna` with medium reasoning, the model used in 3ab9de4.
 
 Two judges score the answers: one Gemini model through Antigravity and one
