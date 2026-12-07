@@ -22,7 +22,7 @@ The arrow alignment step of autofix SHALL treat two or more consecutive rows tha
 
 ### Requirement: arrow alignment never splits a drawing
 
-The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow (`→`, `─→`, `-->` or `──>`, with its shaft at any length and a left head `←` or `<` written against the shaft), between a box-drawing connector and the arrow that continues it, or into the indentation before an arrow that starts its row. The step SHALL leave a row of the last two kinds unchanged: the other rows of its group SHALL line up with it, or the step SHALL leave the whole group unchanged when they cannot.
+The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow (`→`, `─→`, `-->` or `──>`, shaft at any length, with a left head `←` or `<` against it), between an arrow and a connector written against it, or into the indentation before an arrow that starts its row. A row of the last two kinds SHALL stay unchanged, and its group SHALL line up with it or stay unchanged.
 
 #### Scenario: tree branch with an arrow
 
@@ -48,3 +48,99 @@ The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow
 
 - **WHEN** autofix runs on the rows `a ←──→ b` and `bbbb ←──→ c`
 - **THEN** the rows become `a    ←──→ b` and `bbbb ←──→ c`
+
+#### Scenario: a hyphen shaft before an arrow glyph
+
+- **WHEN** autofix runs on the rows `A -→ b` and `BB --→ c`
+- **THEN** both rows are unchanged
+
+#### Scenario: an arrow that continues a plus corner
+
+- **WHEN** autofix runs on the rows `+--> a` and `|  +--> bb`
+- **THEN** both rows are unchanged
+
+#### Scenario: an arrow that continues another ASCII corner
+
+- **WHEN** autofix runs on the rows `\--> a` and `|  \--> bb`
+- **THEN** both rows are unchanged
+
+### Requirement: ASCII corners and triangle heads are connectors
+
+Both alignment steps SHALL treat as a connector, when written with no space against an arrow or a junction shaft: a box-drawing character, a triangle head (`◀`, `◄`, `▶`, `►`), `-`, or a run of `+`, `|`, `\` and backticks that starts the row or follows a space, a box-drawing character or `-`.
+
+#### Scenario: a label that ends like a corner
+
+- **WHEN** autofix runs on the rows `C++──┐` and `Rust──┘`
+- **THEN** the rows become `C++  ──┐` and `Rust ──┘`
+
+#### Scenario: a triangle head against a shaft
+
+- **WHEN** autofix runs on the rows `api ◄──┐` and `worker ──┘`
+- **THEN** both rows are unchanged
+
+### Requirement: junction alignment lines up corners
+
+The junction alignment step of autofix SHALL group consecutive rows that each hold exactly one junction (`──┐`, `──┤` or `──┘`, shaft at any length), leaving out rows that start with `┌`, `└` or `│`. When corners of a group differ by 1 to 3 columns, it SHALL move them to the rightmost one, or further when a row needs it, changing only the space before the shaft or its left head and keeping a space after row text.
+
+#### Scenario: long junction shafts
+
+- **WHEN** autofix runs on the rows `A  ────┐` and `BB ────┘`
+- **THEN** both rows are unchanged
+
+#### Scenario: long shafts with labels of different widths
+
+- **WHEN** autofix runs on the rows `A ────┐` and `BBB ────┘`
+- **THEN** the rows become `A   ────┐` and `BBB ────┘`
+
+#### Scenario: corners aligned by shaft length
+
+- **WHEN** autofix runs on the rows `A ─────┐` and `BB ────┘`
+- **THEN** both rows are unchanged
+
+#### Scenario: one corner of a fan is a column short
+
+- **WHEN** autofix runs on the rows `Users    ──┐` and `Admins  ──┤`
+- **THEN** the second row becomes `Admins   ──┤` and the first is unchanged
+
+#### Scenario: part of a fan around an output row
+
+- **WHEN** autofix runs on the rows `Users    ──┐`, `Admins   ──┤` and `           ├──→ API`
+- **THEN** all three rows are unchanged
+
+### Requirement: junction alignment never splits a drawing
+
+The junction alignment step of autofix SHALL leave a row unchanged when its shaft continues a connector written against it. It SHALL also leave unchanged a row of an arrow group (two or more consecutive rows with exactly one flow arrow each) when the arrow step cannot move the row, or the arrow stands after the junction. The other rows SHALL line up with such a row, or the whole group SHALL stay unchanged.
+
+#### Scenario: long shafts that carry on to arrows
+
+- **WHEN** autofix runs on the rows `A ────┤──→ x` and `BB ────┤──→ yy`
+- **THEN** both rows are unchanged
+
+#### Scenario: arrows after the junction
+
+- **WHEN** autofix runs on the rows `a ──┤   → x` and `bbb ──┤ → x`
+- **THEN** both rows are unchanged
+
+#### Scenario: tree branches before the junction
+
+- **WHEN** autofix runs on the rows `├──→ a ──┐` and `├──→ bb ──┤`
+- **THEN** both rows are unchanged
+
+#### Scenario: movable arrows before the junction
+
+- **WHEN** autofix runs on the rows `a ──→ xxx ──┐` and `bbb ──→ y ──┘`
+- **THEN** the rows become `a   ──→ xxx ──┐` and `bbb ──→ y   ──┘`
+
+#### Scenario: a fan with one output arrow
+
+- **WHEN** autofix runs on the rows `[A] ──┐`, `[BB] ──┤─→ [merge]` and `[CCC]──┘`
+- **THEN** the rows become `[A]   ──┐`, `[BB]  ──┤─→ [merge]` and `[CCC] ──┘`
+
+### Requirement: row alignment is stable
+
+Running autofix on its own output of the arrow and junction steps SHALL NOT change it.
+
+#### Scenario: a second run
+
+- **WHEN** autofix runs twice on the rows `a ──┤   → x` and `bbb ──┤ → x`
+- **THEN** the second run returns the output of the first

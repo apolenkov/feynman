@@ -39,6 +39,11 @@ All notable changes to this project are documented here.
   padded for the old count now get the same errors and need realigning (#49).
 - L02 reports a last `├──` at depth 2 or deeper that should be `└──`; before,
   another branch below with the same prefix hid it (#49).
+- `feynman lint --fix` no longer inserts spaces inside a long junction shaft or
+  splits `-→`, `--→` and `+-->`, and it keeps junction corners that already
+  share a column. It no longer shifts the arrows of neighbouring one-arrow rows when it
+  lines up junctions, so a fan with output arrows on two neighbouring rows and uneven
+  corners is now left as written (#67).
 
 ### Changed
 

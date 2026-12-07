@@ -1,4 +1,4 @@
-import { flowArrowSpan, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
+import { arrowStart, flowArrowSpan, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
 import { OUTSIDE_FENCE, advanceFence, isProtectedFenceBody } from './fences.ts';
 import { visualWidth } from './width.ts';
 
@@ -9,16 +9,23 @@ import { visualWidth } from './width.ts';
 // visual columns of each other, the gap between the text and the arrow (one
 // space at least) is set so every head lands in one column; heads an author
 // lined up with shafts of different lengths stay lined up. A row whose arrow
-// continues a box-drawing connector (├──→, ╰──→) or starts the row after its
-// indentation is never rewritten: the other rows line up with it, or the
-// region stays as it is when they cannot.
+// continues a box-drawing or ASCII connector (├──→, +-->), or starts the row
+// after its indentation, is never rewritten: the other rows line up with it,
+// or the region stays as it is when they cannot.
 // ---------------------------------------------------------------------------
 
-// Box Drawing block (U+2500–U+257F).
-const BOX_DRAWING_RE = /[\u2500-\u257f]/u;
+// Connectors an arrow or junction shaft may continue: box drawing, triangle
+// heads, a hyphen, and ASCII corners (+ | \ `) that do not end a word, so a
+// label such as `C++` or inline code is not one while `--+-->` is.
+const CONNECTOR_RE = /(?:[\u2500-\u257f◀◄▶►-]|(?:^|[\s\u2500-\u257f-])[+|\\`]+)$/u;
+
+function continuesConnector(line: string, index: number): boolean {
+  return CONNECTOR_RE.test(line.slice(0, index));
+}
 
 interface ArrowRow {
   readonly line: string;
+  readonly start: number;
   readonly left: string;
   readonly rest: string;
   // Display column just past the arrow head, and the least one with a gap of one space.
@@ -35,11 +42,12 @@ function arrowRow(line: string): ArrowRow | undefined {
   const left = before.trimEnd();
   return {
     line,
+    start: span.start,
     left,
     rest: line.slice(span.start),
     head: visualWidth(line.slice(0, span.end)),
     end: visualWidth(left) + 1 + visualWidth(line.slice(span.start, span.end)),
-    fixed: left.trim() === '' || BOX_DRAWING_RE.test(before.slice(-1)),
+    fixed: left.trim() === '' || continuesConnector(line, span.start),
   };
 }
 
@@ -83,6 +91,18 @@ function buildSkipSet(lines: readonly string[], processFenced: boolean): Readonl
 }
 /* eslint-enable feynman/no-local-mutation */
 
+// The skip set holds tree branches such as `└──→ a` as frame lines; here a
+// skipped row stays in its region only when it is a fixed arrow row.
+function arrowRows(
+  lines: readonly string[],
+  skipped: (index: number) => boolean,
+): readonly (ArrowRow | undefined)[] {
+  return lines.map((line, index) => {
+    const row = arrowRow(line);
+    return skipped(index) && row?.fixed !== true ? undefined : row;
+  });
+}
+
 /* eslint-disable feynman/no-local-mutation -- Indexed lookahead collects arrow-row regions and
    splices aligned rows into a copied output array; avoids repeated whole-document copies. Test:
    tests/autofix.test.ts. */
@@ -90,12 +110,7 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
   if (!hasFlowArrow(text)) return text;
   const lines = text.split('\n');
   const skip = buildSkipSet(lines, processFenced);
-  // The skip set holds tree branches such as `└──→ a` as frame lines; here such a
-  // row stays in its region as a row that cannot move.
-  const rows = lines.map((line, index) => {
-    const row = arrowRow(line);
-    return skip.has(index) && row?.fixed !== true ? undefined : row;
-  });
+  const rows = arrowRows(lines, (index) => skip.has(index));
   const result = [...lines];
   let i = 0;
   while (i < lines.length) {
@@ -111,10 +126,12 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
 
 // ---------------------------------------------------------------------------
 // Pattern B — junction fan alignment
-// Detects regions of ≥2 consecutive lines each having the form
-//   [label] ──┐ / ──┤ / ──┘  (the label may be any non-empty string)
-// within ±3 visual columns of each other, then pads label text so the
-// `──` connector starts at the same column on every line.
+// A region is ≥2 consecutive lines each with one junction (──┐ / ──┤ / ──┘),
+// the shaft at any length. When the corners differ by 1 to 3 columns, the gap
+// before each shaft is set so they land in the rightmost one, or further when a
+// row needs it. A row whose shaft continues a connector, or that the arrow
+// alignment holds, stays as it is: the other rows line up with it, or the
+// region is left alone when they cannot.
 // ---------------------------------------------------------------------------
 
 export const JUNCTION_RE = /──[┐┤┘]/;
@@ -123,9 +140,75 @@ function hasExactlyOneJunction(line: string): boolean {
   return (line.match(/──[┐┤┘]/g) ?? []).length === 1;
 }
 
-function junctionColPos(line: string): number {
-  const m = /──[┐┤┘]/.exec(line);
-  return m?.index !== undefined ? visualWidth(line.slice(0, m.index)) : -1;
+interface JunctionRow {
+  readonly line: string;
+  readonly left: string;
+  readonly arm: string;
+  readonly rest: string;
+  readonly corner: number;
+  readonly end: number;
+  readonly junctionEnd: number;
+  readonly continues: boolean;
+}
+
+function junctionRow(line: string): JunctionRow | undefined {
+  if (!hasExactlyOneJunction(line)) return undefined;
+  const m = JUNCTION_RE.exec(line);
+  if (m?.index === undefined) return undefined;
+  const junctionEnd = m.index + 3; // '──' plus the corner glyph
+  const armStart = arrowStart(line, m.index);
+  const left = line.slice(0, armStart).trimEnd();
+  const arm = line.slice(armStart, junctionEnd);
+  return {
+    line,
+    left,
+    arm,
+    rest: line.slice(armStart),
+    corner: visualWidth(line.slice(0, junctionEnd)),
+    end: visualWidth(left) + (left ? 1 : 0) + visualWidth(arm),
+    junctionEnd,
+    continues: continuesConnector(line, armStart),
+  };
+}
+
+// A row of an arrow group stays when the arrow step cannot move it, or when its
+// arrow follows the junction, so padding would shift the head. A lone arrow row
+// has no head to stay aligned with. Distance between heads does not count here:
+// padding one row could bring it within reach on the next run.
+function heldByArrows(
+  arrows: readonly (ArrowRow | undefined)[],
+  index: number,
+  junctionEnd: number,
+): boolean {
+  const arrow = arrows[index];
+  if (arrow === undefined) return false;
+  const grouped = arrows[index - 1] !== undefined || arrows[index + 1] !== undefined;
+  return grouped && (arrow.fixed || arrow.start >= junctionEnd);
+}
+
+function alignJunctionGroup(
+  rows: readonly JunctionRow[],
+  arrows: readonly (ArrowRow | undefined)[],
+  start: number,
+): readonly string[] | undefined {
+  const corners = rows.map((row) => row.corner);
+  const min = Math.min(...corners);
+  const max = Math.max(...corners);
+  if (max - min > 3 || min === max) return undefined;
+  const placed = rows.map((row, offset) => ({
+    ...row,
+    held: row.continues || heldByArrows(arrows, start + offset, row.junctionEnd),
+  }));
+  const heldCorners = [...new Set(placed.flatMap((row) => (row.held ? [row.corner] : [])))];
+  const target = heldCorners[0] ?? Math.max(...corners, ...rows.map((row) => row.end));
+  if (heldCorners.length > 1 || placed.some((row) => !row.held && row.end > target)) {
+    return undefined;
+  }
+  return placed.map((row) =>
+    row.held
+      ? row.line
+      : row.left + ' '.repeat(target - visualWidth(row.left) - visualWidth(row.arm)) + row.rest,
+  );
 }
 
 /* eslint-disable feynman/no-local-mutation -- Indexed lookahead advances across detected junction
@@ -134,48 +217,17 @@ function junctionColPos(line: string): number {
 export function detectAndFixJunctions(text: string, processFenced: boolean): string {
   if (!JUNCTION_RE.test(text)) return text;
   const lines = text.split('\n');
-  const n = lines.length;
   const skip = buildSkipSet(lines, processFenced);
+  const arrows = arrowRows(lines, (index) => skip.has(index));
+  const rows = lines.map((line, index) => (skip.has(index) ? undefined : junctionRow(line)));
   const result = [...lines];
   let i = 0;
-  while (i < n) {
-    const line = lines[i];
-    if (line === undefined) break;
-    if (skip.has(i) || !hasExactlyOneJunction(line)) {
-      i++;
-      continue;
-    }
-    let j = i + 1;
-    while (j < n && !skip.has(j)) {
-      const candidate = lines[j];
-      if (candidate === undefined || !hasExactlyOneJunction(candidate)) break;
-      j++;
-    }
-    const regionEnd = j - 1;
-    if (regionEnd - i >= 1) {
-      const regionLines = lines.slice(i, regionEnd + 1);
-      const positions = regionLines.map(junctionColPos);
-      const minPos = Math.min(...positions);
-      const maxPos = Math.max(...positions);
-      if (maxPos - minPos <= 3) {
-        const parts = regionLines.map((l) => {
-          const m = /──[┐┤┘]/.exec(l);
-          if (m?.index === undefined) return { left: l, rest: '' };
-          return { left: l.slice(0, m.index).trimEnd(), rest: l.slice(m.index) };
-        });
-        const maxLeft = Math.max(...parts.map((p) => visualWidth(p.left)));
-        for (let k = 0; k < parts.length; k++) {
-          const part = parts[k];
-          if (part === undefined) break;
-          const { left, rest } = part;
-          const pad = ' '.repeat(maxLeft - visualWidth(left));
-          result[i + k] = left + pad + ' ' + rest;
-        }
-      }
-      i = regionEnd + 1;
-    } else {
-      i++;
-    }
+  while (i < lines.length) {
+    const region: JunctionRow[] = [];
+    for (let row = rows[i]; row !== undefined; row = rows[i + region.length]) region.push(row);
+    const aligned = region.length >= 2 ? alignJunctionGroup(region, arrows, i) : undefined;
+    if (aligned !== undefined) result.splice(i, aligned.length, ...aligned);
+    i += Math.max(region.length, 1);
   }
   return result.join('\n');
 }
