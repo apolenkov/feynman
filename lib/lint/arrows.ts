@@ -18,13 +18,16 @@ export function hasFlowArrow(text: string): boolean {
 // The token list holds the shortest form of each arrow, so a longer shaft
 // (`──→`, `───>`, `--->`) is matched one or more characters into the arrow.
 // An arrow starts at its shaft: padding inserted before it, or a row split at
-// it, then never separates the shaft from the head. The walk back reads each
-// shaft character once, so a long run of `-` or `─` costs linear time.
+// it, then never separates the shaft from the head. A left head written right
+// against the shaft (`←──→`, `<──>`, `<-->`) belongs to the arrow too. The walk
+// back reads each shaft character once, so a long run of `-` or `─` costs linear
+// time.
 export function arrowStart(line: string, index: number): number {
   const shaft = line[index] === '-' ? '-' : '─';
   let start = index;
   while (start > 0 && line[start - 1] === shaft) start--;
-  return start;
+  const before = line[start - 1];
+  return before === '<' || before === '←' ? start - 1 : start;
 }
 
 // The first arrow of a line, from the start of its shaft to just past its head.
