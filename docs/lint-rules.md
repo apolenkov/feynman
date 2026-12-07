@@ -32,7 +32,8 @@ before each shaft, never splitting it, and moves corners to the rightmost one,
 or to the row it may not pad. It does not pad a row whose shaft continues a
 connector, or, among neighbouring arrow rows, a row that it cannot move or
 whose arrow it would shift, so such a group can stay uneven. A `+`, `|`, `\` or
-backtick that ends a word, as in `C++`, is not a connector.
+backtick is a connector only at the row start or after a space, a box-drawing
+character or `-`, so the end of `C++` is not one.
 Other shapes can still be split.
 
 Add `--explain` to annotate each frame with a token-cost breakdown:

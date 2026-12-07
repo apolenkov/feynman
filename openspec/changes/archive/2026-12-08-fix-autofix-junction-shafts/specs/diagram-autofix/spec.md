@@ -48,7 +48,7 @@ The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow
 
 ### Requirement: ASCII corners and triangle heads are connectors
 
-Both alignment steps SHALL treat as a connector, when written with no space against an arrow or a junction shaft: a box-drawing character, a triangle head (`◀`, `◄`, `▶`, `►`), `-`, or a run of `+`, `|`, `\` and backticks that does not end a word.
+Both alignment steps SHALL treat as a connector, when written with no space against an arrow or a junction shaft: a box-drawing character, a triangle head (`◀`, `◄`, `▶`, `►`), `-`, or a run of `+`, `|`, `\` and backticks that starts the row or follows a space, a box-drawing character or `-`.
 
 #### Scenario: a label that ends like a corner
 

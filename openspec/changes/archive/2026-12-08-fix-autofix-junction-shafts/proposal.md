@@ -17,6 +17,7 @@ up, so a second run changes the file again.
   shift. A fan with a single output arrow is aligned as before.
 - Both steps treat triangle heads, `-`, `+`, `|`, `\` and a backtick as
   connectors, next to box-drawing characters.
+- An ASCII corner written against text, as in `[x]+-->`, is not a connector.
 
 ## Non-goals
 
