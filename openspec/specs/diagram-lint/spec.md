@@ -358,12 +358,12 @@ Severity: **warn**.
 
 ### Requirement: CLI accepts a file path or stdin and emits gcc-format or JSON output
 
-`feynman-lint` SHALL accept one Markdown path or `-` for stdin, and report in
-gcc-compatible format by default or as a JSON object with `--json`. Exit status
-SHALL be 0 without errors, 1 for errors (any issue with `--strict`), or 2 for
-usage errors. `--fix` SHALL apply autofix in-place and requires a file path.
-`--explain` SHALL annotate each frame with its token-cost breakdown without
-modifying the input.
+`feynman-lint` SHALL accept one or more Markdown paths or `-` for stdin, and report in
+gcc-compatible format by default or as JSON with `--json` (an object for one file, an
+array for several). Exit status SHALL be 0 without errors, 1 for errors (any issue with
+`--strict`), or 2 for usage errors or an unreadable file. `--fix` SHALL apply autofix
+in-place and requires file paths. `--explain` SHALL annotate each frame with its
+token-cost breakdown without modifying the input.
 
 #### Scenario: default gcc output
 

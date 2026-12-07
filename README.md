@@ -75,8 +75,9 @@ the Codex in-app installer, and the local hook and CLI.
 
 ## Features
 
-- **ASCII linter.** `feynman lint` checks the diagrams in a Markdown file
-  against rules L01 to L15, with `--strict` and `--json` modes for CI. `--fix`
+- **ASCII linter.** `feynman lint` checks the diagrams in one or more Markdown
+  files against rules L01 to L15, with `--strict` and `--json` modes for CI; the
+  exit code is the worst of the files. `--fix`
   rewrites frames in place: it realigns borders and turns over-decorated or
   homogeneous frames into dot-leader lists or plain text (L11, L15). Review its
   diff before you commit. See [lint rules](docs/lint-rules.md).
@@ -182,6 +183,7 @@ prose-only requests remain prose. Model compliance is not guaranteed.
 
 ```bash
 feynman lint README.md      # lint ASCII visuals in a file
+feynman lint docs/*.md      # lint several files in one run
 feynman lint --strict FILE  # treat warnings as errors
 feynman lint --json FILE    # print issues as JSON
 feynman install             # register the Codex hook

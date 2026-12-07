@@ -440,7 +440,7 @@ describe('command modules', { concurrency: false }, () => {
       assert.equal(invokeLint([path.join(temp, 'missing.md')]).code, 2);
       assert.equal(invokeLint(['--fix', path.join(temp, 'missing-fix.md')]).code, 2);
       assert.equal(invokeLint(['--unknown', fixture]).code, 2);
-      assert.equal(invokeLint([fixture, fixture]).code, 2);
+      assert.equal(invokeLint([fixture, fixture]).code, 0);
       assert.equal(invokeLint(['--fix', '-']).code, 2);
       assert.equal(invokeLint([]).code, 2);
     } finally {

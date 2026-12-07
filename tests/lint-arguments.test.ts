@@ -11,7 +11,7 @@ describe('feynman-lint argument parsing', () => {
       useJson: true,
       useStrict: true,
       useExplain: false,
-      input: { kind: 'file', path: 'diagram.md' },
+      input: { kind: 'files', paths: ['diagram.md'] },
     });
     assert.deepEqual(argv, ['--json', '--strict', '--json', 'diagram.md']);
   });
@@ -23,9 +23,21 @@ describe('feynman-lint argument parsing', () => {
     assert.equal(unknownBeforeHelp.kind, 'error');
     assert.match(unknownBeforeHelp.message, /^feynman-lint: unknown flag '--unknown'/);
 
-    const duplicateFileBeforeHelp = parseArguments(['one.md', 'two.md', '--help']);
-    assert.equal(duplicateFileBeforeHelp.kind, 'error');
-    assert.match(duplicateFileBeforeHelp.message, /^feynman-lint: too many file arguments/);
+    assert.deepEqual(parseArguments(['one.md', 'two.md', '--help']), { kind: 'help' });
+  });
+
+  it('collects several files in argument order', () => {
+    assert.deepEqual(parseArguments(['one.md', '--strict', 'two.md', 'three.md']), {
+      kind: 'lint',
+      useJson: false,
+      useStrict: true,
+      useExplain: false,
+      input: { kind: 'files', paths: ['one.md', 'two.md', 'three.md'] },
+    });
+    assert.deepEqual(parseArguments(['--fix', 'one.md', 'two.md']), {
+      kind: 'fix',
+      filePaths: ['one.md', 'two.md'],
+    });
   });
 
   it('preserves stdin precedence and rejects --fix with stdin after the full scan', () => {
