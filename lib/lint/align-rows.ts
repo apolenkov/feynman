@@ -15,12 +15,12 @@ import { visualWidth } from './width.ts';
 // ---------------------------------------------------------------------------
 
 // Connectors an arrow or junction shaft may continue: box drawing, triangle
-// heads, a hyphen, and an ASCII corner (+ | \ `) that stands apart from text,
-// so a label such as `C++` or inline code is not one.
-const CONNECTOR_RE = /(?:[\u2500-\u257f◀◄▶►-]|\s[+|\\`])$/u;
+// heads, a hyphen, and ASCII corners (+ | \ `) that do not end a word, so a
+// label such as `C++` or inline code is not one while `--+-->` is.
+const CONNECTOR_RE = /(?:[\u2500-\u257f◀◄▶►-]|(?:^|[\s\u2500-\u257f-])[+|\\`]+)$/u;
 
 function continuesConnector(line: string, index: number): boolean {
-  return CONNECTOR_RE.test(` ${line.slice(Math.max(index - 2, 0), index)}`);
+  return CONNECTOR_RE.test(line.slice(0, index));
 }
 
 interface ArrowRow {
@@ -172,8 +172,9 @@ function junctionRow(line: string): JunctionRow | undefined {
 }
 
 // A row of an arrow group stays when the arrow step cannot move it, or when its
-// arrow follows the junction, so padding would shift the head. A row with no
-// neighbouring head within 3 columns has no head to stay aligned with.
+// arrow follows the junction, so padding would shift the head. A lone arrow row
+// has no head to stay aligned with. Distance between heads does not count here:
+// padding one row could bring it within reach on the next run.
 function heldByArrows(
   arrows: readonly (ArrowRow | undefined)[],
   index: number,
@@ -181,9 +182,7 @@ function heldByArrows(
 ): boolean {
   const arrow = arrows[index];
   if (arrow === undefined) return false;
-  const grouped = [arrows[index - 1], arrows[index + 1]].some(
-    (next) => next !== undefined && Math.abs(next.head - arrow.head) <= 3,
-  );
+  const grouped = arrows[index - 1] !== undefined || arrows[index + 1] !== undefined;
   return grouped && (arrow.fixed || arrow.start >= junctionEnd);
 }
 

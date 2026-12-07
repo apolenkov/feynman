@@ -48,7 +48,7 @@ The arrow alignment step of autofix SHALL NOT insert a space inside a flow arrow
 
 ### Requirement: ASCII corners and triangle heads are connectors
 
-Both alignment steps SHALL treat as a connector, when written with no space against an arrow or a junction shaft: a box-drawing character, a triangle head (`◀`, `◄`, `▶`, `►`), `-`, or `+`, `|`, `\` or a backtick that has a space or the row start before it.
+Both alignment steps SHALL treat as a connector, when written with no space against an arrow or a junction shaft: a box-drawing character, a triangle head (`◀`, `◄`, `▶`, `►`), `-`, or a run of `+`, `|`, `\` and backticks that does not end a word.
 
 #### Scenario: a label that ends like a corner
 
@@ -91,7 +91,7 @@ The junction alignment step of autofix SHALL group consecutive rows that each ho
 
 ### Requirement: junction alignment never splits a drawing
 
-The junction alignment step of autofix SHALL leave a row unchanged when its shaft continues a connector written against it. It SHALL also leave unchanged a row with one flow arrow whose head is within 3 columns of the head of such a row next to it, when the arrow step cannot move the row or the arrow stands after the junction. The other rows SHALL line up with such a row, or the whole group SHALL stay unchanged.
+The junction alignment step of autofix SHALL leave a row unchanged when its shaft continues a connector written against it. It SHALL also leave unchanged a row of an arrow group (two or more consecutive rows with exactly one flow arrow each) when the arrow step cannot move the row, or the arrow stands after the junction. The other rows SHALL line up with such a row, or the whole group SHALL stay unchanged.
 
 #### Scenario: long shafts that carry on to arrows
 

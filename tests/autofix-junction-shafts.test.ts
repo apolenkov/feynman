@@ -80,11 +80,8 @@ describe('junction alignment', () => {
     assertFix(['`api`──┐', '`worker`──┘'], ['`api`    ──┐', '`worker` ──┘']);
   });
 
-  it('is not held by a neighbouring arrow that is far away', () => {
-    assertFix(
-      ['in → x', '[B] ──┤──→ out', '[CCCC] ──┘'],
-      ['in → x', '[B]    ──┤──→ out', '[CCCC] ──┘'],
-    );
+  it('is stable when a fan output row sits next to a distant arrow', () => {
+    assertFix(['client       → x', '[B] ──┤──→ out', '[CCCC] ──┘']);
   });
 
   it('keeps a triangle head against its shaft', () => {
@@ -99,6 +96,12 @@ describe('arrows written against an ASCII connector', () => {
 
   it('keeps a plus corner joined to its arrow', () => {
     assertFix(['+--> a', '|  +--> bb']);
+  });
+
+  it('keeps a node in the middle of an ASCII shaft', () => {
+    for (const node of ['--+', '--|', '──+', '|\\']) {
+      assertFix([`a ${node}--> x`, `bbb ${node}--> y`]);
+    }
   });
 
   it('keeps a pipe joined to its arrow', () => {
