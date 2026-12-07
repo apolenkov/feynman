@@ -126,3 +126,42 @@ npx -y @albinocrabs/feynman@<version> version
 Confirm that `main`, the tag, GitHub Release, and npm version all refer to the
 same package version. Keep the successful release run as operational evidence;
 remove only obsolete or failed runs when performing repository housekeeping.
+
+## Fixture commit 1fb1989 in the v2.1.0 history
+
+The v2.1.0 and v2.1.1 tags contain two commits that are not ordinary work.
+This is what the repository history shows about them.
+
+- `1fb1989` (2026-09-05 02:49 +0300) has the author
+  `Fixture <fixture@example.invalid>` and the message
+  `feat: change API` / `BREAKING CHANGE: removed old API`. The test
+  "regenerates the current section twice without deleting older releases" in
+  `tests/generate-changelog.test.ts` at `336f480` ran `git commit --allow-empty`
+  with exactly that author and message. It built the Git environment from
+  `process.env`, so it kept every inherited `GIT_*` variable.
+- The commit's content is a version bump from 2.0.0 to 2.0.1 in the four
+  release files of `scripts/feynman-bump.ts`: `package.json`,
+  `package-lock.json`, `plugins/feynman/.codex-plugin/plugin.json` and
+  `CHANGELOG.md`.
+- `ff2a123` (02:56, about six minutes later), "fix(release): restore verified source
+  after rehearsal isolation failure", reverts exactly those five lines. The
+  history was not rewritten, so both commits stay in it.
+- `509383f` (04:08) adds `tests/helpers/git-environment.ts`. Its
+  `gitFixtureEnvironment` drops every inherited `GIT_*` variable and sets
+  `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`. A regression test
+  points `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`
+  and `GIT_CONFIG_*` at a protected repository, makes a fixture commit and
+  checks that the protected repository did not change.
+- `178e9bd` (2026-10-11) applies the same isolation to the process
+  environment, so child processes inherit it too. Its message records that
+  fixtures inherit repository variables when tests run from a Git hook in a
+  linked worktree.
+
+A fixture commit that inherits a repository's `GIT_DIR` and `GIT_INDEX_FILE`
+commits that repository's staged files, which is the case the 509383f
+regression test covers. The history does not record which command ran the
+tests at 02:49 or why the 2.0.1 bump was staged then.
+
+A test that runs a real `git` process must use `gitFixtureEnvironment` or
+`withGitFixtureEnvironment` from `tests/helpers/git-environment.ts`. The other
+tests that mention `git` pass a fake command runner.

@@ -1,5 +1,6 @@
 import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { boxes } from './boxes.ts';
+import { OUTSIDE_FENCE, fenceOpening, nextFenceLine, splitLines } from './fences.ts';
 
 // ---------------------------------------------------------------------------
 // L02 — Tree chars
@@ -355,14 +356,27 @@ function hasAsciiFlow(text: string): boolean {
   return false;
 }
 
+// Index of the first line that opens a ```mermaid block, found with the shared
+// fence model, so a ```mermaid line inside another block is content; -1 if none.
+function mermaidFenceIndex(lines: readonly string[]): number {
+  let open = nextFenceLine(lines, 0, OUTSIDE_FENCE);
+  while (open < lines.length) {
+    const line = lines[open] ?? '';
+    if (/^\s*```+\s*mermaid\b/i.test(line)) return open;
+    const close = nextFenceLine(lines, open + 1, fenceOpening(line) ?? OUTSIDE_FENCE);
+    open = nextFenceLine(lines, close + 1, OUTSIDE_FENCE);
+  }
+  return -1;
+}
+
 export function L07_no_mermaid_mix(fullText: string): Issue[] {
   if (!fullText) return [];
 
   // Mermaid must be a real opening fence at the start of a line — not a
   // `\`\`\`mermaid` mention in prose or inline code, which would warn on any
   // answer that merely references mermaid next to an ASCII diagram.
-  const lines = fullText.split('\n');
-  const mermaidIdx = lines.findIndex((l) => /^\s*```+\s*mermaid\b/i.test(l));
+  const lines = splitLines(fullText);
+  const mermaidIdx = mermaidFenceIndex(lines);
   if (mermaidIdx === -1) return [];
 
   // Check for ASCII diagram indicators
