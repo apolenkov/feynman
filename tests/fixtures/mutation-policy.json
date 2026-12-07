@@ -89,7 +89,7 @@
       "test": "tests/autofix.test.ts"
     },
     {
-      "file": "lib/lint/autofix.ts",
+      "file": "lib/lint/fences.ts",
       "owner": "nextFenceLine",
       "mutationHash": "5608c000ac2168e8d37bddb9b4a413ac32c131eccff905250ec50223b1e933d3",
       "count": 2,
@@ -171,8 +171,8 @@
     {
       "file": "lib/lint/parser.ts",
       "owner": "parse",
-      "mutationHash": "322e8de83c2c800500d014f5a4047b16d13f9c6909d1ff18efde148bf4e1f834",
-      "count": 16,
+      "mutationHash": "b3b6ae20dec773bc7d38d8b3653984d476f69042761c14b603d2423aef7b70b0",
+      "count": 10,
       "reason": "Source cursors and owned buffers retain coordinates when emitting fenced blocks, standalone blocks and accepted suffixes.",
       "test": "tests/lint-bounded-work.test.ts"
     },
@@ -191,6 +191,14 @@
       "count": 1,
       "reason": "An invocation-local Map records the first line per arrow family in source order, avoiding repeated searches or copying maps.",
       "test": "tests/lint.test.ts"
+    },
+    {
+      "file": "lib/lint/flow-rules.ts",
+      "owner": "mermaidFenceIndex",
+      "mutationHash": "3adc5aa514fa3a60ace176f10905dd1df99e3327896b4932ff6859b202106d3b",
+      "count": 2,
+      "reason": "A local cursor jumps from one fence opening to the next, so the search for a mermaid block reads each line once and keeps a flat stack however many blocks precede it.",
+      "test": "tests/fence-model.test.ts"
     },
     {
       "file": "lib/lint/frame-geometry.ts",

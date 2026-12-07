@@ -154,7 +154,7 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
     }
     for (const item of [
       'rules',
-      'docs',
+      'docs/lint-rules.md',
       'examples',
       '.agents',
       'plugins',
@@ -174,7 +174,7 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
           filter: (entry) => !path.matchesGlob(path.relative(source, entry), 'skills/openspec-*'),
         });
       } else if (fs.statSync(source).isDirectory()) copyDir(source, destination);
-      else fs.copyFileSync(source, destination);
+      else fs.cpSync(source, destination); // creates docs/ for docs/lint-rules.md
     }
     fs.writeFileSync(
       path.join(staging, 'package.json'),

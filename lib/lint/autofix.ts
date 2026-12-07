@@ -6,11 +6,14 @@ import {
   detectAndFixArrows,
   detectAndFixJunctions,
   detectAndFixSeparators,
+} from './align-rows.ts';
+import {
   OUTSIDE_FENCE,
   advanceFence,
   isProtectedFenceBody,
-  type FenceState,
-} from './align-rows.ts';
+  nextFenceLine,
+  splitLines,
+} from './fences.ts';
 import { iterateFrames } from './frames.ts';
 
 // Strip indent prefix and the outer │ chars from an inner line. Returns the
@@ -217,16 +220,11 @@ export function autofixFrameToPlain(node: FrameNodeFull): string {
   return [...titleLine, ...contentLines].join('\n');
 }
 
-// Index of the next fence line (one that opens or closes a block under the
-// shared fence rule) at or after `from`, or lines.length if none. `state` is the
-// fence state at `from`. Used to bound frame detection to one fence-free
-// segment so a frame can never span a fence boundary.
-function nextFenceLine(lines: readonly string[], from: number, state: FenceState): number {
-  for (let k = from; k < lines.length; k++) {
-    const line = lines[k];
-    if (line !== undefined && advanceFence(state, line).fenceLine) return k;
-  }
-  return lines.length;
+// The line ending of a file whose every line ends with CRLF, or every line
+// with CR; undefined for LF or mixed endings.
+function soleCrEnding(text: string): string | undefined {
+  const ending = /\r\n?/.exec(text)?.[0];
+  return ending !== undefined && splitLines(text).join(ending) === text ? ending : undefined;
 }
 
 // Walk text, locate frame regions (sequence of lines starting with ┌ … ending
@@ -247,6 +245,10 @@ function nextFenceLine(lines: readonly string[], from: number, state: FenceState
 // @param {string} text
 // @param {AutofixOptions} [opts]
 export function autofix(text: string, opts?: AutofixOptions): string {
+  // Lines split at LF below, so a CRLF or CR file is fixed as LF and keeps its ending.
+  const ending = soleCrEnding(text);
+  if (ending !== undefined)
+    return autofix(splitLines(text).join('\n'), opts).replaceAll('\n', ending);
   const processFenced = opts?.processFenced === true;
   const convertL11 = opts?.convertL11 === true;
   const convertL15 = opts?.convertL15 === true;

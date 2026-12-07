@@ -39,7 +39,7 @@
     "rules/",
     ".agents/",
     "plugins/",
-    "docs/",
+    "docs/lint-rules.md",
     "examples/",
     "install.sh",
     "uninstall.sh",
