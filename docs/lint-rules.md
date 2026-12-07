@@ -21,9 +21,16 @@ and [L15](#l15-homogeneous-frame-severity-warn).
 `--fix` also lines up arrow heads in consecutive one-arrow rows when they lie
 within three columns, changing only the gap before each arrow. It never pads
 inside a flow arrow of [L03](#l03-arrow-style-severity-error) with a shaft of
-any length and a left head against it (`←──→`), after a box-drawing connector
-(`├──→`) or before an arrow that starts its row; the other rows line up with such
-a row, or the group is left as it is. Other shapes can still be split.
+any length and a left head against it (`←──→`), after a connector written
+against it (box drawing as in `├──→`, a triangle head, `-`, `+`, `|`, `\` or a
+backtick) or before an arrow that starts its row; the other rows line up with
+such a row, or the group is left as it is.
+
+`--fix` then lines up the corners of consecutive rows that end a shaft in `┐`,
+`┤` or `┘` when they differ by one to three columns. It changes only the gap
+before each shaft and moves corners right, never splitting the shaft. It does
+not pad a row whose shaft continues a connector, or a row of an arrow group
+whose arrow it cannot move or would shift. Other shapes can still be split.
 
 Add `--explain` to annotate each frame with a token-cost breakdown:
 `feynman lint --explain <file.md>` — emits per-frame
