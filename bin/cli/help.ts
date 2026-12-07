@@ -18,7 +18,7 @@ ${c.bold('Commands:')}
   doctor       Check installation health
   state        Show or change Feynman state
   status       Alias for feynman state status
-  lint <file>  Lint a markdown file for diagram rule violations
+  lint <file>  Lint markdown files for diagram rule violations
   examples     List and display example prompts from the repository
   bootstrap    Export shared Feynman assets to a local folder
   version      Print version number
@@ -129,16 +129,16 @@ ${c.bold('Usage:')}
   feynman status                  # alias for state status
 `;
 
-export const LINT_HELP = `${c.bold('feynman lint')} — lint a markdown file for ASCII diagram rule violations
+export const LINT_HELP = `${c.bold('feynman lint')} — lint markdown files for ASCII diagram rule violations
 
 ${c.bold('Usage:')}
-  feynman lint <file.md>
+  feynman lint <file.md>...
   feynman lint -          (read from stdin)
-  feynman lint --json <file>
-  feynman lint --strict <file>
+  feynman lint --json <file>...
+  feynman lint --strict <file>...
 
 ${c.bold('Options:')}
-  --json    Output issues as JSON
+  --json    Output issues as JSON (an array for several files)
   --strict  Treat warnings as errors (exit 1 on any issue)
 
 Delegates to bin/feynman-lint.ts. See feynman-lint --help for full docs.
