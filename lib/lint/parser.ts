@@ -73,6 +73,16 @@ function hasDiagramDensity(
   return nonSpaceCount >= 3 && boxDrawingCount / nonSpaceCount >= 0.15 && !isProse;
 }
 
+// An ASCII tree branch, `+-- name`, as rules/feynman-contract.md asks for: `+--` and a space.
+// `+-->` is a flow branch, `+---` a table border, `+--x` and a bare `+--` are not branches
+// either. A line `+-- text` is one, so an SQL comment added in a diff can read as a tree (see the
+// change record). A line scan keeps the work linear.
+function isAsciiTreeBranch(line: string): boolean {
+  const first = Array.from(line).findIndex((ch) => !' \t|│'.includes(ch));
+  const at = first < 0 ? line.length : first;
+  return line.startsWith('+--', at) && [' ', '\t'].includes(line.charAt(at + 3));
+}
+
 /**
  * Check if a block of text looks like a diagram.
  * Heuristic: box-drawing Unicode dominant OR structural pattern (flow/tree/table/priority)
@@ -90,8 +100,8 @@ function looksLikeDiagram(lines: readonly string[]): boolean {
   if (hasDiagramDensity(boxDrawingCount, nonSpaceCount, lines.every(isProseLine))) return true;
 
   // Check for structural patterns (these override prose check)
-  // Tree structure: lines starting with ├── or └──
-  if (/^[\s│]*[├└]──/m.test(text)) return true;
+  // Tree structure: lines starting with ├── or └──, or the ASCII +-- of rules/feynman-contract.md
+  if (/^[\s│]*[├└]──/m.test(text) || lines.some(isAsciiTreeBranch)) return true;
 
   // Flow diagram: [Box] connected with arrows
   if (hasFlowArrow(text) && boxes(text).next().done !== true) return true;
@@ -243,7 +253,7 @@ export function parse(markdown: string): readonly DiagramNode[] {
         if (/[a-zA-Z]{3,}/.test(between)) return false; // prose words between boxes
         return true;
       });
-      const hasTree = /[├└]──/.test(text);
+      const hasTree = /[├└]──/.test(text) || blockLines.some(isAsciiTreeBranch);
       const hasPriority = /^[\s]*[▲▼]/m.test(text);
       const hasTable = blockLines.filter((l) => /^\s*\|.*\|/.test(l)).length >= 2;
 
