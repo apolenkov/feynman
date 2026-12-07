@@ -28,7 +28,7 @@ function longFunction(name: string, lines: number): string {
 describe('reviewed exceptions in the ESLint configuration', () => {
   it('reports every kind of local mutation in implementation code', async () => {
     const samples = [
-      ['let', 'export function f(): number { let x = 1; x = 2; return x; }'],
+      ['let', 'export function f(): number { let x = 1; return x; }'],
       ['var', 'export function f(): number { var x = 1; return x; }'],
       ['assignment', 'export function f(): number { const o = { a: 1 }; o.a = 2; return o.a; }'],
       ['update', 'export function f(): number { const o = { a: 1 }; o.a++; return o.a; }'],
@@ -128,14 +128,19 @@ describe('reviewed exceptions in the ESLint configuration', () => {
       ].join('\n'),
     );
     assert.ok(undescribed.includes('@eslint-community/eslint-comments/require-description'));
-    const unpaired = await ruleIds(
-      [
-        'export const before = 1;',
-        `/* eslint-disable ${MUTATION} -- A local counter. */`,
-        'export function f(): number { let x = 1; x = 2; return x; }',
-        '',
-      ].join('\n'),
-    );
-    assert.ok(unpaired.includes('@eslint-community/eslint-comments/disable-enable-pair'));
+    for (const before of [[], ['export const before = 1;']]) {
+      const unpaired = await ruleIds(
+        [
+          ...before,
+          `/* eslint-disable ${MUTATION} -- A local counter. */`,
+          'export function f(): number { let x = 1; x = 2; return x; }',
+          '',
+        ].join('\n'),
+      );
+      assert.ok(
+        unpaired.includes('@eslint-community/eslint-comments/disable-enable-pair'),
+        `a disable without its enable must fail with ${String(before.length)} lines before it`,
+      );
+    }
   });
 });

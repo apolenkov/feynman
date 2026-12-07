@@ -357,3 +357,4 @@ function ownsBootstrapDirectory(directory: string, out: string): boolean {
     return false;
   }
 }
+/* eslint-enable max-lines */

@@ -368,3 +368,4 @@ const invokedPath = process.argv[1];
 
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   evaluateMain();
+/* eslint-enable max-lines */

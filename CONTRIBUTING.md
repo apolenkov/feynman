@@ -43,11 +43,15 @@ the protecting suite after `--`:
 - a long function: `/* eslint-disable-next-line max-lines-per-function -- <reason> Test: tests/<name>.test.ts. */`
   directly above it;
 - a long file: `/* eslint-disable max-lines -- <reason> Test: tests/<name>.test.ts. */`
-  at the top;
+  at the top and `/* eslint-enable max-lines */` at the end;
 - local mutation: `/* eslint-disable feynman/no-local-mutation -- <reason> Test: tests/<name>.test.ts. */`
   directly above the function and `/* eslint-enable feynman/no-local-mutation */`
   directly below it. A nested function with its own mutation is named in the
   reason of the enclosing pair.
+
+A directive covers everything between it and its enable, at any length, so a
+reviewer checks that a pair surrounds only the function or file its reason
+names and that new mutation or growth inside it is intended.
 
 ESLint rejects a directive without a reason, a disable without its enable and a
 directive that no longer suppresses anything, so remove the directive when the

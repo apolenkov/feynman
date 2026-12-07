@@ -361,3 +361,4 @@ const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href) {
   releaseSmokeMain();
 }
+/* eslint-enable max-lines */

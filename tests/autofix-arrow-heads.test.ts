@@ -76,6 +76,24 @@ describe('Pattern A — arrow heads and connectors', () => {
     }
   });
 
+  it('keeps a left head written against the shaft part of the arrow', () => {
+    for (const arrow of ['←──→', '<──>', '<-->', '<──→', '←--->']) {
+      const before = ['a ' + arrow + ' b', 'bbbb ' + arrow + ' c'].join('\n');
+      const after = ['a    ' + arrow + ' b', 'bbbb ' + arrow + ' c'].join('\n');
+      assert.equal(autofix(before), after);
+    }
+  });
+
+  it('keeps the left head of an arrow in a row of its own group', () => {
+    const before = ['Run ←──→ a', 'Go ──→ b'].join('\n');
+    assert.equal(autofix(before), ['Run ←──→ a', 'Go   ──→ b'].join('\n'));
+  });
+
+  it('does not take a left head that stands apart from the shaft', () => {
+    const before = ['a ← ──→ b', 'bbbb ← ──→ c'].join('\n');
+    assert.equal(autofix(before), ['a ←    ──→ b', 'bbbb ← ──→ c'].join('\n'));
+  });
+
   it('still puts one space between text and an arrow glued to it', () => {
     const before = ['[x]──→ [a]', '[yy] ──→ [b]'].join('\n');
     assert.equal(autofix(before), ['[x]  ──→ [a]', '[yy] ──→ [b]'].join('\n'));
