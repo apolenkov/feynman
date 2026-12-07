@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ESLint } from 'eslint';
-import { OUTSIDE_FENCE, advanceFence } from '../lib/lint/align-rows.ts';
+import { OUTSIDE_FENCE, advanceFence } from '../lib/lint/fences.ts';
 import { autofixFrame } from '../lib/lint/autofix.ts';
 import { lint, format, RULE_REGISTRY, RULE_IDS, RULE_DESCRIPTIONS } from '../lib/lint/index.ts';
 import { INTENSITIES, OUTPUT_STYLES, DEFAULT_STATE } from '../lib/state/model.ts';

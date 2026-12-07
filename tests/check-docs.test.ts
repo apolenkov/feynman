@@ -46,7 +46,7 @@ function docsFixture(): string {
     ['bin/feynman.ts', '#!/usr/bin/env node\n'],
     [
       'bin/feynman-lint.ts',
-      "import fs from 'node:fs'; const text = fs.readFileSync(process.argv[2], 'utf8'); if (text.includes('LINT_FAIL')) process.exit(2);\n",
+      "import fs from 'node:fs'; const text = fs.readFileSync(process.argv[2], 'utf8'); if (text.includes('LINT_FAIL')) process.exit(2); if (process.argv.includes('--strict') && text.includes('LINT_WARN')) process.exit(1);\n",
     ],
   ] as const) {
     const target = path.join(root, file);
@@ -171,6 +171,22 @@ describe('docs CLI boundary', { concurrency: false }, () => {
         );
         assert.deepEqual(stdout, ['docs lint OK (5 files)\n']);
         assert.deepEqual(stderr, []);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    });
+  });
+
+  it('lints examples with --strict and other docs without it', () => {
+    withGitFixtureEnvironment(() => {
+      const root = docsFixture();
+      try {
+        fs.writeFileSync(path.join(root, 'docs', 'guide.md'), 'LINT_WARN\n');
+        fs.writeFileSync(path.join(root, 'examples', 'sample.md'), 'LINT_WARN\n');
+        assert.deepEqual(
+          checkDocs(root).lintFailures.map(({ file }) => file),
+          ['examples/sample.md'],
+        );
       } finally {
         fs.rmSync(root, { recursive: true, force: true });
       }
