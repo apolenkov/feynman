@@ -20,6 +20,7 @@ What is given up, with review of the diff taking over each check:
 - A mutation record failed when a mutation site inside its function was added or changed. A pair covers any mutation between its disable and enable.
 - The registry's owner was the nearest named function, so a new named function nested in an excepted one failed with its own mutation. The enclosing pair covers it.
 - A size record failed when its function or file grew by one line. A directive covers it at any length.
+- The scanner failed when a record named a test that does not exist. Lint does not check the test name in a directive.
 
 A top-level function over a limit or with mutation outside a pair, a disable without its enable and a directive that no longer suppresses anything still fail lint.
 

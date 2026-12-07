@@ -1,6 +1,6 @@
 - [x] Record this change. Touches `openspec/changes/replace-registries-with-eslint/`.
 - [x] Add the mutation rule, the `process.exitCode` restriction, unused-directive errors and the directive plugin. Touches `eslint.config.mjs`, `package.json`, `package-lock.json`.
-- [x] Turn every registry record into a directive with its reason and test, and check one-to-one that each record has its directive. Touches `bin/`, `lib/`, `scripts/`.
+- [x] Turn every registry record into a directive with its reason and test, and check one-to-one that each record has its directive. Touches `bin/`, `hooks/`, `lib/`, `scripts/`.
 - [x] Move the snapshot helpers of `scripts/ascii-delivery.ts` to `scripts/ascii-delivery-snapshots.ts` with their bodies unchanged and parameter types that name only the fields they read. Touches `scripts/ascii-delivery.ts`, `scripts/ascii-delivery-snapshots.ts`, `scripts/evaluate-ascii.ts`.
 - [x] Remove the registries, `eslint-suppressions.json`, the scanner, the size measurement and their tests; add the sentinel test. Touches `tests/`, `.prettierignore`.
 - [x] Update the contributor guide, the architecture notes and the specs. Touches `CONTRIBUTING.md`, `docs/architecture.md`, `openspec/specs/repository-quality/`.
