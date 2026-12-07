@@ -187,6 +187,9 @@ function commitRelease(environment: BumpEnvironment, message: string): string {
   return sha;
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Snapshot, restore, Git and npm execution stay
+   with executeBump per target-architecture; rollback is characterized. Test:
+   tests/bump-lifecycle.test.ts. */
 export function executeBump(options: BumpOptions, environment: BumpEnvironment): void {
   preflight(options, environment);
   const snapshots = options.dryRun ? null : snapshotReleaseFiles(environment);
@@ -306,11 +309,14 @@ export function bumpExitCode(
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary assigns the validated command
+   outcome to process status. Test: tests/maintenance-scripts.test.ts. */
 export function bumpMain(
   argv: readonly string[] = process.argv.slice(2),
   environment: BumpEnvironment = createBumpEnvironment(DEFAULT_ROOT),
 ): void {
   process.exitCode = bumpExitCode(argv, environment);
 }
+/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) bumpMain();

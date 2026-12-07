@@ -53,6 +53,7 @@ describe('build package behavior', () => {
       bin: { feynman: 'bin/feynman.ts' },
     });
     fs.mkdirSync(path.join(fixture.root, 'docs'));
+    fs.writeFileSync(path.join(fixture.root, 'docs', 'lint-rules.md'), 'rules');
     fs.writeFileSync(path.join(fixture.root, 'docs', 'guide.md'), 'guide');
     fs.writeFileSync(path.join(fixture.root, 'README.md'), 'readme');
     fs.writeFileSync(path.join(fixture.root, 'install.sh'), 'node bin/feynman.ts\n');
@@ -82,7 +83,11 @@ describe('build package behavior', () => {
         fs.readFileSync(path.join(options.cwd, 'install.sh'), 'utf8'),
         'node bin/feynman.js\n',
       );
-      assert.equal(fs.readFileSync(path.join(options.cwd, 'docs', 'guide.md'), 'utf8'), 'guide');
+      assert.deepEqual(fs.readdirSync(path.join(options.cwd, 'docs')), ['lint-rules.md']);
+      assert.equal(
+        fs.readFileSync(path.join(options.cwd, 'docs', 'lint-rules.md'), 'utf8'),
+        'rules',
+      );
       const tarball = path.join(fixture.root, 'dist', 'test.tgz');
       fs.writeFileSync(tarball, 'packed');
       return result(JSON.stringify({ package: { filename: 'test.tgz', size: 6, entryCount: 5 } }));

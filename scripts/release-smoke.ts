@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+/* eslint-disable max-lines -- Package inspection moved to package-inspection.ts; isolated
+   installation, hook invocation and cleanup remain together by design. Test:
+   tests/release-smoke-lifecycle.test.ts. */
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -239,6 +242,12 @@ function verifyInstalledHooks(
   }
 }
 
+/* eslint-disable feynman/no-local-mutation -- The invocation-local catch slot preserves the
+   original consumer failure when temporary-directory cleanup also fails. Test:
+   tests/packaging-failures.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- Isolated installation, hook invocation and
+   cleanup stay in releaseSmoke per target-architecture. Test:
+   tests/release-smoke-lifecycle.test.ts. */
 export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void {
   const root = options.root ?? ROOT;
   const runner = options.runCommand ?? runReleaseCommand;
@@ -329,11 +338,14 @@ export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void 
     }
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after isolated
+   consumer cleanup has completed. Test: tests/packaging-behavior.test.ts. */
 export function releaseSmokeMain(options: Readonly<ReleaseSmokeOptions> = {}): void {
   try {
     releaseSmoke(options);
@@ -342,9 +354,11 @@ export function releaseSmokeMain(options: Readonly<ReleaseSmokeOptions> = {}): v
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 const invokedPath = process.argv[1];
 
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href) {
   releaseSmokeMain();
 }
+/* eslint-enable max-lines */

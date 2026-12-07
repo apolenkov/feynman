@@ -1,4 +1,5 @@
 import { flowArrowSpan, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
+import { OUTSIDE_FENCE, advanceFence, isProtectedFenceBody } from './fences.ts';
 import { visualWidth } from './width.ts';
 
 // ---------------------------------------------------------------------------
@@ -54,49 +55,12 @@ function alignArrowRows(rows: readonly ArrowRow[]): string[] | undefined {
   );
 }
 
-// Fence tracking shared by every autofix pass, following CommonMark for
-// backtick fences. Outside a block a line opens one when, after leading
-// whitespace, it starts with a run of 3 or more backticks; the rest of the line
-// (trimmed) is the info string, which cannot hold a backtick (```npm ci``` in
-// prose is inline code, not a fence), and a non-empty info string makes the block
-// "tagged" (```ts, ```bash, ```mermaid, ```text), which holds code or another
-// format. Inside a block only a line made of backticks alone, at least as many
-// as the opening run, closes it; any other line, including ```ts inside
-// ```markdown, is content. `~~~` is not a fence here. A tagged block is never
-// rewritten, even when the caller processes plain ``` blocks (the ones the
-// linter checks); lines whose tag the linter parser does not recognise
-// (```c++, ``` ts, ```ts title="a.ts") count as tagged too.
-export interface FenceState {
-  // Length of the opening backtick run; 0 outside a block.
-  readonly ticks: number;
-  readonly tagged: boolean;
-}
-
-export const OUTSIDE_FENCE: FenceState = Object.freeze({ ticks: 0, tagged: false });
-
-export function advanceFence(
-  state: FenceState,
-  line: string,
-): { readonly state: FenceState; readonly fenceLine: boolean } {
-  const trimmed = line.trim();
-  if (state.ticks > 0) {
-    const closes = /^`{3,}$/.test(trimmed) && trimmed.length >= state.ticks;
-    return closes ? { state: OUTSIDE_FENCE, fenceLine: true } : { state, fenceLine: false };
-  }
-  const open = /^(`{3,})([^`]*)$/.exec(trimmed);
-  if (open === null) return { state, fenceLine: false };
-  const [, run = '', info = ''] = open;
-  return { state: { ticks: run.length, tagged: info.trim() !== '' }, fenceLine: true };
-}
-
-// True for a line inside a block that autofix must leave alone: any block when
-// the caller does not process fences, a tagged block always.
-export function isProtectedFenceBody(state: FenceState, processFenced: boolean): boolean {
-  return state.ticks > 0 && (!processFenced || state.tagged);
-}
-
 // Build a set of line indices that should be skipped for new-pattern fixes:
 // fence lines, protected fence bodies and frame lines.
+/* eslint-disable feynman/no-local-mutation -- Single source-order fence scan builds an owned
+   membership set without repeated set copying; one immutable fence state value, replaced at each
+   fence line, marks tagged fences, and plain fences when processFenced is off, as skipped; plain
+   fences stay processed when it is on. Test: tests/autofix.test.ts. */
 function buildSkipSet(lines: readonly string[], processFenced: boolean): ReadonlySet<number> {
   const skip = new Set<number>();
   let fence = OUTSIDE_FENCE;
@@ -117,7 +81,11 @@ function buildSkipSet(lines: readonly string[], processFenced: boolean): Readonl
   }
   return skip;
 }
+/* eslint-enable feynman/no-local-mutation */
 
+/* eslint-disable feynman/no-local-mutation -- Indexed lookahead collects arrow-row regions and
+   splices aligned rows into a copied output array; avoids repeated whole-document copies. Test:
+   tests/autofix.test.ts. */
 export function detectAndFixArrows(text: string, processFenced: boolean): string {
   if (!hasFlowArrow(text)) return text;
   const lines = text.split('\n');
@@ -139,6 +107,7 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
   }
   return result.join('\n');
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // ---------------------------------------------------------------------------
 // Pattern B — junction fan alignment
@@ -159,6 +128,9 @@ function junctionColPos(line: string): number {
   return m?.index !== undefined ? visualWidth(line.slice(0, m.index)) : -1;
 }
 
+/* eslint-disable feynman/no-local-mutation -- Indexed lookahead advances across detected junction
+   regions and writes only to a copied output array; preserves unrelated content. Test:
+   tests/autofix.test.ts. */
 export function detectAndFixJunctions(text: string, processFenced: boolean): string {
   if (!JUNCTION_RE.test(text)) return text;
   const lines = text.split('\n');
@@ -207,6 +179,7 @@ export function detectAndFixJunctions(text: string, processFenced: boolean): str
   }
   return result.join('\n');
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // ---------------------------------------------------------------------------
 // Pattern C — separator length normalization
@@ -221,6 +194,9 @@ function isSeparatorLine(line: string): boolean {
   return SEP_RE.test(line.trim()) && line.trim().length >= 3;
 }
 
+/* eslint-disable feynman/no-local-mutation -- A private copy receives indexed separator
+   replacements; caller lines are never written and repeated document copying is avoided. Test:
+   tests/autofix.test.ts. */
 export function detectAndFixSeparators(text: string, processFenced: boolean): string {
   if (!text.includes('─')) return text;
   const lines = text.split('\n');
@@ -237,3 +213,4 @@ export function detectAndFixSeparators(text: string, processFenced: boolean): st
   }
   return result.join('\n');
 }
+/* eslint-enable feynman/no-local-mutation */

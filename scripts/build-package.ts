@@ -162,6 +162,12 @@ function rewriteTs(src: string, dest: string): void {
   fs.writeFileSync(dest, content);
 }
 
+/* eslint-disable feynman/no-local-mutation -- The local catch slot retains the primary failure
+   while finally independently attempts both cleanups; combined errors preserve original
+   diagnostics. Test: tests/packaging-failures.test.ts. */
+/* eslint-disable-next-line max-lines-per-function -- Long failure and cleanup path; the standard
+   keeps try/finally at the operation boundary and extracts private result checks only. Test:
+   tests/packaging-failures.test.ts. */
 export function buildPackage(options: Readonly<BuildPackageOptions> = {}): string {
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const temporaryRoot = options.temporaryRoot ?? os.tmpdir();
@@ -180,7 +186,7 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
     stageCompiled(buildDir, staging);
     for (const item of [
       'rules',
-      'docs',
+      'docs/lint-rules.md',
       'examples',
       '.agents',
       'plugins',
@@ -200,7 +206,7 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
           filter: (entry) => !path.matchesGlob(path.relative(source, entry), 'skills/openspec-*'),
         });
       } else if (fs.statSync(source).isDirectory()) copyDir(source, destination);
-      else fs.copyFileSync(source, destination);
+      else fs.cpSync(source, destination); // creates docs/ for docs/lint-rules.md
     }
     fs.writeFileSync(
       path.join(staging, 'package.json'),
@@ -250,10 +256,13 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
     }
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary records failure only after build
+   cleanup has completed. Test: tests/packaging-behavior.test.ts. */
 export function buildPackageMain(options: Readonly<BuildPackageOptions> = {}): void {
   try {
     buildPackage(options);
@@ -262,6 +271,7 @@ export function buildPackageMain(options: Readonly<BuildPackageOptions> = {}): v
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   buildPackageMain();

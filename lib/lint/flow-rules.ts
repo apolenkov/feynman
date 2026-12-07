@@ -1,5 +1,6 @@
 import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { boxes } from './boxes.ts';
+import { OUTSIDE_FENCE, fenceOpening, nextFenceLine, splitLines } from './fences.ts';
 
 // ---------------------------------------------------------------------------
 // L02 — Tree chars
@@ -7,6 +8,9 @@ import { boxes } from './boxes.ts';
 // Detect: line with ├── where the NEXT tree-level sibling doesn't exist
 // (i.e. ├── is used as the last item in its group)
 // ---------------------------------------------------------------------------
+/* eslint-disable feynman/no-local-mutation -- Lookahead stops at the next sibling or shallower
+   branch; owned diagnostic buffer avoids materializing each suffix or repeatedly copying
+   accumulated findings. Test: tests/lint.test.ts. */
 export function L02_tree_chars(ast: ASTNode): Issue[] {
   if (ast.content.length === 0) return [];
 
@@ -62,6 +66,7 @@ export function L02_tree_chars(ast: ASTNode): Issue[] {
 
   return issues;
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // ---------------------------------------------------------------------------
 // L03 — Arrow style
@@ -92,6 +97,9 @@ const ARROW_PATTERNS: { name: string; re: RegExp }[] = [
   { name: '──>', re: /──>/ },
 ];
 
+/* eslint-disable feynman/no-local-mutation -- An invocation-local Map records the first line per
+   arrow family in source order, avoiding repeated searches or copying maps. Test:
+   tests/lint.test.ts. */
 export function L03_arrow_style(ast: ASTNode): Issue[] {
   if (ast.content.length === 0) return [];
 
@@ -130,6 +138,7 @@ export function L03_arrow_style(ast: ASTNode): Issue[] {
       ),
     );
 }
+/* eslint-enable feynman/no-local-mutation */
 
 // ---------------------------------------------------------------------------
 // L04 — Column widths (markdown table consistency)
@@ -332,6 +341,9 @@ export function L06_priority_scale(ast: ASTNode): Issue[] {
 // ---------------------------------------------------------------------------
 // Labels can span line breaks. Only the gaps on either side of the arrow
 // must be on one line. A nested opening can also start the right label.
+/* eslint-disable feynman/no-local-mutation -- A local label iterator and same-line match state
+   advance once through the input, including multiline labels. Test:
+   tests/diagram-properties.test.ts. */
 function hasAsciiFlow(text: string): boolean {
   const labels = boxes(text);
   let next = labels.next();
@@ -354,6 +366,24 @@ function hasAsciiFlow(text: string): boolean {
   }
   return false;
 }
+/* eslint-enable feynman/no-local-mutation */
+
+// Index of the first line that opens a ```mermaid block, found with the shared
+// fence model, so a ```mermaid line inside another block is content; -1 if none.
+/* eslint-disable feynman/no-local-mutation -- A local cursor jumps from one fence opening to the
+   next, so the search for a mermaid block reads each line once and keeps a flat stack however many
+   blocks precede it. Test: tests/fence-model.test.ts. */
+function mermaidFenceIndex(lines: readonly string[]): number {
+  let open = nextFenceLine(lines, 0, OUTSIDE_FENCE);
+  while (open < lines.length) {
+    const line = lines[open] ?? '';
+    if (/^\s*```+\s*mermaid\b/i.test(line)) return open;
+    const close = nextFenceLine(lines, open + 1, fenceOpening(line) ?? OUTSIDE_FENCE);
+    open = nextFenceLine(lines, close + 1, OUTSIDE_FENCE);
+  }
+  return -1;
+}
+/* eslint-enable feynman/no-local-mutation */
 
 export function L07_no_mermaid_mix(fullText: string): Issue[] {
   if (!fullText) return [];
@@ -361,8 +391,8 @@ export function L07_no_mermaid_mix(fullText: string): Issue[] {
   // Mermaid must be a real opening fence at the start of a line — not a
   // `\`\`\`mermaid` mention in prose or inline code, which would warn on any
   // answer that merely references mermaid next to an ASCII diagram.
-  const lines = fullText.split('\n');
-  const mermaidIdx = lines.findIndex((l) => /^\s*```+\s*mermaid\b/i.test(l));
+  const lines = splitLines(fullText);
+  const mermaidIdx = mermaidFenceIndex(lines);
   if (mermaidIdx === -1) return [];
 
   // Check for ASCII diagram indicators

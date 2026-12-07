@@ -26,7 +26,7 @@ describe('package metadata', () => {
     });
   });
 
-  it('publishes only Codex marketplace assets and public documentation', () => {
+  it('publishes only Codex marketplace assets and user documentation', () => {
     const files = readJson('package.json')['files'];
     assertUnknownArray(files);
     assert.ok(files.every((entry) => typeof entry === 'string'));
@@ -35,12 +35,17 @@ describe('package metadata', () => {
       'plugins/',
       'hooks/',
       'rules/',
-      'docs/',
+      'docs/lint-rules.md',
       'examples/',
       'README.md',
     ]) {
       assert.ok(files.includes(entry), `${entry} should be included in package files`);
     }
+    assert.deepEqual(
+      files.filter((entry) => entry.startsWith('docs')),
+      ['docs/lint-rules.md'],
+      'lint output links to the rules reference; other docs stay in the repository',
+    );
     assert.equal(
       files.some((entry) => /claude|opencode/i.test(entry)),
       false,

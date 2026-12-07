@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+/* eslint-disable max-lines -- Target-architecture moved task parsing out and keeps the outer
+   schedule and cleanup of runEvaluation intact. Test: tests/evaluation-runner.test.ts. */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -15,7 +17,10 @@ import { pathToFileURL } from 'node:url';
 
 const COMMON = 'Answer the user using only the supplied facts. Do not call tools.';
 
+/* eslint-disable feynman/no-local-mutation -- A newly created cryptographic digest builder consumes
+   one artifact and exposes only the finalized digest. Test: tests/evaluation-runner.test.ts. */
 const hash = (text: string | Buffer): string => createHash('sha256').update(text).digest('hex');
+/* eslint-enable feynman/no-local-mutation */
 
 function runnerHash(): string {
   const modules = [
@@ -129,6 +134,9 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/* eslint-disable-next-line max-lines-per-function -- Outer schedule and cleanup kept intact per
+   target-architecture; the per-attempt operation is named runAttempt. Test:
+   tests/evaluation-lifecycle.test.ts. */
 export function runEvaluation(options: Readonly<EvaluationOptions>): void {
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const output = path.resolve(options.outputDirectory);
@@ -214,6 +222,12 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
       ),
     ),
   );
+  /* eslint-disable feynman/no-local-mutation -- The per-attempt catch slot preserves the original
+     model-attempt failure when isolated-home cleanup also fails; raw attempt artifacts remain
+     available. Test: tests/evaluation-runner.test.ts. */
+  /* eslint-disable-next-line max-lines-per-function -- Named per-attempt operation inside
+     runEvaluation, as target-architecture prescribes; it shares the run state it closes over. Test:
+     tests/evaluation-runner.test.ts. */
   function runAttempt(
     task: (typeof tasks)[number],
     repetition: number,
@@ -320,6 +334,7 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
       }
     }
   }
+  /* eslint-enable feynman/no-local-mutation */
   for (const task of tasks) {
     const repetition = 1;
     const offset = (task.id + repetition) % entries.length;
@@ -334,6 +349,8 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
   );
 }
 
+/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after the
+   evaluation runner has cleaned its isolated home. Test: tests/evaluation-runner.test.ts. */
 export function evaluateMain(argv: readonly string[] = process.argv.slice(2)): void {
   const [model, outputDirectory, ...extra] = argv;
   try {
@@ -345,8 +362,10 @@ export function evaluateMain(argv: readonly string[] = process.argv.slice(2)): v
     process.exitCode = 1;
   }
 }
+/* eslint-enable feynman/no-local-mutation */
 
 const invokedPath = process.argv[1];
 
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   evaluateMain();
+/* eslint-enable max-lines */
