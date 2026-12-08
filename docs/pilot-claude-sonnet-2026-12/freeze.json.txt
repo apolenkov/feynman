@@ -1,0 +1,38 @@
+{
+ "sha256": {
+  "tasks.json": "0f7648d3ca70228e8b0974acc0c897c719fe3c091fb8fc1039db13655d030495",
+  "judge-brief.md": "39443ad3ba01a08cf4e98ec347f9e8b270f84eea4660491cf4532c653f93f8f4",
+  "prompt-template.txt": "2eba57d0d708772e8b6b95e2e0e81bc51fb56c98f7999e817a9cc52930580309",
+  "pilot.py": "f83671ce39ef2f1028a1764b8f3a32c4f7775e3dd2d16a2eb30df9ede68c3b2e",
+  "SKILL.md": "7821ac83ad4bdc7ac1331f5eac9bc6a939acdf8695ebcdb3973273a896ec6d2c"
+ },
+ "originMain": "70cd9e4a011e34dd240a285cc62f24d8744e8663",
+ "claudeVersion": "2.1.337 (Claude Code)",
+ "model": "claude-sonnet-5-5",
+ "seed": 1234,
+ "systemPrompt": "You are a helpful assistant.",
+ "activationLine": "Use the feynman skill for this request.",
+ "flags": [
+  "-p",
+  "--model",
+  "sonnet",
+  "--effort",
+  "medium",
+  "--no-session-persistence",
+  "--output-format",
+  "json",
+  "--restricted",
+  "--tools",
+  "",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You are a helpful assistant."
+ ],
+ "skillArmExtraFlag": "--append-system-prompt-file SKILL.md",
+ "armOrder": "P01 baseline first, P02 skill first, alternating",
+ "xyOrder": "X is baseline when the first byte of sha256('1234:'+taskId) is even",
+ "hiddenQuestions": "question tasks: questions[0] is the answer key, the rest are hidden",
+ "generationFailure": "non-zero exit, error result or empty answer stops the run; whole run repeated once",
+ "judgeFailure": "exit 64 (includes a truncated reply) or invalid JSON: the same call once more; other non-zero exit: judging stops and is repeated once as a whole"
+}

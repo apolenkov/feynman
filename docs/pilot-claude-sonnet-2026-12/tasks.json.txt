@@ -1,0 +1,472 @@
+{
+ "version": 1,
+ "note": "Pilot tasks P01-P06, written for the pilot only; not part of U01-U12, A01-A14, R13-R20 or N01-N12.",
+ "tasks": [
+  {
+   "id": "P01",
+   "type": "convert",
+   "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied dependency, condition and absent connection. Use only the supplied facts.",
+   "source": "The Generator burns diesel that comes from the Fuel Shed. The Lens Motor takes its power from the Generator. The Fog Horn also takes its power from the Generator. The Harbor Lamp lights only when both the Generator and the Lens Motor are running. The Fog Horn sounds only when the Fog Sensor reports fog. The Fog Sensor runs on its own battery and is not connected to the Generator. The Radio Mast reports the state of the Harbor Lamp to the Port Office. The Radio Mast also reports the state of the Fog Horn to the Port Office. The Radio Mast is not connected to the Fuel Shed. When the Generator stops, the Radio Mast reports a fault to the Port Office. The Port Office sends a Repair Crew when it receives a fault. The Repair Crew refills the Fuel Shed.",
+   "maxColumns": 80,
+   "facts": [
+    {
+     "id": "F1",
+     "text": "The Generator burns diesel that comes from the Fuel Shed."
+    },
+    {
+     "id": "F2",
+     "text": "The Lens Motor takes its power from the Generator."
+    },
+    {
+     "id": "F3",
+     "text": "The Fog Horn takes its power from the Generator."
+    },
+    {
+     "id": "F4",
+     "text": "The Harbor Lamp lights only when both the Generator and the Lens Motor are running."
+    },
+    {
+     "id": "F5",
+     "text": "The Fog Horn sounds only when the Fog Sensor reports fog."
+    },
+    {
+     "id": "F6",
+     "text": "The Fog Sensor runs on its own battery."
+    },
+    {
+     "id": "F7",
+     "text": "The Fog Sensor is not connected to the Generator."
+    },
+    {
+     "id": "F8",
+     "text": "The Radio Mast reports the state of the Harbor Lamp to the Port Office."
+    },
+    {
+     "id": "F9",
+     "text": "The Radio Mast reports the state of the Fog Horn to the Port Office."
+    },
+    {
+     "id": "F10",
+     "text": "The Radio Mast is not connected to the Fuel Shed."
+    },
+    {
+     "id": "F11",
+     "text": "When the Generator stops, the Radio Mast reports a fault to the Port Office."
+    },
+    {
+     "id": "F12",
+     "text": "The Port Office sends a Repair Crew when it receives a fault."
+    },
+    {
+     "id": "F13",
+     "text": "The Repair Crew refills the Fuel Shed."
+    }
+   ],
+   "questions": [
+    {
+     "question": "Which two things must both be running for the Harbor Lamp to light?",
+     "answer": "The Generator and the Lens Motor."
+    },
+    {
+     "question": "Is the Fog Sensor powered by the Generator?",
+     "answer": "No; it runs on its own battery and is not connected to the Generator."
+    },
+    {
+     "question": "Who refills the Fuel Shed?",
+     "answer": "The Repair Crew, which the Port Office sends after it receives a fault report."
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "type": "convert",
+   "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied ownership, inheritance, override and condition. Use only the supplied facts.",
+   "source": "The Estate sets the watering time to 20 minutes. The North Greenhouse inherits its watering time from the Estate. The South Greenhouse also inherits its watering time from the Estate. The Orchid Bay belongs to the North Greenhouse and inherits its watering time. The Fern Bay belongs to the South Greenhouse and inherits its watering time. The Cactus Bay belongs to the South Greenhouse and overrides its watering time with 5 minutes. A bay's pump starts when the Timer fires or when the bay's Moisture Probe reads dry; either one is enough. The Orchid Bay has no Moisture Probe. The Fern Bay and the Cactus Bay each have a Moisture Probe. One Timer serves all three bays. The valve of a bay opens only when its pump has started and the Tank is not empty. The Tank supplies all three bays.",
+   "maxColumns": 80,
+   "facts": [
+    {
+     "id": "F1",
+     "text": "The Estate sets the watering time to 20 minutes."
+    },
+    {
+     "id": "F2",
+     "text": "The North Greenhouse inherits its watering time from the Estate."
+    },
+    {
+     "id": "F3",
+     "text": "The South Greenhouse inherits its watering time from the Estate."
+    },
+    {
+     "id": "F4",
+     "text": "The Orchid Bay belongs to the North Greenhouse."
+    },
+    {
+     "id": "F5",
+     "text": "The Orchid Bay inherits its watering time."
+    },
+    {
+     "id": "F6",
+     "text": "The Fern Bay belongs to the South Greenhouse."
+    },
+    {
+     "id": "F7",
+     "text": "The Fern Bay inherits its watering time."
+    },
+    {
+     "id": "F8",
+     "text": "The Cactus Bay belongs to the South Greenhouse."
+    },
+    {
+     "id": "F9",
+     "text": "The Cactus Bay overrides its watering time with 5 minutes."
+    },
+    {
+     "id": "F10",
+     "text": "A bay's pump starts when the Timer fires or when the bay's Moisture Probe reads dry; either one is enough."
+    },
+    {
+     "id": "F11",
+     "text": "The Orchid Bay has no Moisture Probe."
+    },
+    {
+     "id": "F12",
+     "text": "The Fern Bay and the Cactus Bay each have a Moisture Probe."
+    },
+    {
+     "id": "F13",
+     "text": "One Timer serves all three bays."
+    },
+    {
+     "id": "F14",
+     "text": "The valve of a bay opens only when its pump has started and the Tank is not empty."
+    },
+    {
+     "id": "F15",
+     "text": "The Tank supplies all three bays."
+    }
+   ],
+   "questions": [
+    {
+     "question": "How many minutes does the Fern Bay water?",
+     "answer": "20 minutes, inherited from the Estate through the South Greenhouse."
+    },
+    {
+     "question": "Which bay does not use the Estate's watering time?",
+     "answer": "The Cactus Bay, which uses 5 minutes."
+    },
+    {
+     "question": "Can the Orchid Bay's pump start from a dry reading?",
+     "answer": "No; the Orchid Bay has no Moisture Probe, so only the Timer can start its pump."
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "type": "convert",
+   "prompt": "Преобразуй весь исходный текст в понятную ASCII-схему на русском языке. Сохрани все факты, условия и возврат книги. Используй только исходные сведения.",
+   "source": "Заявка читателя поступает в Приёмную. Приёмная принимает заявки только в рабочие дни. Приёмная проверяет карточку читателя. Если карточка просрочена, Приёмная возвращает заявку читателю. Если карточка в порядке, Приёмная передаёт заявку в Каталог. Каталог ищет книгу в Основном фонде. Каталог хранит записи обо всех книгах Основного фонда. Каталог не выдаёт книги сам. Если книги нет в Основном фонде, Каталог отправляет запрос в Соседнюю библиотеку. Соседняя библиотека присылает книгу в Основной фонд через Курьера. Курьер не работает по воскресеньям. Основной фонд передаёт книгу на Кафедру выдачи. Кафедра выдачи выдаёт книгу читателю на 14 дней. Продлить выдачу можно один раз. Читатель возвращает книгу на Кафедру выдачи. Кафедра выдачи отправляет возвращённую книгу в Основной фонд. Если книга пришла от Соседней библиотеки, Кафедра выдачи отправляет её обратно через Курьера.",
+   "maxColumns": 60,
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Заявка читателя поступает в Приёмную."
+    },
+    {
+     "id": "F2",
+     "text": "Приёмная принимает заявки только в рабочие дни."
+    },
+    {
+     "id": "F3",
+     "text": "Приёмная проверяет карточку читателя."
+    },
+    {
+     "id": "F4",
+     "text": "Если карточка просрочена, Приёмная возвращает заявку читателю."
+    },
+    {
+     "id": "F5",
+     "text": "Если карточка в порядке, Приёмная передаёт заявку в Каталог."
+    },
+    {
+     "id": "F6",
+     "text": "Каталог ищет книгу в Основном фонде."
+    },
+    {
+     "id": "F7",
+     "text": "Каталог хранит записи обо всех книгах Основного фонда."
+    },
+    {
+     "id": "F8",
+     "text": "Каталог не выдаёт книги сам."
+    },
+    {
+     "id": "F9",
+     "text": "Если книги нет в Основном фонде, Каталог отправляет запрос в Соседнюю библиотеку."
+    },
+    {
+     "id": "F10",
+     "text": "Соседняя библиотека присылает книгу в Основной фонд через Курьера."
+    },
+    {
+     "id": "F11",
+     "text": "Курьер не работает по воскресеньям."
+    },
+    {
+     "id": "F12",
+     "text": "Основной фонд передаёт книгу на Кафедру выдачи."
+    },
+    {
+     "id": "F13",
+     "text": "Кафедра выдачи выдаёт книгу читателю на 14 дней."
+    },
+    {
+     "id": "F14",
+     "text": "Продлить выдачу можно один раз."
+    },
+    {
+     "id": "F15",
+     "text": "Читатель возвращает книгу на Кафедру выдачи."
+    },
+    {
+     "id": "F16",
+     "text": "Кафедра выдачи отправляет возвращённую книгу в Основной фонд."
+    },
+    {
+     "id": "F17",
+     "text": "Если книга пришла от Соседней библиотеки, Кафедра выдачи отправляет её обратно через Курьера."
+    }
+   ],
+   "questions": [
+    {
+     "question": "Куда Приёмная передаёт заявку, если карточка читателя в порядке?",
+     "answer": "В Каталог."
+    },
+    {
+     "question": "Кто доставляет книгу из Соседней библиотеки в Основной фонд?",
+     "answer": "Курьер."
+    },
+    {
+     "question": "Что происходит с возвращённой книгой, пришедшей от Соседней библиотеки?",
+     "answer": "Кафедра выдачи отправляет её обратно через Курьера."
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "type": "question",
+   "prompt": "Using only the supplied source, answer this question: The Back Panel has lost power and nothing else has changed. Which products can still be newly put on the Front Counter?",
+   "source": "The Proofing Cabinet takes its power from the Back Panel. The Dough Mixer takes its power from the Back Panel. The Oven takes its power from the Main Panel and not from the Back Panel. The Back Panel is fed by the Main Panel. The Main Panel is fed by the Street Mains. Sourdough loaves are made from dough that comes from the Dough Mixer and must rest in the Proofing Cabinet before they go into the Oven. Rye loaves are made from dough that comes from the Dough Mixer and go straight into the Oven. Croissants are not made from Dough Mixer dough; they must rest in the Proofing Cabinet before they go into the Oven. Every baked product is placed on the Front Counter. The Front Counter also holds Jam. The Jam is bought ready-made and needs no machine.",
+   "maxColumns": 80,
+   "facts": [
+    {
+     "id": "F1",
+     "text": "The Proofing Cabinet takes its power from the Back Panel."
+    },
+    {
+     "id": "F2",
+     "text": "The Dough Mixer takes its power from the Back Panel."
+    },
+    {
+     "id": "F3",
+     "text": "The Oven takes its power from the Main Panel and not from the Back Panel."
+    },
+    {
+     "id": "F4",
+     "text": "The Back Panel is fed by the Main Panel."
+    },
+    {
+     "id": "F5",
+     "text": "The Main Panel is fed by the Street Mains."
+    },
+    {
+     "id": "F6",
+     "text": "Sourdough loaves are made from dough that comes from the Dough Mixer."
+    },
+    {
+     "id": "F7",
+     "text": "Sourdough loaves must rest in the Proofing Cabinet before they go into the Oven."
+    },
+    {
+     "id": "F8",
+     "text": "Rye loaves are made from dough that comes from the Dough Mixer and go straight into the Oven."
+    },
+    {
+     "id": "F9",
+     "text": "Croissants are not made from Dough Mixer dough."
+    },
+    {
+     "id": "F10",
+     "text": "Croissants must rest in the Proofing Cabinet before they go into the Oven."
+    },
+    {
+     "id": "F11",
+     "text": "Every baked product is placed on the Front Counter."
+    },
+    {
+     "id": "F12",
+     "text": "The Front Counter also holds Jam."
+    },
+    {
+     "id": "F13",
+     "text": "The Jam is bought ready-made and needs no machine."
+    }
+   ],
+   "questions": [
+    {
+     "question": "The Back Panel has lost power and nothing else has changed. Which products can still be newly put on the Front Counter?",
+     "answer": "Only the Jam; no baked product can be made."
+    },
+    {
+     "question": "Does the Oven take power from the Back Panel?",
+     "answer": "No; it takes power from the Main Panel."
+    },
+    {
+     "question": "Which products need the Proofing Cabinet?",
+     "answer": "Sourdough loaves and croissants."
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "type": "question",
+   "prompt": "Using only the supplied source, answer this question: By which route does water from the Roof Tank reach the Garden Tap?",
+   "source": "Rain falls into the Roof Tank. The Roof Tank sends water to the Filter. The Filter holds a Sieve and a Carbon Bed, and water passes the Sieve first and then the Carbon Bed. The Filter sends clean water to the Cistern. The Filter sends its residue to the Settling Pond. The Settling Pond returns its clear water to the Roof Tank. The Settling Pond also supplies the Garden Tap. The Cistern supplies the Kitchen and the Laundry. The Garden Tap is not connected to the Cistern. The Kitchen and the Laundry drain into the Sewer. The Sewer is not connected to the Roof Tank or to the Settling Pond. An Overflow Pipe leads from the Roof Tank to the Settling Pond when the Roof Tank is full.",
+   "maxColumns": 80,
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Rain falls into the Roof Tank."
+    },
+    {
+     "id": "F2",
+     "text": "The Roof Tank sends water to the Filter."
+    },
+    {
+     "id": "F3",
+     "text": "The Filter holds a Sieve and a Carbon Bed."
+    },
+    {
+     "id": "F4",
+     "text": "Water in the Filter passes the Sieve first and then the Carbon Bed."
+    },
+    {
+     "id": "F5",
+     "text": "The Filter sends clean water to the Cistern."
+    },
+    {
+     "id": "F6",
+     "text": "The Filter sends its residue to the Settling Pond."
+    },
+    {
+     "id": "F7",
+     "text": "The Settling Pond returns its clear water to the Roof Tank."
+    },
+    {
+     "id": "F8",
+     "text": "The Settling Pond also supplies the Garden Tap."
+    },
+    {
+     "id": "F9",
+     "text": "The Cistern supplies the Kitchen and the Laundry."
+    },
+    {
+     "id": "F10",
+     "text": "The Garden Tap is not connected to the Cistern."
+    },
+    {
+     "id": "F11",
+     "text": "The Kitchen and the Laundry drain into the Sewer."
+    },
+    {
+     "id": "F12",
+     "text": "The Sewer is not connected to the Roof Tank or to the Settling Pond."
+    },
+    {
+     "id": "F13",
+     "text": "An Overflow Pipe leads from the Roof Tank to the Settling Pond when the Roof Tank is full."
+    }
+   ],
+   "questions": [
+    {
+     "question": "By which route does water from the Roof Tank reach the Garden Tap?",
+     "answer": "Always through the Settling Pond: either through the Filter, whose residue goes to the Settling Pond, or, when the Roof Tank is full, through the Overflow Pipe straight to the Settling Pond. Never through the Cistern."
+    },
+    {
+     "question": "Which two places does the Cistern supply?",
+     "answer": "The Kitchen and the Laundry."
+    },
+    {
+     "question": "Is the Sewer connected to the Settling Pond?",
+     "answer": "No."
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "type": "question",
+   "prompt": "Using only the supplied source, answer this question: The Grid is down, the Backup Battery still holds charge, the wind at the top station is 25 km/h and the Operator has confirmed. Does the Lift run?",
+   "source": "The Lift carries skiers from the Valley Station to the top station. The Lift runs only when the Safety Gate is closed and power is available. Power is available when the Main Power is on or when the Backup Battery is supplying. The Main Power is on when the Grid is up. The Backup Battery supplies only when the Grid is down and the Backup Battery is charged. The Backup Battery is charged only by the Main Power. The Safety Gate is closed only when the Operator has confirmed and the Wind Sensor reads below 40 km/h. The Wind Sensor reads the wind at the top station. The Operator confirms from the Ticket Hut. The Ticket Hut is not connected to the Backup Battery. The Alarm sounds when the Wind Sensor reads 40 km/h or more.",
+   "maxColumns": 80,
+   "facts": [
+    {
+     "id": "F1",
+     "text": "The Lift carries skiers from the Valley Station to the top station."
+    },
+    {
+     "id": "F2",
+     "text": "The Lift runs only when the Safety Gate is closed and power is available."
+    },
+    {
+     "id": "F3",
+     "text": "Power is available when the Main Power is on or when the Backup Battery is supplying."
+    },
+    {
+     "id": "F4",
+     "text": "The Main Power is on when the Grid is up."
+    },
+    {
+     "id": "F5",
+     "text": "The Backup Battery supplies only when the Grid is down and the Backup Battery is charged."
+    },
+    {
+     "id": "F6",
+     "text": "The Backup Battery is charged only by the Main Power."
+    },
+    {
+     "id": "F7",
+     "text": "The Safety Gate is closed only when the Operator has confirmed and the Wind Sensor reads below 40 km/h."
+    },
+    {
+     "id": "F8",
+     "text": "The Wind Sensor reads the wind at the top station."
+    },
+    {
+     "id": "F9",
+     "text": "The Operator confirms from the Ticket Hut."
+    },
+    {
+     "id": "F10",
+     "text": "The Ticket Hut is not connected to the Backup Battery."
+    },
+    {
+     "id": "F11",
+     "text": "The Alarm sounds when the Wind Sensor reads 40 km/h or more."
+    }
+   ],
+   "questions": [
+    {
+     "question": "The Grid is down, the Backup Battery still holds charge, the wind at the top station is 25 km/h and the Operator has confirmed. Does the Lift run?",
+     "answer": "Yes: the Backup Battery supplies power because the Grid is down and it is charged, and the Safety Gate is closed because the Operator has confirmed and the wind is below 40 km/h."
+    },
+    {
+     "question": "Where does the Operator confirm from?",
+     "answer": "The Ticket Hut."
+    },
+    {
+     "question": "Can the Backup Battery supply while the Grid is up?",
+     "answer": "No; it supplies only when the Grid is down and it is charged."
+    }
+   ]
+  }
+ ]
+}
