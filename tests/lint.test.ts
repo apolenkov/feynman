@@ -578,6 +578,43 @@ describe('L07 no mermaid mix — unit tests', () => {
   });
 });
 
+describe('L07 Mermaid content — regression', () => {
+  it('ignores box-drawing glyphs inside a Mermaid node label', () => {
+    const md = '```mermaid\ngraph TD\n  A["┌─ label ─┐<br/>│ item │<br/>└────────┘"]\n```';
+    const result = lint(md);
+    assert.equal(
+      result.issues.filter((i) => i.rule === 'L07').length,
+      0,
+      'box-drawing glyphs inside a Mermaid label are not an ASCII Visual',
+    );
+  });
+
+  it('ignores tree connectors inside a Mermaid node label', () => {
+    const md = '```mermaid\ngraph TD\n  A["├── child"]\n```';
+    const result = lint(md);
+    assert.equal(
+      result.issues.filter((i) => i.rule === 'L07').length,
+      0,
+      'tree connectors inside a Mermaid label are not an ASCII Visual',
+    );
+  });
+
+  it('still flags a separate ASCII Visual after the Mermaid block', () => {
+    const md =
+      'Diagram follows.\n\n```mermaid\ngraph LR\n  A --> B\n```\n\n```\n┌─────┐\n│ hi  │\n└─────┘\n```';
+    const result = lint(md);
+    const l07 = result.issues.filter((i) => i.rule === 'L07');
+    assert.ok(
+      l07.length >= 1,
+      `expected L07 for the ASCII frame after Mermaid, got: ${JSON.stringify(result.issues)}`,
+    );
+    assert.ok(
+      l07.some((issue) => issue.line === 3),
+      `L07 must point at the Mermaid opening fence on line 3, got: ${JSON.stringify(l07)}`,
+    );
+  });
+});
+
 // ---------------------------------------------------------------------------
 // L08 — Frame width discipline (including multibyte chars)
 // ---------------------------------------------------------------------------
