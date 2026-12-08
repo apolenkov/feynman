@@ -343,7 +343,7 @@ export function L06_priority_scale(ast: ASTNode): Issue[] {
 // must be on one line. A nested opening can also start the right label.
 /* eslint-disable feynman/no-local-mutation -- A local label iterator and same-line match state
    advance once through the input, including multiline labels. Test:
-   tests/diagram-properties.test.ts. */
+   tests/lint.test.ts. */
 function hasAsciiFlow(text: string): boolean {
   const labels = boxes(text);
   let next = labels.next();
@@ -368,6 +368,12 @@ function hasAsciiFlow(text: string): boolean {
 }
 /* eslint-enable feynman/no-local-mutation */
 
+const MERMAID_FENCE_RE = /^\s*```+\s*mermaid\b/i;
+
+function isMermaidFenceLine(line: string): boolean {
+  return MERMAID_FENCE_RE.test(line);
+}
+
 // Index of the first line that opens a ```mermaid block, found with the shared
 // fence model, so a ```mermaid line inside another block is content; -1 if none.
 /* eslint-disable feynman/no-local-mutation -- A local cursor jumps from one fence opening to the
@@ -377,11 +383,41 @@ function mermaidFenceIndex(lines: readonly string[]): number {
   let open = nextFenceLine(lines, 0, OUTSIDE_FENCE);
   while (open < lines.length) {
     const line = lines[open] ?? '';
-    if (/^\s*```+\s*mermaid\b/i.test(line)) return open;
+    if (isMermaidFenceLine(line)) return open;
     const close = nextFenceLine(lines, open + 1, fenceOpening(line) ?? OUTSIDE_FENCE);
     open = nextFenceLine(lines, close + 1, OUTSIDE_FENCE);
   }
   return -1;
+}
+/* eslint-enable feynman/no-local-mutation */
+
+// Text with every mermaid block (fences and body) blanked out. Non-mermaid
+// fenced blocks and prose are retained so an ASCII Visual before or after a
+// mermaid block still counts, while box-drawing characters used as node labels
+// inside mermaid do not. Blank lines keep the surrounding text from joining
+// across a removed block.
+/* eslint-disable feynman/no-local-mutation -- A local cursor walks fence openings and an owned
+   line buffer mirrors the input with mermaid blocks blanked, so the ASCII probe reads each line
+   once without repeatedly copying the suffix. Test: tests/diagram-properties.test.ts. */
+function textOutsideMermaidBlocks(lines: readonly string[]): string {
+  const kept: string[] = [];
+  let open = nextFenceLine(lines, 0, OUTSIDE_FENCE);
+  let from = 0;
+  while (open < lines.length) {
+    for (let k = from; k < open; k++) kept.push(lines[k] ?? '');
+
+    const line = lines[open] ?? '';
+    const close = nextFenceLine(lines, open + 1, fenceOpening(line) ?? OUTSIDE_FENCE);
+    const end = Math.min(close, lines.length - 1);
+    const mermaid = isMermaidFenceLine(line);
+
+    for (let k = open; k <= end; k++) kept.push(mermaid ? '' : (lines[k] ?? ''));
+
+    from = end + 1;
+    open = nextFenceLine(lines, from, OUTSIDE_FENCE);
+  }
+  for (let k = from; k < lines.length; k++) kept.push(lines[k] ?? '');
+  return kept.join('\n');
 }
 /* eslint-enable feynman/no-local-mutation */
 
@@ -395,11 +431,14 @@ export function L07_no_mermaid_mix(fullText: string): Issue[] {
   const mermaidIdx = mermaidFenceIndex(lines);
   if (mermaidIdx === -1) return [];
 
-  // Check for ASCII diagram indicators
-  const hasAsciiBoxDrawing = /[┌┐└┘─│├┤┬┴┼→←↑↓▲▼]/.test(fullText);
-  const hasTree = /[├└]──/.test(fullText);
+  // Check for ASCII diagram indicators outside every mermaid block. Mermaid
+  // node labels may themselves contain box-drawing or tree characters; those
+  // are part of the mermaid diagram, not a separate ASCII Visual.
+  const outsideMermaid = textOutsideMermaidBlocks(lines);
+  const hasAsciiBoxDrawing = /[┌┐└┘─│├┤┬┴┼→←↑↓▲▼]/.test(outsideMermaid);
+  const hasTree = /[├└]──/.test(outsideMermaid);
 
-  if (!hasAsciiBoxDrawing && !hasTree && !hasAsciiFlow(fullText)) return [];
+  if (!hasAsciiBoxDrawing && !hasTree && !hasAsciiFlow(outsideMermaid)) return [];
 
   const mermaidLine = mermaidIdx + 1;
 
