@@ -33,8 +33,78 @@ interface BoxCorner {
   readonly visualCol: number;
 }
 
-/* eslint-disable feynman/no-local-mutation -- Per-column stacks consume each corner once, keeping
-   the rule linear even when many frames share a column. Test: tests/lint-frame-pairs.test.ts. */
+function visibleCharacters(line: string): ReturnType<typeof visualCharacters> {
+  return visualCharacters(line).filter(({ character }) => !/\s/u.test(character));
+}
+
+/* eslint-disable feynman/no-local-mutation -- A forward pass records sibling branch columns and
+   per-column stacks consume each corner once, keeping L01 linear. Test: tests/lint.test.ts. */
+function topRightColumns(lines: readonly string[]): ReadonlySet<number> {
+  const columns = new Set<number>();
+  for (const line of lines) {
+    const visible = visibleCharacters(line);
+    const last = visible[visible.length - 1];
+    if (visible[0]?.character === '┌' && last?.character === '┐') columns.add(last.column);
+  }
+  return columns;
+}
+
+function isFrameRule(
+  line: string,
+  frameColumns: Readonly<Pick<ReadonlySet<number>, 'has'>>,
+): boolean {
+  const visible = visibleCharacters(line);
+  const first = visible[0]?.character;
+  const last = visible[visible.length - 1];
+  if (last === undefined) return false;
+  const beforeLast = visible[visible.length - 2]?.character;
+  const closedRule =
+    (last.character === '┐' || last.character === '┤' || last.character === '┘') &&
+    frameColumns.has(last.column) &&
+    (visible.length === 2 || beforeLast === '─');
+  const openRule = last.character === '─' && beforeLast === '─' && visible.length > 4;
+  return (first === '┌' || first === '├' || first === '└') && (closedRule || openRule);
+}
+
+function treeBranchMarkers(
+  line: string,
+  frameColumns: Readonly<Pick<ReadonlySet<number>, 'has'>>,
+): readonly { readonly character: string; readonly visualCol: number }[] {
+  if (isFrameRule(line, frameColumns)) return [];
+  const characters = visualCharacters(line);
+  return characters.flatMap(({ character, column }, index) => {
+    const next = characters[index + 1]?.character;
+    return (character === '├' || character === '└') && next === '─'
+      ? [{ character, visualCol: column }]
+      : [];
+  });
+}
+
+function treeBranchStartKeys(lines: readonly string[]): ReadonlySet<string> {
+  const frameColumns = topRightColumns(lines);
+  const siblingColumns = new Set<number>();
+  const starts = new Set<string>();
+  for (const [index, line] of lines.entries()) {
+    if (isFrameRule(line, frameColumns)) {
+      siblingColumns.clear();
+      continue;
+    }
+    const markers = treeBranchMarkers(line, frameColumns);
+    if (markers.length === 0) {
+      if (visibleCharacters(line)[0]?.character !== '│') siblingColumns.clear();
+      continue;
+    }
+    for (const marker of markers) {
+      if (marker.character === '└' && siblingColumns.has(marker.visualCol)) {
+        starts.add(`${index}:${marker.visualCol}`);
+      } else if (marker.character === '├') {
+        siblingColumns.add(marker.visualCol);
+      }
+    }
+  }
+  return starts;
+}
+
 function closureIssues(corners: readonly BoxCorner[], open: string, close: string): Issue[] {
   const pending = new Map<number, BoxCorner[]>();
   const unmatched = new Set<BoxCorner>();
@@ -80,9 +150,14 @@ function closureIssues(corners: readonly BoxCorner[], open: string, close: strin
 
 export function L01_box_closure(ast: ASTNode): Issue[] {
   if (!ast.content || (!ast.content.includes('┌') && !ast.content.includes('┐'))) return [];
-  const corners = ast.content.split('\n').flatMap((line, index) =>
+  const lines = ast.content.split('\n');
+  const treeBranches = treeBranchStartKeys(lines);
+  const corners = lines.flatMap((line, index) =>
     visualCharacters(line)
       .filter(({ character }) => /[┌┐└┘]/u.test(character))
+      .filter(
+        ({ character, column }) => character !== '└' || !treeBranches.has(`${index}:${column}`),
+      )
       .map(({ character, column, sourceColumn }) => ({
         character,
         line: ast.startLine + index,

@@ -214,6 +214,43 @@ describe('L01 box closure — unit tests', () => {
       'should say Orphan',
     );
   });
+
+  it('accepts a valid multi-child tree after a closed box', () => {
+    const md = '```\n┌──────────┐\n│ root     │\n└──────────┘\nroot\n├── a\n└── b\n```';
+    const result = lint(md, { rules: ['L01'] });
+    assert.deepEqual(
+      result.issues.filter((i) => i.rule === 'L01'),
+      [],
+    );
+  });
+
+  it('accepts a frame divider and footer that start like tree branches', () => {
+    const md = '```\n┌──────────┐\n├── mid ───┤\n└── end ───┘\n```';
+    const result = lint(md, { rules: ['L01'] });
+    assert.deepEqual(
+      result.issues.filter((i) => i.rule === 'L01'),
+      [],
+    );
+  });
+
+  it('still reports an unrelated orphan corner on a tree-branch row', () => {
+    const md = '```\n┌──────────┐\n│ root     │\n└──────────┘\nroot\n├── a\n└── b      └\n```';
+    const result = lint(md, { rules: ['L01'] });
+    const l01 = result.issues.filter((i) => i.rule === 'L01');
+    assert.equal(l01.length, 1, `expected one orphan, got: ${JSON.stringify(l01)}`);
+    assert.ok(required(l01).message.includes('Orphan'));
+  });
+
+  it('still reports an incomplete lower frame', () => {
+    for (const md of [
+      '```\n┌──────────┐\n├── mid ───┤\n└── end ───\n```',
+      '```\n┌──────────┐\n│ root     │\n└──────────┘\n├── mid ───\n└── end ───\n```',
+    ]) {
+      const result = lint(md, { rules: ['L01'] });
+      const l01 = result.issues.filter((i) => i.rule === 'L01');
+      assert.ok(l01.length >= 1, 'an incomplete lower frame must remain an L01 error');
+    }
+  });
 });
 
 describe('L10 mixed script — AST coordinates', () => {

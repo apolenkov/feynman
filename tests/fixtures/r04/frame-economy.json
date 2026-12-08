@@ -188,14 +188,6 @@
       "column": 1,
       "message": "tree inside frame block — the tree already conveys hierarchy; drop the frame",
       "suggestion": "Remove the surrounding ┌─...─┐ / └─...─┘ borders; tree indentation suffices"
-    },
-    {
-      "rule": "L01",
-      "severity": "error",
-      "line": 6,
-      "column": 3,
-      "message": "Orphan closing '└' at line 6, col 3 has no matching '┌' at same column",
-      "suggestion": "Add an opening ┌ at the same column position"
     }
   ],
   "L13 fail — single-child tree inside frame": [
@@ -250,28 +242,12 @@
       "suggestion": "Make all frame rows the same display width"
     },
     {
-      "rule": "L01",
-      "severity": "error",
-      "line": 6,
-      "column": 7,
-      "message": "Orphan closing '└' at line 6, col 7 has no matching '┌' at same column",
-      "suggestion": "Add an opening ┌ at the same column position"
-    },
-    {
       "rule": "L09",
       "severity": "error",
       "line": 6,
       "column": 22,
       "message": "Frame inner row '│' at col 21 does not align with top '┐' at col 22 (line 2)",
       "suggestion": "Pad or trim the row so the closing │/┘ lands at column 22"
-    },
-    {
-      "rule": "L01",
-      "severity": "error",
-      "line": 7,
-      "column": 3,
-      "message": "Orphan closing '└' at line 7, col 3 has no matching '┌' at same column",
-      "suggestion": "Add an opening ┌ at the same column position"
     }
   ],
   "L15 pass — frame with arrow inside (complex, not homogeneous)": [
