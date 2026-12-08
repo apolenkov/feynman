@@ -13,6 +13,7 @@ npm run ci
 
 Use Node.js 22.18 or newer. The working tree must be clean before the version
 bump.
+
 Native integration checks also need the Codex CLI version pinned in
 [tools/codex/package.json](../tools/codex/package.json) on `PATH`. CI, release rehearsal
 and publishing install the same version from the lockfile in `tools/codex`.
