@@ -1,0 +1,1 @@
+- [x] Verify unmatched corners, diagnostic order and existing golden cases.
