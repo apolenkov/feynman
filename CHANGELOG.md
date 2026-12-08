@@ -45,8 +45,8 @@ All notable changes to this project are documented here.
   lines up junctions (#67).
 - `feynman lint --fix` lines up fans with output arrows on two neighbouring rows,
   with arrows a space away from their junctions, and with an output row next to an
-  unrelated arrow row. `a ──┤   → x` over `bbb ──┤ → x`, left as written since
-  #67, now gets level corners while the arrows stay in place.
+  unrelated arrow row. This includes arrows already level after uneven junctions,
+  left as written since #67: their corners move and the arrows stay in place.
 
 ### Changed
 
