@@ -1,6 +1,7 @@
 import { arrowStart, flowArrowSpan, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
 import { OUTSIDE_FENCE, advanceFence, isProtectedFenceBody } from './fences.ts';
 import { visualWidth } from './width.ts';
+import { alignJunctionGroupExtended } from './align-junctions.ts';
 
 // ---------------------------------------------------------------------------
 // Pattern A — arrow head alignment
@@ -131,7 +132,9 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
 // before each shaft is set so they land in the rightmost one, or further when a
 // row needs it. A row whose shaft continues a connector, or that the arrow
 // alignment holds, stays as it is: the other rows line up with it, or the
-// region is left alone when they cannot.
+// region is left alone when they cannot. When that first attempt fails, a
+// second one may move an arrow-group row after its junction right into the
+// space before its arrow, or with a glued arrow when the arrow group is stable.
 // ---------------------------------------------------------------------------
 
 export const JUNCTION_RE = /──[┐┤┘]/;
@@ -212,21 +215,33 @@ function alignJunctionGroup(
 }
 
 /* eslint-disable feynman/no-local-mutation -- Indexed lookahead advances across detected junction
-   regions and writes only to a copied output array; preserves unrelated content. Test:
-   tests/autofix.test.ts. */
+   regions, writes only to a copied output array, and refreshes arrow rows after each rewrite;
+   preserves unrelated content. Test: tests/autofix.test.ts. */
 export function detectAndFixJunctions(text: string, processFenced: boolean): string {
   if (!JUNCTION_RE.test(text)) return text;
   const lines = text.split('\n');
   const skip = buildSkipSet(lines, processFenced);
-  const arrows = arrowRows(lines, (index) => skip.has(index));
+  let arrows = arrowRows(lines, (index) => skip.has(index));
   const rows = lines.map((line, index) => (skip.has(index) ? undefined : junctionRow(line)));
   const result = [...lines];
   let i = 0;
   while (i < lines.length) {
     const region: JunctionRow[] = [];
     for (let row = rows[i]; row !== undefined; row = rows[i + region.length]) region.push(row);
-    const aligned = region.length >= 2 ? alignJunctionGroup(region, arrows, i) : undefined;
-    if (aligned !== undefined) result.splice(i, aligned.length, ...aligned);
+    const current = region.length >= 2 ? alignJunctionGroup(region, arrows, i) : undefined;
+    const aligned =
+      current ??
+      (region.length >= 2
+        ? alignJunctionGroupExtended(region, arrows, i, { arrowRow, alignArrowRows })
+        : undefined);
+    if (aligned !== undefined) {
+      result.splice(i, aligned.length, ...aligned);
+      arrows = arrows.map((arrow, index) => {
+        if (index < i || index >= i + aligned.length) return arrow;
+        const line = aligned[index - i];
+        return line === undefined || arrow === undefined ? arrow : (arrowRow(line) ?? arrow);
+      });
+    }
     i += Math.max(region.length, 1);
   }
   return result.join('\n');
