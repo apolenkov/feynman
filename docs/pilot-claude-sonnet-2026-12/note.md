@@ -6,7 +6,9 @@ same model without it. It is **not** the comparison defined by
 [paired comparison plan](../../evals/paired-comparison-plan.md), and it does not
 replace or preview their verdict: 6 tasks, one attempt per task and arm,
 another generating model and other judges, no pass rule. The skill stays
-experimental.
+experimental. It also does not meet the `repository-quality` requirement for
+comparing a rewritten skill: among other things, it is not shown that the task
+author had not seen the skill.
 
 ## Results in this pilot
 
@@ -33,13 +35,13 @@ counts only when both judges give it.
   (task kinds: question, question).
 - Both judges marked the final answer of both arms as not matching the answer
   key on: P06. Any outcome there compares two
-  answers that both missed the key. For P06 both answers say that the source
-  does not guarantee that the lift runs, because it states conditions with
-  "only when"; the key answers "yes".
+  answers that both missed the key.
+  For P06 both answers say that the source does not guarantee that the lift
+  runs, because it states conditions with "only when"; the key answers "yes".
 - Answers with a fenced line over the width budget: baseline
   0, skill 0.
 - Failed generation calls: 0. Failed judge calls: 0.
-  No run or call was repeated.
+  No generation or judge call of the run was repeated.
 
 ## Scores
 
@@ -102,20 +104,31 @@ readability, each 0 to 2.
   available skills and commands): both baseline probes and the skill arm's
   instruction probe answered NONE. The skill arm's skill probe named only
   `feynman`, the file appended to it. This was accepted as the difference
-  between the arms.
-- Judges: DeepSeek: `deepseek-flash`; GLM: `glm-5.4 (OpenCode Go)`; called without tools, one call per task and judge, with the
-  arms hidden as X and Y in an order fixed by seed 1234. DeepSeek ran
-  with thinking disabled, GLM with low reasoning effort, both asked for one JSON
-  object. Line width was measured by script and not shown to the judges.
+  between the arms. Prompts and replies: [probes.json.txt](probes.json.txt).
+  An earlier set of the same four calls, made without the network variables,
+  was rejected with HTTP 403 before reaching a model; its output was not kept.
+- Judges: DeepSeek `deepseek-flash`;
+  GLM `glm-5.4`.
+  One call per task and judge, arms hidden as X and Y in an order fixed by seed
+  1234. Line width was measured by script and not shown to the judges.
+- `dsh-run` in the scripts is a local client for the two judge services and is
+  not part of this repository. By its source it sends one request without
+  tools, with thinking disabled for DeepSeek, low reasoning effort for GLM and a
+  JSON response format. Those settings are not recorded in the raw files.
+- Before the inputs were fixed, each judge was called once on a toy task with
+  two hand-written answers to check the pipeline:
+  [trial-judge-log.json.txt](trial-judge-log.json.txt).
 
 ## Cost
 
 | Calls | Count | Tokens | USD | Seconds |
 |---|---:|---|---|---:|
 | Claude, baseline | 6 | 5866 in, 6106 out | 0.0845 (list price reported by the CLI) | 55.7 |
-| Claude, skill | 6 | 18898 in, 7385 out | 0.098 (list price reported by the CLI) | 60.7 |
+| Claude, skill | 6 | 18898 in, 7385 out | 0.0980 (list price reported by the CLI) | 60.7 |
 | DeepSeek | 6 | 13058 total | 0.0049 (estimate) | 12.6 |
 | GLM | 6 | 13611 total | 0.0253 (estimate) | 33.4 |
+| Claude, isolation probes | 4 | 6820 in, 385 out | 0.0225 (list price reported by the CLI) | 13.5 |
+| Judges, trial on a toy task | 2 | 2292 total | 0.0024 (estimate) | 6.0 |
 
 ## Limitations
 

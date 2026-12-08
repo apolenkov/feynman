@@ -1,0 +1,1 @@
+[{"task":"P99","judge":"deepseek","attempt":1,"exit":0,"ok":true,"seconds":2.5,"error":"","model":"deepseek-flash","tokens":1156,"estimatedUsd":0.0004386},{"task":"P99","judge":"glm","attempt":1,"exit":0,"ok":true,"seconds":3.5,"error":"","model":"glm-5.4 (OpenCode Go)","tokens":1136,"estimatedUsd":0.0019534}]

@@ -1,6 +1,6 @@
 # Report script for this pilot
 
-Written after the run; it only copies replies and formats `summary.json`.
+Written after the run; it copies replies and formats the numbers.
 
 ```python
 #!/usr/bin/env python3
@@ -13,6 +13,15 @@ run, jdir, out = ROOT / sys.argv[1], sys.argv[2], Path(sys.argv[3])
 load = lambda p: json.loads(Path(p).read_text())
 s, freeze, tasks = load(run / "summary.json"), load(ROOT / "freeze.json"), load(ROOT / "tasks.json")["tasks"]
 widths, log, gen = load(run / "width.json"), load(run / jdir / "judge-log.json"), load(run / "gen-log.json")
+probes = []
+for arm in ("baseline", "skill"):
+    for probe in ("instr", "skills"):
+        r = load(ROOT / "probe" / f"{arm}-{probe}.json")
+        probes.append({"arm": arm, "prompt": (ROOT / "probe" / f"{arm}-{probe}.prompt").read_text(), "reply": r["result"],
+            "inputTokens": sum(r["usage"].get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens",
+            "cache_read_input_tokens")), "outputTokens": r["usage"]["output_tokens"],
+            "total_cost_usd": r["total_cost_usd"], "duration_ms": r["duration_ms"]})
+dry = load(ROOT / "drytest" / "judge-dry" / "judge-log.json")
 ARMS, JUDGES = ("baseline", "skill"), ("deepseek", "glm")
 NAME = {"deepseek": "DeepSeek", "glm": "GLM"}
 
@@ -34,7 +43,8 @@ for row in log:
         suffix = "" if row["attempt"] == 1 else f"-attempt{row['attempt']}"
         put(f"judges/{row['task']}-{row['judge']}{suffix}.json.txt",
             (run / jdir / f"{row['task']}-{row['judge']}-{row['attempt']}.json").read_text())
-for name, value in (("claude-usage", usage), ("gen-log", gen), ("judge-log", log), ("width", widths), ("summary", s)):
+for name, value in (("claude-usage", usage), ("gen-log", gen), ("judge-log", log), ("width", widths), ("summary", s),
+                    ("probes", probes), ("trial-judge-log", dry)):
     put(f"{name}.json.txt", json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 def cell(c):
@@ -59,10 +69,18 @@ extra = round((s["claude"]["skill"]["inputTokens"] - s["claude"]["baseline"]["in
 count = lambda c: f"{c['win']} | {c['tie']} | {c['loss']}"
 failed = sum(j["failedCalls"] for j in s["judges"].values())
 cost = [f"| Claude, {a} | {len(tasks)} | {s['claude'][a]['inputTokens']} in, {s['claude'][a]['outputTokens']} out | "
-        f"{s['claude'][a]['listPriceUsd']} (list price reported by the CLI) | {s['claude'][a]['seconds']} |" for a in ARMS]
-cost += [f"| {NAME[p]} | {j['calls']} | {j['tokens']} total | {j['estimatedUsd']} (estimate) | {j['seconds']} |"
+        f"{s['claude'][a]['listPriceUsd']:.4f} (list price reported by the CLI) | {s['claude'][a]['seconds']} |" for a in ARMS]
+cost += [f"| {NAME[p]} | {j['calls']} | {j['tokens']} total | {j['estimatedUsd']:.4f} (estimate) | {j['seconds']} |"
          for p, j in s["judges"].items()]
-models = "; ".join(f"{NAME[p]}: `{', '.join(j['models'])}`" for p, j in s["judges"].items())
+total = lambda rows_, key: sum(r[key] for r in rows_)
+cost.append(f"| Claude, isolation probes | {len(probes)} | {total(probes, 'inputTokens')} in, {total(probes, 'outputTokens')} out | "
+            f"{total(probes, 'total_cost_usd'):.4f} (list price reported by the CLI) | {total(probes, 'duration_ms') / 1000:.1f} |")
+cost.append(f"| Judges, trial on a toy task | {len(dry)} | {total(dry, 'tokens')} total | "
+            f"{total(dry, 'estimatedUsd'):.4f} (estimate) | {total(dry, 'seconds'):.1f} |")
+models = ";\n  ".join(f"{NAME[p]} `{', '.join(m.split(' (')[0] for m in j['models'])}`" for p, j in s["judges"].items())
+p06 = ('''
+  For P06 both answers say that the source does not guarantee that the lift
+  runs, because it states conditions with "only when"; the key answers "yes".''' if "P06" in both_missed else "")
 nl = "\n"
 
 put("note.md", f"""# Pilot, not a result of ADR 0009
@@ -73,7 +91,9 @@ same model without it. It is **not** the comparison defined by
 [paired comparison plan](../../evals/paired-comparison-plan.md), and it does not
 replace or preview their verdict: {len(tasks)} tasks, one attempt per task and arm,
 another generating model and other judges, no pass rule. The skill stays
-experimental.
+experimental. It also does not meet the `repository-quality` requirement for
+comparing a rewritten skill: among other things, it is not shown that the task
+author had not seen the skill.
 
 ## Results in this pilot
 
@@ -93,13 +113,11 @@ counts only when both judges give it.
   (task kinds: {', '.join(kind[w] for w in won) or '-'}).
 - Both judges marked the final answer of both arms as not matching the answer
   key on: {', '.join(both_missed) or 'none'}. Any outcome there compares two
-  answers that both missed the key. For P06 both answers say that the source
-  does not guarantee that the lift runs, because it states conditions with
-  "only when"; the key answers "yes".
+  answers that both missed the key.{p06}
 - Answers with a fenced line over the width budget: baseline
   {s['widthViolations']['baseline']}, skill {s['widthViolations']['skill']}.
 - Failed generation calls: {s['generationFailures']}. Failed judge calls: {failed}.
-  {'No run or call was repeated.' if not (failed or s['generationFailures']) else 'See the logs for repeats.'}
+  {'No generation or judge call of the run was repeated.' if not (failed or s['generationFailures']) else 'See the logs for repeats.'}
 
 ## Scores
 
@@ -139,11 +157,19 @@ readability, each 0 to 2.
   available skills and commands): both baseline probes and the skill arm's
   instruction probe answered NONE. The skill arm's skill probe named only
   `feynman`, the file appended to it. This was accepted as the difference
-  between the arms.
-- Judges: {models}; called without tools, one call per task and judge, with the
-  arms hidden as X and Y in an order fixed by seed {freeze['seed']}. DeepSeek ran
-  with thinking disabled, GLM with low reasoning effort, both asked for one JSON
-  object. Line width was measured by script and not shown to the judges.
+  between the arms. Prompts and replies: [probes.json.txt](probes.json.txt).
+  An earlier set of the same four calls, made without the network variables,
+  was rejected with HTTP 403 before reaching a model; its output was not kept.
+- Judges: {models}.
+  One call per task and judge, arms hidden as X and Y in an order fixed by seed
+  {freeze['seed']}. Line width was measured by script and not shown to the judges.
+- `dsh-run` in the scripts is a local client for the two judge services and is
+  not part of this repository. By its source it sends one request without
+  tools, with thinking disabled for DeepSeek, low reasoning effort for GLM and a
+  JSON response format. Those settings are not recorded in the raw files.
+- Before the inputs were fixed, each judge was called once on a toy task with
+  two hand-written answers to check the pipeline:
+  [trial-judge-log.json.txt](trial-judge-log.json.txt).
 
 ## Cost
 
