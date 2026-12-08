@@ -31,9 +31,13 @@ such a row, or the group is left as it is.
 before each shaft, never splitting it, and moves corners to the rightmost one,
 or to the row it may not pad. It does not pad a row whose shaft continues a
 connector, or, among neighbouring arrow rows, a row that it cannot move or
-whose arrow it would shift, so such a group can stay uneven. A `+`, `|`, `\` or
-backtick is a connector only at the row start or after a space, a box-drawing
-character or `-`, so the end of `C++` is not one.
+whose arrow it would shift. When a group cannot line up around such rows, one
+whose arrow follows the junction may move right: into the spaces before the
+arrow, keeping one, so the head stays put, or together with an arrow written
+against the junction (`┤──→`) if another row of the fan has no arrow and no
+arrow alignment would be lost or undone. A group can still stay uneven. A `+`,
+`|`, `\` or backtick is a connector only at the row start or after a space, a
+box-drawing character or `-`, so the end of `C++` is not one.
 Other shapes can still be split.
 
 Add `--explain` to annotate each frame with a token-cost breakdown:

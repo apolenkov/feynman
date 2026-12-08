@@ -120,6 +120,12 @@ describe('junction alignment', () => {
     assertFix(['client       → x', '[B] ──┤──→ out', '[CCCC] ──┘']);
   });
 
+  it('reads long runs of arrow rows around a fan', () => {
+    const rows = Array.from({ length: 40000 }, () => 'a long item name → value');
+    const fan = ['cccc ──┘', 'a ──┤──→ x', ...rows];
+    assertFix(fan, ['cccc ──┘', 'a    ──┤──→ x', ...rows]);
+  });
+
   it('keeps a triangle head against its shaft', () => {
     assertFix(['api ◄──┐', 'worker ──┘']);
   });
