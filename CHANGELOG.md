@@ -42,8 +42,13 @@ All notable changes to this project are documented here.
 - `feynman lint --fix` no longer inserts spaces inside a long junction shaft or
   splits `-→`, `--→` and `+-->`, and it keeps junction corners that already
   share a column. It no longer shifts the arrows of neighbouring one-arrow rows when it
-  lines up junctions, so a fan with output arrows on two neighbouring rows and uneven
-  corners is now left as written (#67).
+  lines up junctions (#67).
+- `feynman lint --fix` lines up fans with output arrows on two neighbouring rows,
+  with arrows a space away from their junctions, and with an output row next to an
+  unrelated arrow row. This includes arrows already level after uneven junctions,
+  left as written since #67: their corners move and the arrows stay in place.
+  Fans without room before an arrow, with output arrows on every row, or two fans
+  sharing their arrow rows can stay uneven (#69).
 
 ### Changed
 

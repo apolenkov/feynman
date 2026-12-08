@@ -63,6 +63,16 @@ function alignArrowRows(rows: readonly ArrowRow[]): string[] | undefined {
   );
 }
 
+// The run of defined rows that starts at `at`.
+/* eslint-disable feynman/no-local-mutation -- Indexed lookahead collects one run into an owned
+   array without repeated copying. Test: tests/autofix.test.ts. */
+function regionAt<Row>(rows: readonly (Row | undefined)[], at: number): readonly Row[] {
+  const region: Row[] = [];
+  for (let row = rows[at]; row !== undefined; row = rows[at + region.length]) region.push(row);
+  return region;
+}
+/* eslint-enable feynman/no-local-mutation */
+
 // Build a set of line indices that should be skipped for new-pattern fixes:
 // fence lines, protected fence bodies and frame lines.
 /* eslint-disable feynman/no-local-mutation -- Single source-order fence scan builds an owned
@@ -103,8 +113,8 @@ function arrowRows(
   });
 }
 
-/* eslint-disable feynman/no-local-mutation -- Indexed lookahead collects arrow-row regions and
-   splices aligned rows into a copied output array; avoids repeated whole-document copies. Test:
+/* eslint-disable feynman/no-local-mutation -- A cursor steps over arrow-row regions and splices
+   aligned rows into a copied output array; avoids repeated whole-document copies. Test:
    tests/autofix.test.ts. */
 export function detectAndFixArrows(text: string, processFenced: boolean): string {
   if (!hasFlowArrow(text)) return text;
@@ -114,8 +124,7 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
   const result = [...lines];
   let i = 0;
   while (i < lines.length) {
-    const region: ArrowRow[] = [];
-    for (let row = rows[i]; row !== undefined; row = rows[i + region.length]) region.push(row);
+    const region = regionAt(rows, i);
     const aligned = region.length >= 2 ? alignArrowRows(region) : undefined;
     if (aligned !== undefined) result.splice(i, aligned.length, ...aligned);
     i += Math.max(region.length, 1);
@@ -131,7 +140,9 @@ export function detectAndFixArrows(text: string, processFenced: boolean): string
 // before each shaft is set so they land in the rightmost one, or further when a
 // row needs it. A row whose shaft continues a connector, or that the arrow
 // alignment holds, stays as it is: the other rows line up with it, or the
-// region is left alone when they cannot.
+// region is left alone when they cannot. In that last case only, a row held for
+// the arrow after its junction may move right: into the spaces before the arrow,
+// or with an arrow written against the junction when the arrow groups allow it.
 // ---------------------------------------------------------------------------
 
 export const JUNCTION_RE = /──[┐┤┘]/;
@@ -186,30 +197,126 @@ function heldByArrows(
   return grouped && (arrow.fixed || arrow.start >= junctionEnd);
 }
 
+// How a held row with an arrow after its junction may still move right: at most
+// `room` columns, taking them from the spaces before the arrow or carrying it.
+interface Follower {
+  readonly arrowAt: number;
+  readonly room: number;
+  readonly carries: boolean;
+}
+
+function followerOf(row: JunctionRow, arrow: ArrowRow | undefined): Follower | undefined {
+  if (row.continues || arrow === undefined || arrow.start < row.junctionEnd) return undefined;
+  const between = row.line.slice(row.junctionEnd, arrow.start);
+  if (between === '') return { arrowAt: arrow.start, room: Infinity, carries: true };
+  if (arrow.fixed || between.trim() !== '') return undefined;
+  return { arrowAt: arrow.start, room: between.length - 1, carries: false };
+}
+
+interface PlacedRow extends JunctionRow {
+  readonly held: boolean;
+  readonly follower: Follower | undefined;
+}
+
+function placedLine(row: PlacedRow, target: number): string | undefined {
+  if (row.held) return row.line;
+  if (row.follower === undefined) {
+    if (row.end > target) return undefined;
+    const gap = target - visualWidth(row.left) - visualWidth(row.arm);
+    return row.left + ' '.repeat(gap) + row.rest;
+  }
+  const { arrowAt, room, carries } = row.follower;
+  const shift = target - row.corner;
+  if (shift < 0 || shift > room) return undefined;
+  const shaftAt = row.line.length - row.rest.length;
+  return (
+    row.line.slice(0, shaftAt) +
+    ' '.repeat(shift) +
+    row.line.slice(shaftAt, arrowAt - (carries ? 0 : shift)) +
+    row.line.slice(arrowAt)
+  );
+}
+
 function alignJunctionGroup(
   rows: readonly JunctionRow[],
   arrows: readonly (ArrowRow | undefined)[],
   start: number,
+  follow: boolean,
 ): readonly string[] | undefined {
   const corners = rows.map((row) => row.corner);
   const min = Math.min(...corners);
   const max = Math.max(...corners);
   if (max - min > 3 || min === max) return undefined;
-  const placed = rows.map((row, offset) => ({
-    ...row,
-    held: row.continues || heldByArrows(arrows, start + offset, row.junctionEnd),
-  }));
+  const placed = rows.map((row, offset): PlacedRow => {
+    const held = row.continues || heldByArrows(arrows, start + offset, row.junctionEnd);
+    const follower = follow && held ? followerOf(row, arrows[start + offset]) : undefined;
+    return { ...row, held: held && follower === undefined, follower };
+  });
   const heldCorners = [...new Set(placed.flatMap((row) => (row.held ? [row.corner] : [])))];
   const target = heldCorners[0] ?? Math.max(...corners, ...rows.map((row) => row.end));
-  if (heldCorners.length > 1 || placed.some((row) => !row.held && row.end > target)) {
-    return undefined;
-  }
-  return placed.map((row) =>
-    row.held
-      ? row.line
-      : row.left + ' '.repeat(target - visualWidth(row.left) - visualWidth(row.arm)) + row.rest,
+  const lines = placed.map((row) => placedLine(row, target));
+  const complete = lines.every((line) => line !== undefined);
+  return heldCorners.length > 1 || !complete ? undefined : lines;
+}
+
+// An arrow group keeps its shape when heads that shared a column still do and
+// the arrow step would leave the new rows as they are.
+function keepsShape(before: readonly ArrowRow[], after: readonly ArrowRow[]): boolean {
+  const heads = new Set(before.map((row) => row.head));
+  const moves = new Set(before.map((row, i) => `${String(row.head)}:${String(after[i]?.head)}`));
+  const aligned = alignArrowRows(after);
+  return (
+    heads.size === moves.size && (aligned?.every((line, i) => line === after[i]?.line) ?? true)
   );
 }
+
+// A carried arrow moves its head. That needs a fan with a row without an arrow,
+// which also bounds the arrow groups to read. A group whose heads move must hold
+// no junction row of another fan, so that no later fan can change what was read
+// here, and must keep its shape.
+/* eslint-disable feynman/no-local-mutation -- Cursors widen the fan over the arrow rows next to it
+   and step over each group once, so long input costs linear time. Test:
+   tests/autofix-junction-shafts.test.ts. */
+function keepsArrowGroups(
+  aligned: readonly string[],
+  current: readonly string[],
+  arrows: readonly (ArrowRow | undefined)[],
+  start: number,
+  rows: readonly (JunctionRow | undefined)[],
+): boolean {
+  const end = start + aligned.length;
+  const foreign = (row: JunctionRow | undefined, index: number): boolean =>
+    row !== undefined && (index < start || index >= end);
+  const carried = aligned.some((line, offset) => {
+    const index = start + offset;
+    const grouped = arrows[index - 1] !== undefined || arrows[index + 1] !== undefined;
+    return grouped && arrowRow(line)?.head !== arrowRow(current[index] ?? '')?.head;
+  });
+  if (!carried) return true;
+  if (aligned.every(hasFlowArrow)) return false;
+  let from = start;
+  while (arrows[from - 1] !== undefined) from--;
+  let to = end;
+  while (arrows[to] !== undefined) to++;
+  const lines = current.slice(from, to);
+  const read = (line: string, i: number): ArrowRow | undefined =>
+    arrows[from + i] === undefined ? undefined : arrowRow(line);
+  const before = lines.map(read);
+  const after = lines.map((line, i) => read(aligned[from + i - start] ?? line, i));
+  let i = 0;
+  while (i < before.length) {
+    const group = regionAt(before, i);
+    const next = regionAt(after, i);
+    const moved = group.length >= 2 && group.some((row, k) => row.head !== next[k]?.head);
+    const first = from + i;
+    const shared =
+      moved && rows.slice(first, first + group.length).some((row, k) => foreign(row, first + k));
+    if (moved && (shared || !keepsShape(group, next))) return false;
+    i += Math.max(group.length, 1);
+  }
+  return true;
+}
+/* eslint-enable feynman/no-local-mutation */
 
 /* eslint-disable feynman/no-local-mutation -- Indexed lookahead advances across detected junction
    regions and writes only to a copied output array; preserves unrelated content. Test:
@@ -223,9 +330,15 @@ export function detectAndFixJunctions(text: string, processFenced: boolean): str
   const result = [...lines];
   let i = 0;
   while (i < lines.length) {
-    const region: JunctionRow[] = [];
-    for (let row = rows[i]; row !== undefined; row = rows[i + region.length]) region.push(row);
-    const aligned = region.length >= 2 ? alignJunctionGroup(region, arrows, i) : undefined;
+    const region = regionAt(rows, i);
+    const around = region.length >= 2 ? alignJunctionGroup(region, arrows, i, false) : undefined;
+    const followed =
+      region.length >= 2 && around === undefined
+        ? alignJunctionGroup(region, arrows, i, true)
+        : undefined;
+    const aligned =
+      around ??
+      (followed && keepsArrowGroups(followed, result, arrows, i, rows) ? followed : undefined);
     if (aligned !== undefined) result.splice(i, aligned.length, ...aligned);
     i += Math.max(region.length, 1);
   }
