@@ -31,7 +31,7 @@ The junction alignment step of autofix SHALL group consecutive rows that each ho
 
 ### Requirement: junction alignment never splits a drawing
 
-The junction alignment step of autofix SHALL leave a row unchanged when its shaft continues a connector. In an arrow group (consecutive rows with one flow arrow each) it SHALL also leave unchanged a row whose arrow before the junction cannot move, or with text or a connector between the junction and a later arrow. Other rows SHALL line up with a row that stays, or the junction group SHALL stay unchanged.
+The junction alignment step of autofix SHALL leave a row unchanged when its shaft continues a connector. In an arrow group (two or more consecutive rows with one flow arrow each) it SHALL also leave unchanged a row whose arrow before the junction cannot move, or with text or a connector between the junction and a later arrow. Other rows SHALL line up with a row that stays, or the junction group SHALL stay unchanged.
 
 #### Scenario: long shafts that carry on to arrows
 
@@ -56,18 +56,23 @@ The junction alignment step of autofix SHALL leave a row unchanged when its shaf
 #### Scenario: arrows after the junction
 
 - **WHEN** autofix runs on the rows `a ──┤   → x` and `bbb ──┤ → x`
-- **THEN** the first row becomes `a   ──┤ → x` and its head stays in its column. Both rows used to stay unchanged; the expectation changed because these are the rows the arrow step makes of the previous scenario
+- **THEN** the first row becomes `a   ──┤ → x` and its head stays in its column. Both rows used to stay unchanged; the expectation changed because these are the rows the arrow step makes of `a ──┤ → x` and `bbb ──┤ → x`
 
 ## ADDED Requirements
 
 ### Requirement: junctions move into the space before an arrow
 
-In an arrow group, when only spaces stand between a junction and the arrow after it, the junction alignment step SHALL move the row only to the right: it SHALL pad before the shaft and remove as many of those spaces, keeping at least one, so that the head stays in its column.
+When a junction group cannot be lined up while its arrow-group rows with an arrow after the junction stay, the junction alignment step SHALL move such a row right if only spaces stand between junction and arrow: it SHALL pad before the shaft and remove as many of those spaces, keeping at least one, so that the head stays in its column.
 
 #### Scenario: arrows a space away from their junctions
 
 - **WHEN** autofix runs on the rows `a ──┤ → x` and `bbb ──┤ → x`
 - **THEN** the rows become `a   ──┤ → x` and `bbb ──┤ → x`
+
+#### Scenario: a fan that lines up around its arrow rows
+
+- **WHEN** autofix runs on the rows `x   ──┐`, `a ──┤ → y` and `b ──┤ → z`
+- **THEN** the first row becomes `x ──┐` and the arrow rows are unchanged
 
 #### Scenario: too little space before an arrow
 
@@ -76,7 +81,7 @@ In an arrow group, when only spaces stand between a junction and the arrow after
 
 ### Requirement: a glued output arrow moves with its junction
 
-In an arrow group, an arrow written against a junction SHALL move right together with it only when a row of the junction group holds no arrow, heads of the arrow group that shared a column still share it, and the arrow step would not change the arrow group afterwards. Otherwise the row SHALL stay unchanged.
+In that same case an arrow written against a junction SHALL move right together with it only when a row of the junction group holds no arrow, heads of the arrow group that shared a column still share it, and the arrow step would not change the arrow group afterwards. Otherwise the row SHALL stay unchanged.
 
 #### Scenario: outputs on two neighbouring rows
 

@@ -53,6 +53,10 @@ describe('junction alignment', () => {
     assertFix(['a ──┤ → x', 'bbb ──┤ → x'], ['a   ──┤ → x', 'bbb ──┤ → x']);
   });
 
+  it('still lines up the other rows with arrow rows that can stay', () => {
+    assertFix(['x   ──┐', 'a ──┤ → y', 'b ──┤ → z'], ['x ──┐', 'a ──┤ → y', 'b ──┤ → z']);
+  });
+
   it('keeps a fan whose arrow has too little space before it', () => {
     assertFix(['a ──┤ → x', 'bbb ──┤      → x']);
   });
