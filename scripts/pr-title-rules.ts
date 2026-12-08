@@ -8,13 +8,16 @@ const INTERNAL_WORDS: ReadonlySet<string> = new Set([
   '11a612955151cd7a59f06966c9a2bc2a285b69e0141bd7fb219a2719eb98378c',
 ]);
 
-export function titleProblems(title: string): readonly string[] {
+export function titleProblems(
+  title: string,
+  internalWords: ReadonlySet<string> = INTERNAL_WORDS,
+): readonly string[] {
   const words = title.toLowerCase().match(/\p{L}+/gu) ?? [];
   return [
     ...(/^\s*\[/.test(title) ? ['starts with a tag in square brackets'] : []),
     ...(/\bTASK-\d+/i.test(title) ? ['carries a tracker number'] : []),
-    ...(words.some((word) => INTERNAL_WORDS.has(hash('sha256', word, 'hex')))
-      ? ['uses a word of the internal process']
-      : []),
+    ...words
+      .filter((word) => internalWords.has(hash('sha256', word, 'hex')))
+      .map((word) => `uses "${word}", a word of the internal process`),
   ];
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { hash } from 'node:crypto';
 import path from 'node:path';
 import test from 'node:test';
 import { titleProblems } from '../scripts/pr-title-rules.ts';
@@ -28,8 +29,17 @@ test('a leading tag and a tracker number are rejected', () => {
   assert.equal(titleProblems('chore: apply TASK-1 repository hygiene').length, 1);
 });
 
+test('a listed word is found whatever its case and neighbours, and is named', () => {
+  const words = new Set([hash('sha256', 'zebra', 'hex')]);
+  assert.deepEqual(titleProblems('docs: fix Zebra-crossing notes', words), [
+    'uses "zebra", a word of the internal process',
+  ]);
+  assert.deepEqual(titleProblems('docs: fix zebras', words), []);
+});
+
 test('the command reports the result through its exit code', () => {
   assert.equal(run('fix(lint): keep arrows whole'), 0);
   assert.equal(run('fix: close TASK-12'), 1);
   assert.equal(run(''), 2);
+  assert.equal(run('   '), 2);
 });

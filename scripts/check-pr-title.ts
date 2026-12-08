@@ -1,7 +1,7 @@
 // Reads the pull request title from PR_TITLE. Exit code: 0 accepted, 1 rejected, 2 no title.
 import { titleProblems } from './pr-title-rules.ts';
 
-const title = process.env['PR_TITLE'] ?? '';
+const title = (process.env['PR_TITLE'] ?? '').trim();
 if (title === '') {
   console.error('PR_TITLE is empty');
   process.exit(2);
