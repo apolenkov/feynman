@@ -41,3 +41,31 @@ describe('L08 frame pairs', () => {
     );
   });
 });
+
+describe('L01 corner pairing', () => {
+  it('uses the lower box closer once and locates the unclosed upper box', () => {
+    const diagram = ['```', '┌───┐', '│ A │', '┌───┐', '│ B │', '└───┘', '```'].join('\n');
+    const issues = lint(diagram, { rules: ['L01'] }).issues;
+    assert.deepEqual(
+      issues.map(({ line, column }) => [line, column]),
+      [
+        [2, 1],
+        [2, 5],
+      ],
+    );
+  });
+
+  it('reports a second closing border and a later open border in public source order', () => {
+    const diagram = ['```', '┌─┐', '└─┘', '└─┘', '┌─┐', '```'].join('\n');
+    const issues = lint(diagram, { rules: ['L01'] }).issues;
+    assert.deepEqual(
+      issues.map(({ line, column }) => [line, column]),
+      [
+        [4, 1],
+        [4, 3],
+        [5, 1],
+        [5, 3],
+      ],
+    );
+  });
+});

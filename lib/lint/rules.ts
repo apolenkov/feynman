@@ -25,107 +25,72 @@ export { L15_homogeneous_frame } from './frame-economy.ts';
 // L01 — Box closure
 // Every ┌ must have a matching └ at the same column.
 // Every ─┐ must have a matching ─┘ at the same column.
-// Vertical │ chars must align between top and bottom.
 // ---------------------------------------------------------------------------
-/* eslint-disable-next-line max-lines-per-function -- Keep the diagnostic order visible. L01 groups
-   corners by type, searches for opposing corners, then emits the four groups of closure errors in
-   order. Test: tests/lint-golden.test.ts. */
-export function L01_box_closure(ast: ASTNode): Issue[] {
-  if (!ast.content) return [];
+interface BoxCorner {
+  readonly character: string;
+  readonly line: number;
+  readonly col: number;
+  readonly visualCol: number;
+}
 
-  const lines = ast.content.split('\n');
-  // Don't run on diagrams with no box chars
-  if (!ast.content.includes('┌') && !ast.content.includes('─┐') && !ast.content.includes('┐')) {
-    return [];
+/* eslint-disable feynman/no-local-mutation -- Per-column stacks consume each corner once, keeping
+   the rule linear even when many frames share a column. Test: tests/lint-frame-pairs.test.ts. */
+function closureIssues(corners: readonly BoxCorner[], open: string, close: string): Issue[] {
+  const pending = new Map<number, BoxCorner[]>();
+  const unmatched = new Set<BoxCorner>();
+  const orphan: BoxCorner[] = [];
+  for (const corner of corners) {
+    if (corner.character === open) {
+      const column = pending.get(corner.visualCol);
+      if (column) column.push(corner);
+      else pending.set(corner.visualCol, [corner]);
+      unmatched.add(corner);
+    } else if (corner.character === close) {
+      const top = pending.get(corner.visualCol)?.pop();
+      if (top) unmatched.delete(top);
+      else orphan.push(corner);
+    }
   }
+  const unclosed = [...unmatched];
+  return [
+    ...unclosed.map(({ line, col }) =>
+      issue(
+        'L01',
+        'error',
+        line,
+        col,
+        `Unclosed box: '${open}' at line ${line}, col ${col} has no matching '${close}' at same column`,
+        `Add a closing ${close} at the same column position`,
+      ),
+    ),
+    ...orphan.map(({ line, col }) =>
+      issue(
+        'L01',
+        'error',
+        line,
+        col,
+        `Orphan closing '${close}' at line ${line}, col ${col} has no matching '${open}' at same column`,
+        `Add an opening ${open} at the same column position`,
+      ),
+    ),
+  ];
+}
 
-  const baseLineNum = ast.startLine;
+/* eslint-enable feynman/no-local-mutation */
 
-  // Find all top-left corners (┌) and their columns
-  // Also find top-right corners (┐) and bottom corners (└, ┘)
-  // We track "open" top corners and look for matching bottoms
-
-  // Collect positions of each corner type
-  const corners = lines.flatMap((line, lineIndex) =>
+export function L01_box_closure(ast: ASTNode): Issue[] {
+  if (!ast.content || (!ast.content.includes('┌') && !ast.content.includes('┐'))) return [];
+  const corners = ast.content.split('\n').flatMap((line, index) =>
     visualCharacters(line)
       .filter(({ character }) => /[┌┐└┘]/u.test(character))
       .map(({ character, column, sourceColumn }) => ({
         character,
-        line: baseLineNum + lineIndex,
+        line: ast.startLine + index,
         visualCol: column,
         col: sourceColumn,
       })),
   );
-  const topLefts = corners.filter(({ character }) => character === '┌');
-  const topRights = corners.filter(({ character }) => character === '┐');
-  const botLefts = corners.filter(({ character }) => character === '└');
-  const botRights = corners.filter(({ character }) => character === '┘');
-
-  // Check: every ┌ must have a └ at the same column
-  const unclosedLeftIssues = topLefts.flatMap((tl) =>
-    botLefts.some((bl) => bl.visualCol === tl.visualCol && bl.line > tl.line)
-      ? []
-      : [
-          issue(
-            'L01',
-            'error',
-            tl.line,
-            tl.col,
-            `Unclosed box: '┌' at line ${tl.line}, col ${tl.col} has no matching '└' at same column`,
-            'Add a closing └ at the same column position',
-          ),
-        ],
-  );
-
-  // Check: every └ must have a ┌ at the same column
-  const orphanLeftIssues = botLefts.flatMap((bl) =>
-    topLefts.some((tl) => tl.visualCol === bl.visualCol && tl.line < bl.line)
-      ? []
-      : [
-          issue(
-            'L01',
-            'error',
-            bl.line,
-            bl.col,
-            `Orphan closing '└' at line ${bl.line}, col ${bl.col} has no matching '┌' at same column`,
-            'Add an opening ┌ at the same column position',
-          ),
-        ],
-  );
-
-  // Check: every ┐ must have a ┘ at the same column
-  const unclosedRightIssues = topRights.flatMap((tr) =>
-    botRights.some((br) => br.visualCol === tr.visualCol && br.line > tr.line)
-      ? []
-      : [
-          issue(
-            'L01',
-            'error',
-            tr.line,
-            tr.col,
-            `Unclosed box: '┐' at line ${tr.line}, col ${tr.col} has no matching '┘' at same column`,
-            'Add a closing ┘ at the same column position',
-          ),
-        ],
-  );
-
-  // Check: every ┘ must have a ┐ at the same column
-  const orphanRightIssues = botRights.flatMap((br) =>
-    topRights.some((tr) => tr.visualCol === br.visualCol && tr.line < br.line)
-      ? []
-      : [
-          issue(
-            'L01',
-            'error',
-            br.line,
-            br.col,
-            `Orphan closing '┘' at line ${br.line}, col ${br.col} has no matching '┐' at same column`,
-            'Add an opening ┐ at the same column position',
-          ),
-        ],
-  );
-
-  return [...unclosedLeftIssues, ...orphanLeftIssues, ...unclosedRightIssues, ...orphanRightIssues];
+  return [...closureIssues(corners, '┌', '└'), ...closureIssues(corners, '┐', '┘')];
 }
 
 // ---------------------------------------------------------------------------
