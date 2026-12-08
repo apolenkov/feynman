@@ -43,8 +43,40 @@ describe('junction alignment', () => {
     assertFix(['+──┐', '| +──┘']);
   });
 
+  // Both rows used to stay as written. The expectation changed because they are
+  // what the arrow step makes of the fan below, so the two cannot be told apart.
   it('does not move the arrow after a junction', () => {
-    assertFix(['a ──┤   → x', 'bbb ──┤ → x']);
+    assertFix(['a ──┤   → x', 'bbb ──┤ → x'], ['a   ──┤ → x', 'bbb ──┤ → x']);
+  });
+
+  it('lines up corners into the space before the arrows', () => {
+    assertFix(['a ──┤ → x', 'bbb ──┤ → x'], ['a   ──┤ → x', 'bbb ──┤ → x']);
+  });
+
+  it('keeps a fan whose arrow has too little space before it', () => {
+    assertFix(['a ──┤ → x', 'bbb ──┤      → x']);
+  });
+
+  it('keeps a fan with text between the junction and its arrow', () => {
+    assertFix(['a ──┤ ok   → x', 'bbb ──┤ ok → x']);
+  });
+
+  it('lines up a fan with outputs on two neighbouring rows', () => {
+    assertFix(
+      ['api ──┐', 'auth  ──┤──→ gateway', 'db     ──┤──→ log', 'queue ──┘'],
+      ['api    ──┐', 'auth   ──┤──→ gateway', 'db     ──┤──→ log', 'queue  ──┘'],
+    );
+  });
+
+  it('lines up an output row next to an unrelated arrow row', () => {
+    assertFix(
+      ['in → x', '[B] ──┤──→ out', '[CCCC] ──┘'],
+      ['in → x', '[B]    ──┤──→ out', '[CCCC] ──┘'],
+    );
+  });
+
+  it('does not pull apart output heads that share a column', () => {
+    assertFix(['a ──┤───→ x', 'b ───┤──→ y', 'cccc ──┘']);
   });
 
   it('does not pad a row that starts with a tree branch', () => {
