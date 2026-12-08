@@ -107,6 +107,9 @@ readability, each 0 to 2.
   between the arms. Prompts and replies: [probes.json.txt](probes.json.txt).
   An earlier set of the same four calls, made without the network variables,
   was rejected with HTTP 403 before reaching a model; its output was not kept.
+  The raw files record neither the network variables (their names and values are
+  not published) nor that rejected attempt: both statements rest on the account
+  of whoever ran the pilot and cannot be checked from this directory.
 - Judges: DeepSeek `deepseek-flash`;
   GLM `glm-5.4`.
   One call per task and judge, arms hidden as X and Y in an order fixed by seed
