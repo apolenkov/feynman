@@ -26,6 +26,7 @@ junction, and an output row next to an unrelated arrow row.
   `BB ────┤──→ yy`, stay as written.
 - A fan stays as written when an arrow row needs to move further than the space
   before its arrow allows, as in `auth ──┤ → gateway` under a wider input row.
+- Output arrows stay where they are when two fans share their arrow rows.
 - A fan stays as written when text stands between a junction and its arrow, or
   when moving an output row would bring its head within reach of a neighbour.
 

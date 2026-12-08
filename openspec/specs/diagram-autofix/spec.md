@@ -166,7 +166,7 @@ When a junction group cannot be lined up while its arrow-group rows with an arro
 
 ### Requirement: a glued output arrow moves with its junction
 
-In that same case an arrow written against a junction SHALL move right together with it only when a row of the junction group holds no arrow, heads of the arrow group that shared a column still share it, and the arrow step would not change the arrow group afterwards. Otherwise the row SHALL stay unchanged.
+In that same case an arrow written against a junction SHALL move right together with it only when a row of the junction group holds no arrow, the arrow group holds no junction row of another group, its heads that shared a column still share it, and the arrow step would not change it afterwards. Otherwise the row SHALL stay unchanged.
 
 #### Scenario: outputs on two neighbouring rows
 
@@ -177,6 +177,11 @@ In that same case an arrow written against a junction SHALL move right together 
 
 - **WHEN** autofix runs on the rows `in → x`, `[B] ──┤──→ out` and `[CCCC] ──┘`
 - **THEN** the second row becomes `[B]    ──┤──→ out` and the others are unchanged
+
+#### Scenario: two fans around one arrow row
+
+- **WHEN** autofix runs on the rows `api ──┐`, `db ──┤──→ out`, `log   → sink`, `api ──┤──→ done` and `auth ──┘`
+- **THEN** all five rows are unchanged
 
 #### Scenario: a neighbour within reach of the moved head
 

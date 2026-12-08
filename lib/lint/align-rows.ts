@@ -271,8 +271,9 @@ function keepsShape(before: readonly ArrowRow[], after: readonly ArrowRow[]): bo
 }
 
 // A carried arrow moves its head. That needs a fan with a row without an arrow,
-// which also bounds the arrow groups to read, and every such group of two or
-// more rows must keep its shape.
+// which also bounds the arrow groups to read. A group whose heads move must hold
+// no junction row of another fan, so that no later fan can change what was read
+// here, and must keep its shape.
 /* eslint-disable feynman/no-local-mutation -- Cursors widen the fan over the arrow rows next to it
    and step over each group once, so long input costs linear time. Test:
    tests/autofix-junction-shafts.test.ts. */
@@ -281,7 +282,11 @@ function keepsArrowGroups(
   current: readonly string[],
   arrows: readonly (ArrowRow | undefined)[],
   start: number,
+  rows: readonly (JunctionRow | undefined)[],
 ): boolean {
+  const end = start + aligned.length;
+  const foreign = (row: JunctionRow | undefined, index: number): boolean =>
+    row !== undefined && (index < start || index >= end);
   const carried = aligned.some((line, offset) => {
     const index = start + offset;
     const grouped = arrows[index - 1] !== undefined || arrows[index + 1] !== undefined;
@@ -291,7 +296,7 @@ function keepsArrowGroups(
   if (aligned.every(hasFlowArrow)) return false;
   let from = start;
   while (arrows[from - 1] !== undefined) from--;
-  let to = start + aligned.length;
+  let to = end;
   while (arrows[to] !== undefined) to++;
   const lines = current.slice(from, to);
   const read = (line: string, i: number): ArrowRow | undefined =>
@@ -301,7 +306,12 @@ function keepsArrowGroups(
   let i = 0;
   while (i < before.length) {
     const group = regionAt(before, i);
-    if (group.length >= 2 && !keepsShape(group, regionAt(after, i))) return false;
+    const next = regionAt(after, i);
+    const moved = group.length >= 2 && group.some((row, k) => row.head !== next[k]?.head);
+    const first = from + i;
+    const shared =
+      moved && rows.slice(first, first + group.length).some((row, k) => foreign(row, first + k));
+    if (moved && (shared || !keepsShape(group, next))) return false;
     i += Math.max(group.length, 1);
   }
   return true;
@@ -327,7 +337,8 @@ export function detectAndFixJunctions(text: string, processFenced: boolean): str
         ? alignJunctionGroup(region, arrows, i, true)
         : undefined;
     const aligned =
-      around ?? (followed && keepsArrowGroups(followed, result, arrows, i) ? followed : undefined);
+      around ??
+      (followed && keepsArrowGroups(followed, result, arrows, i, rows) ? followed : undefined);
     if (aligned !== undefined) result.splice(i, aligned.length, ...aligned);
     i += Math.max(region.length, 1);
   }

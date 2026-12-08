@@ -79,6 +79,10 @@ describe('junction alignment', () => {
     );
   });
 
+  it('leaves two fans that share an arrow group', () => {
+    assertFix(['api ──┐', 'db ──┤──→ out', 'log   → sink', 'api ──┤──→ done', 'auth ──┘']);
+  });
+
   it('does not pull apart output heads that share a column', () => {
     assertFix(['a ──┤───→ x', 'b ───┤──→ y', 'cccc ──┘']);
   });
