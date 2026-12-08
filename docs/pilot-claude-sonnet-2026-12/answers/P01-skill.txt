@@ -1,0 +1,25 @@
+```text
+POWER AND FUEL
+[Generator]   -- burns diesel from -----------------> [Fuel Shed]
+[Lens Motor]  -- takes power from ------------------> [Generator]
+[Fog Horn]    -- takes power from ------------------> [Generator]
+
+OPERATING CONDITIONS
+[Harbor Lamp] -- lights only when running (AND) ----> [Generator]
+[Harbor Lamp] -- lights only when running (AND) ----> [Lens Motor]
+[Fog Horn]    -- sounds only when it reports fog ---> [Fog Sensor]
+[Fog Sensor]  -- runs on ---------------------------> [Fog Sensor's own battery]
+
+REPORTING
+[Radio Mast]  -- reports Harbor Lamp state to ------> [Port Office]
+[Radio Mast]  -- reports Fog Horn state to ---------> [Port Office]
+[Radio Mast]  -- reports fault if Generator stops --> [Port Office]
+
+REPAIR
+[Port Office] -- on receiving a fault, sends -------> [Repair Crew]
+[Repair Crew] -- refills ---------------------------> [Fuel Shed]
+```
+
+**Absent connections:**
+- The Fog Sensor is not connected to the Generator.
+- The Radio Mast is not connected to the Fuel Shed.

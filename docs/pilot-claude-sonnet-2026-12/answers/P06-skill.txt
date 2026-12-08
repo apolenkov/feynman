@@ -1,0 +1,28 @@
+**Not certain: the source doesn't guarantee that the Lift runs.** Your conditions rule nothing out, but "only when" states what is required, not what is enough.
+
+```text
+REQUIREMENTS ("only when")
+[Lift runs]  -- requires (AND) --> [Safety Gate closed]
+[Lift runs]  -- requires (AND) --> [power available]
+
+[Safety Gate closed] -- requires (AND) --> [Operator confirmed]
+    given: confirmed -> MET
+[Safety Gate closed] -- requires (AND) --> [Wind Sensor reads < 40 km/h]
+    wind at top station: 25 km/h -> MET if the sensor reads that value
+
+[Backup Battery supplies] -- requires (AND) --> [Grid down]
+    given: down -> MET
+[Backup Battery supplies] -- requires (AND) --> [Backup Battery charged]
+    given: holds charge -> MET
+
+SUFFICIENT CONDITIONS ("when")
+[Main Power on]           -- gives (OR) --> [power available]
+[Backup Battery supplies] -- gives (OR) --> [power available]
+[Grid up]                 -- turns on ----> [Main Power]
+```
+
+- **Safety Gate:** both requirements can be met, but the source doesn't say that meeting them closes the gate.
+- **Power:** the Backup Battery is allowed to supply, but the source doesn't say that it does. The Grid is down, so the source's route to Main Power being on does not apply.
+- **Ticket Hut:** it is not connected to the Backup Battery. This doesn't undo the Operator's confirmation, which you gave as done.
+
+If the Safety Gate is closed and the Backup Battery is supplying, both of the Lift's requirements are met. Even then, the source states no condition that guarantees the Lift runs.

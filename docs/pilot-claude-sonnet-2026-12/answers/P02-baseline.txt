@@ -1,0 +1,62 @@
+```text
+WATERING TIME
+  [lines show where each watering time comes from]
+
+  Estate: SETS 20 min
+   |
+   +-- inherits --> North Greenhouse (20 min)
+   |                 |
+   |                 +-- Orchid Bay (belongs to North Greenhouse)
+   |                       INHERITS: 20 min
+   |
+   +-- inherits --> South Greenhouse (20 min)
+                     |
+                     +-- Fern Bay (belongs to South Greenhouse)
+                     |     INHERITS: 20 min
+                     |
+                     +-- Cactus Bay (belongs to South Greenhouse)
+                           OVERRIDES: 5 min
+
+
+PUMP START AND VALVE CONDITION, PER BAY
+
+  One Timer serves all three bays. The Tank supplies all three bays.
+
+  Orchid Bay (NO Moisture Probe)
+
+    Timer fires ----------------> Orchid Bay pump starts --+
+                                                           |
+                                                          AND --> valve may open
+                                                           |
+    Tank is not empty -------------------------------------+
+
+
+  Fern Bay (has a Moisture Probe)
+
+    Timer fires -------------+
+                             |
+                            OR --> Fern Bay pump starts ---+
+                             |                             |
+    Fern Bay Moisture -------+                            AND --> valve may open
+    Probe reads dry                                        |
+                                                           |
+    Tank is not empty -------------------------------------+
+
+
+  Cactus Bay (has a Moisture Probe)
+
+    Timer fires -------------+
+                             |
+                            OR --> Cactus Bay pump starts -+
+                             |                             |
+    Cactus Bay Moisture -----+                            AND --> valve may open
+    Probe reads dry                                        |
+                                                           |
+    Tank is not empty -------------------------------------+
+
+
+KEY
+  OR              = either input is enough to start the pump
+  AND, "may open" = the bay's valve opens ONLY when its pump has started
+                    and the Tank is not empty
+```

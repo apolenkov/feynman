@@ -1,0 +1,31 @@
+**The source doesn't settle it.** Your facts rule out none of the stated requirements, but they don't guarantee that the Lift runs. The rules say "only when", which gives conditions that are *necessary*, not ones that are *sufficient*.
+
+```text
+Grid down + Backup Battery charged
+        |
+        |  required for supply ("only when"): met
+        v
+Backup Battery supplying?  ....... not guaranteed
+        |
+        |  if supplying ("when")
+        v
+Power is available ----------------------------+
+                                               |
+                                               +--> Lift runs?
+                                               |    allowed only if both
+Operator confirmed + wind 25 km/h (< 40)       |    hold, not guaranteed
+        |                                      |
+        |  required for closing: met           |
+        v                                      |
+Safety Gate closed?  ............ not guaranteed
+```
+
+There are three gaps:
+
+1. **Battery:** a charged battery with the Grid down *may* supply, but the source never says it *must*.
+2. **Safety Gate:** confirmation and low wind permit it to be closed, but don't say that it is.
+3. **Lift:** even with the gate closed and power available, no rule says the Lift then runs.
+
+If each "only when" was meant as **"exactly when"**, then the answer is **yes, the Lift runs**. That is an assumption about the author's intent, not something the text states.
+
+The Ticket Hut's lack of a battery connection doesn't change this, because you've stated that the Operator has already confirmed.

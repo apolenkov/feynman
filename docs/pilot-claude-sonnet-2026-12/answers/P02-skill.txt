@@ -1,0 +1,46 @@
+```text
+WATERING TIME
+[Estate]       -- sets watering time ----------> 20 minutes
+[North GH]     -- inherits watering time from -> [Estate]
+[South GH]     -- inherits watering time from -> [Estate]
+[Orchid Bay]   -- inherits watering time from -> [North GH]
+[Fern Bay]     -- inherits watering time from -> [South GH]
+[Cactus Bay]   -- overrides watering time with-> 5 minutes
+
+OWNERSHIP
+[Orchid Bay]   -- belongs to ------------------> [North GH]
+[Fern Bay]     -- belongs to ------------------> [South GH]
+[Cactus Bay]   -- belongs to ------------------> [South GH]
+
+SHARED TIMER AND TANK
+[Timer] (one) -- serves ----------------------> [Orchid Bay]
+[Timer] (one) -- serves ----------------------> [Fern Bay]
+[Timer] (one) -- serves ----------------------> [Cactus Bay]
+[Tank]        -- supplies --------------------> [Orchid Bay]
+[Tank]        -- supplies --------------------> [Fern Bay]
+[Tank]        -- supplies --------------------> [Cactus Bay]
+
+MOISTURE PROBES
+[Orchid Bay]   -- has -------------------------> no Moisture Probe
+[Fern Bay]     -- has -------------------------> [Fern Probe]
+[Cactus Bay]   -- has -------------------------> [Cactus Probe]
+
+PUMP START (where there are two triggers, either one is enough)
+[Timer]        -- fires, starts ---------------> [Orchid Pump]
+[Timer]        -- fires, starts (OR) ----------> [Fern Pump]
+[Fern Probe]   -- reads dry, starts (OR) ------> [Fern Pump]
+[Timer]        -- fires, starts (OR) ----------> [Cactus Pump]
+[Cactus Probe] -- reads dry, starts (OR) ------> [Cactus Pump]
+
+VALVE OPENING (both conditions are necessary)
+[Orchid Valve] -- opens only if (AND) ---------> [Orchid Pump] has started
+[Orchid Valve] -- opens only if (AND) ---------> [Tank] is not empty
+[Fern Valve]   -- opens only if (AND) ---------> [Fern Pump] has started
+[Fern Valve]   -- opens only if (AND) ---------> [Tank] is not empty
+[Cactus Valve] -- opens only if (AND) ---------> [Cactus Pump] has started
+[Cactus Valve] -- opens only if (AND) ---------> [Tank] is not empty
+```
+
+`GH` means Greenhouse. `Fern Probe` and `Cactus Probe` are those bays' Moisture Probes. The Orchid Bay has no Moisture Probe, so it has no dry-reading trigger.
+
+**Derived watering times:** North GH, South GH, Orchid Bay and Fern Bay get 20 minutes. Cactus Bay uses its 5-minute override.

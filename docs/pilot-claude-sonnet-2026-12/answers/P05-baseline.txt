@@ -1,0 +1,30 @@
+Water has **one route that clearly carries it**: from the Roof Tank through the **Overflow Pipe** to the Settling Pond, then to the Garden Tap. This route works when the Roof Tank is full.
+
+```text
+                    +-----------+
+                    | Roof Tank |<-------------------+
+                    +-----------+                    |
+                      |       |                      |
+        Overflow Pipe |       | water                |
+          (when full) |       v                      |
+                      |   +----------------------+   |
+                      |   | Filter               |   |
+                      |   | Sieve -> Carbon Bed  |   | clear water
+                      |   +----------------------+   |
+                      |       |                      |
+                      |       | residue              |
+                      v       v                      |
+                    +---------------+                |
+                    | Settling Pond |----------------+
+                    +---------------+
+                            |
+                            | supplies
+                            v
+                      +------------+
+                      | Garden Tap |
+                      +------------+
+```
+
+There is also a **path through the Filter**: Roof Tank → Filter → (residue) → Settling Pond → Garden Tap. The source calls what goes to the pond "residue" and does not say how much water it contains. The pond does return clear water to the Roof Tank, which suggests the residue carries some water, but that is an inference.
+
+The Filter's clean water does **not** reach the Garden Tap by way of the Cistern, because the Garden Tap is not connected to the Cistern.

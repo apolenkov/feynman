@@ -1,0 +1,23 @@
+Water can get from the Roof Tank to the Garden Tap **through the Settling Pond**. There are two ways into the pond: the Overflow Pipe, or by way of the Filter.
+
+```text
+Route 1: Overflow Pipe
+[Roof Tank]     -- Overflow Pipe leads to, when full --> [Settling Pond]
+[Settling Pond] -- supplies ---------------------------> [Garden Tap]
+
+Route 2: via the Filter
+[Roof Tank]     -- sends water to ---------------------> [Filter]
+[Filter]        -- sends its residue to ---------------> [Settling Pond]
+[Settling Pond] -- supplies ---------------------------> [Garden Tap]
+
+Not a route to the tap: clean water branch
+[Filter]        -- sends clean water to ---------------> [Cistern]
+[Cistern]       -- supplies ---------------------------> [Kitchen]
+[Cistern]       -- supplies ---------------------------> [Laundry]
+[Kitchen]       -- drains into ------------------------> [Sewer]
+[Laundry]       -- drains into ------------------------> [Sewer]
+```
+
+The Garden Tap is not connected to the Cistern, and the Sewer is not connected to the Roof Tank or the Settling Pond.
+
+On Route 2, the Filter passes what the source calls its "residue" to the pond, not its clean water. The source doesn't say how much water, if any, that residue contains. Route 1 applies only when the Roof Tank is full.

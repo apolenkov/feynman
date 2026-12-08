@@ -1,0 +1,26 @@
+**Only Jam** can still be newly put on the Front Counter. It is bought ready-made and needs no machine.
+
+```text
+Street Mains
+     |
+     v
+Main Panel ----------------------> Oven [powered]
+     |
+     v
+Back Panel [NO POWER]
+     |
+     +--> Dough Mixer [NO POWER]
+     +--> Proofing Cabinet [NO POWER]
+
+
+Sourdough:  Dough Mixer [X] -> Proofing Cabinet [X] -> Oven -> Front Counter
+Rye:        Dough Mixer [X] -------------------------> Oven -> Front Counter
+Croissants:                    Proofing Cabinet [X] -> Oven -> Front Counter
+Jam:        bought ready-made -------------------------------> Front Counter
+
+[X] = step blocked
+```
+
+The Oven still has power, but each baked product depends on an earlier step that is blocked.
+
+This assumes no dough or proofed items were already prepared before the outage, and that the Proofing Cabinet cannot be used for resting without power. The source does not address either point.

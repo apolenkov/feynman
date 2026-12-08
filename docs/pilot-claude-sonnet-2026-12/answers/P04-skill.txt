@@ -1,0 +1,31 @@
+**Only Jam** can still be counted on. This assumes an unpowered machine can't do its job and there is no dough or baked stock left over from before; the source states neither.
+
+```text
+POWER
+[Main Panel]       -- is fed by ------------> [Street Mains]
+[Back Panel: LOST] -- is fed by ------------> [Main Panel]
+[Proofing Cabinet] -- takes power from -----> [Back Panel: LOST]
+[Dough Mixer]      -- takes power from -----> [Back Panel: LOST]
+[Oven]             -- takes power from -----> [Main Panel]
+
+PRODUCTS
+[Sourdough loaves] -- dough comes from -----> [Dough Mixer]
+[Sourdough loaves] -- must rest, pre-Oven --> [Proofing Cabinet]
+[Sourdough loaves] -- go into --------------> [Oven]
+[Rye loaves]       -- dough comes from -----> [Dough Mixer]
+[Rye loaves]       -- go straight into -----> [Oven]
+[Croissants]       -- must rest, pre-Oven --> [Proofing Cabinet]
+[Croissants]       -- go into --------------> [Oven]
+
+FRONT COUNTER
+[Every baked product] -- is placed on ------> [Front Counter]
+[Front Counter]       -- also holds --------> [Jam: bought ready-made]
+
+RESULT
+Sourdough loaves   NO   (Dough Mixer AND Proofing Cabinet affected)
+Rye loaves         NO   (Dough Mixer affected)
+Croissants         NO   (Proofing Cabinet affected)
+Jam                YES  (needs no machine)
+```
+
+The Oven does not take its power from the Back Panel, and Croissants are not made from Dough Mixer dough. The Oven still has power, but that doesn't remove the earlier mixing or resting steps.

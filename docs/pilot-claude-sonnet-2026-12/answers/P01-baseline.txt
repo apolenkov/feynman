@@ -1,0 +1,64 @@
+```text
+1. FUEL AND POWER
+
+   [Fuel Shed]
+        |
+        | diesel (burned by Generator)
+        v
+   [Generator]
+        |
+        +---- power ----> [Lens Motor]
+        |
+        +---- power ----> [Fog Horn]
+
+
+2. OPERATING CONDITIONS
+
+   Harbor Lamp:
+
+   Generator is running ----+
+                            |
+                           AND ----> [Harbor Lamp] lights (only then)
+                            |
+   Lens Motor is running ---+
+
+   Fog Horn:
+
+   [own battery] --runs--> [Fog Sensor]
+                                |
+                                | reports fog
+                                v
+                           [Fog Horn] sounds (only when fog is reported)
+
+
+3. REPORTING AND REPAIR
+
+   [Harbor Lamp] ..state..+
+                          |
+                          +..> [Radio Mast] ..reports both..> [Port Office]
+                          |
+   [Fog Horn] ....state...+
+
+
+   WHEN Generator stops:
+
+   [Radio Mast] ..reports fault..> [Port Office]
+                                        |
+                                        | on receiving a fault, sends
+                                        v
+                                   [Repair Crew]
+                                        |
+                                        | refills
+                                        v
+                                   [Fuel Shed] (same one as in section 1)
+
+
+4. ABSENT CONNECTIONS
+
+   [Fog Sensor] ----X NOT CONNECTED X---- [Generator]
+
+   [Radio Mast] ----X NOT CONNECTED X---- [Fuel Shed]
+
+
+KEY:  ---> supply, condition or action     ...> report     X = no connection
+```
