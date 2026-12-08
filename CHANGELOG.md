@@ -48,7 +48,7 @@ All notable changes to this project are documented here.
   unrelated arrow row. This includes arrows already level after uneven junctions,
   left as written since #67: their corners move and the arrows stay in place.
   Fans without room before an arrow, with output arrows on every row, or two fans
-  sharing their arrow rows can stay uneven.
+  sharing their arrow rows can stay uneven (#69).
 
 ### Changed
 
