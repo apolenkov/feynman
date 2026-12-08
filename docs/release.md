@@ -14,6 +14,13 @@ npm run ci
 Use Node.js 22.18 or newer. The working tree must be clean before the version
 bump.
 
+The CI run of a push to `main` skips macOS, and the release workflow runs on Ubuntu
+only. Before releasing, run the full set on `main` and wait for the macOS job to pass:
+
+```bash
+gh workflow run ci.yml --ref main
+```
+
 Native integration checks also need the Codex CLI version pinned in
 [tools/codex/package.json](../tools/codex/package.json) on `PATH`. CI, release rehearsal
 and publishing install the same version from the lockfile in `tools/codex`.
