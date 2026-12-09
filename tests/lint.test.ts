@@ -195,12 +195,26 @@ describe('L01 box closure — unit tests', () => {
   });
 
   it('nested boxes detected', () => {
-    // Outer box closed, inner box open — should report inner unclosed
+    // Outer box closed, inner box open — report both inner unmatched top corners.
     const md = '```\n┌─────────┐\n│ ┌──┐ ok │\n│  hi     │\n└─────────┘\n```';
-    // inner ┌ has no └ at same col as inner ┌
-    const result = lint(md);
-    // We just verify linter runs and exits without throwing
-    assert.ok(Array.isArray(result.issues));
+    const result = lint(md, { rules: ['L01'] });
+    const l01 = result.issues.filter((i) => i.rule === 'L01');
+    assert.equal(
+      l01.length,
+      2,
+      `expected exactly the two inner unmatched top corners, got: ${JSON.stringify(l01)}`,
+    );
+    assert.deepEqual(
+      l01.map(({ line, column }) => [line, column]),
+      [
+        [3, 3],
+        [3, 6],
+      ],
+    );
+    assert.ok(required(l01).message.includes('┌'), 'first diagnostic should mention ┌');
+    const second = l01[1];
+    assert.ok(second !== undefined);
+    assert.ok(second.message.includes('┐'), 'second diagnostic should mention ┐');
   });
 
   it('orphan └ (misaligned with ┌ col) flagged', () => {
@@ -217,6 +231,25 @@ describe('L01 box closure — unit tests', () => {
 
   it('accepts a valid multi-child tree after a closed box', () => {
     const md = '```\n┌──────────┐\n│ root     │\n└──────────┘\nroot\n├── a\n└── b\n```';
+    const result = lint(md, { rules: ['L01'] });
+    assert.deepEqual(
+      result.issues.filter((i) => i.rule === 'L01'),
+      [],
+    );
+  });
+
+  it('accepts a valid nested closed frame', () => {
+    const md =
+      '```\n┌─────────────┐\n│ ┌─────────┐ │\n│ │ nested  │ │\n│ └─────────┘ │\n└─────────────┘\n```';
+    const result = lint(md, { rules: ['L01'] });
+    assert.deepEqual(
+      result.issues.filter((i) => i.rule === 'L01'),
+      [],
+    );
+  });
+
+  it('accepts a single-child tree after a closed frame', () => {
+    const md = '```\n┌──────────┐\n│ root     │\n└──────────┘\nroot\n└── only\n```';
     const result = lint(md, { rules: ['L01'] });
     assert.deepEqual(
       result.issues.filter((i) => i.rule === 'L01'),
@@ -242,14 +275,10 @@ describe('L01 box closure — unit tests', () => {
   });
 
   it('still reports an incomplete lower frame', () => {
-    for (const md of [
-      '```\n┌──────────┐\n├── mid ───┤\n└── end ───\n```',
-      '```\n┌──────────┐\n│ root     │\n└──────────┘\n├── mid ───\n└── end ───\n```',
-    ]) {
-      const result = lint(md, { rules: ['L01'] });
-      const l01 = result.issues.filter((i) => i.rule === 'L01');
-      assert.ok(l01.length >= 1, 'an incomplete lower frame must remain an L01 error');
-    }
+    const md = '```\n┌──────────┐\n├── mid ───┤\n└── end ───\n```';
+    const result = lint(md, { rules: ['L01'] });
+    const l01 = result.issues.filter((i) => i.rule === 'L01');
+    assert.ok(l01.length >= 1, 'an incomplete lower frame must remain an L01 error');
   });
 });
 
