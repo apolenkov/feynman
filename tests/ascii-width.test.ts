@@ -85,6 +85,21 @@ describe('ASCII fenced-code display width', () => {
     assert.equal(content.text, 'still open');
   });
 
+  it('checks fenced blocks nested in list items and block quotes', () => {
+    const long = 'x'.repeat(100);
+    const nestedList = ['- step', '', '    ```text', `    ${long}`, '    ```'].join('\n');
+    assert.equal(checkFencedWidths(nestedList, 80).ok, false);
+
+    const quoted = ['> ```text', `> ${long}`, '> ```'].join('\n');
+    assert.equal(checkFencedWidths(quoted, 80).ok, false);
+
+    const quotedList = ['> - step', '>', '>     ```text', `>     ${long}`, '>     ```'].join('\n');
+    assert.equal(checkFencedWidths(quotedList, 80).ok, false);
+
+    const atBudget = ['> ```text', `> ${'x'.repeat(80)}`, '> ```'].join('\n');
+    assert.equal(checkFencedWidths(atBudget, 80).ok, true);
+  });
+
   it('uses the associated task budget for an answer', () => {
     assert.equal(
       checkTaskAnswer({ id: 'U01', maxColumns: 60 }, block('x'.repeat(61))).violations.length,

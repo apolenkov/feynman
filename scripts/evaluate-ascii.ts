@@ -222,7 +222,7 @@ export function parseAsciiEvaluationArguments(args: readonly string[]): CliArgum
   const [model, outputDirectory, ...rest] = args;
   if (model === undefined || outputDirectory === undefined || model.startsWith('-')) {
     throw new Error(
-      'usage: node scripts/evaluate-ascii.ts <model> <new-output-directory> [--development] [--comparison] [--tasks ID,...] [--arms baseline,native,hook]',
+      'usage: node scripts/evaluate-ascii.ts <model> <new-output-directory> [--development] [--comparison] [--tasks ID,...] [--arms baseline,native,hook,skill]',
     );
   }
   const parsed = parseOptionalArguments(rest, {

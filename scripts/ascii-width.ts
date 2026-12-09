@@ -38,33 +38,88 @@ export function displayWidth(value: string): number {
   return visualWidth(value);
 }
 
-function openingFence(line: string): Readonly<{ fence: '`' | '~'; length: number }> | null {
-  const match = /^( {0,3})(`{3,}|~{3,})(.*)$/u.exec(line);
-  if (match === null) return null;
-  const marker = match[2] ?? '';
-  if (marker.startsWith('`') && (match[3] ?? '').includes('`')) return null;
-  return { fence: marker.startsWith('`') ? '`' : '~', length: marker.length };
+interface ParsedFence {
+  readonly fence: '`' | '~';
+  readonly length: number;
+  readonly quoteDepth: number;
+  readonly indent: number;
+  readonly info: string;
 }
 
-function closingFence(line: string, fence: '`' | '~', length: number): boolean {
-  const marker = fence === '`' ? '`' : '~';
-  return new RegExp(`^ {0,3}${marker}{${length},}[ \\t]*$`, 'u').test(line);
+function parseFenceLine(line: string): ParsedFence | null {
+  const match =
+    /^(?<quotes>(?:[ \t]*>[ \t]?)*)(?<indent>[ \t]*)(?<marker>`{3,}|~{3,})(?<info>.*)$/u.exec(line);
+  if (match === null) return null;
+  const quotes = match.groups?.['quotes'] ?? '';
+  const marker = match.groups?.['marker'] ?? '';
+  return {
+    fence: marker.startsWith('`') ? '`' : '~',
+    length: marker.length,
+    quoteDepth: (quotes.match(/>/gu) ?? []).length,
+    indent: (match.groups?.['indent'] ?? '').length,
+    info: match.groups?.['info'] ?? '',
+  };
+}
+
+function openingFence(line: string): ParsedFence | null {
+  const parsed = parseFenceLine(line);
+  if (parsed === null) return null;
+  if (parsed.fence === '`' && parsed.info.includes('`')) return null;
+  return parsed;
+}
+
+function closingFence(line: string, fence: '`' | '~', length: number, quoteDepth: number): boolean {
+  const parsed = parseFenceLine(line);
+  if (parsed === null) return false;
+  return (
+    parsed.fence === fence &&
+    parsed.length >= length &&
+    parsed.quoteDepth === quoteDepth &&
+    parsed.info.trim().length === 0
+  );
+}
+
+/** Removes the blockquote markers and list indentation that surround a fenced block. */
+function stripFencePrefix(text: string, quoteDepth: number, indent: number): string {
+  let rest = text;
+  for (let depth = 0; depth < quoteDepth; depth += 1) {
+    const match = /^[ \t]*>[ \t]?/u.exec(rest);
+    if (match === null) break;
+    rest = rest.slice(match[0].length);
+  }
+  let removed = 0;
+  while (removed < indent && (rest[removed] === ' ' || rest[removed] === '\t')) removed += 1;
+  return rest.slice(removed);
 }
 
 /** Finds every fenced code block without treating a longer opener as a closer. */
 export function findFencedCodeBlocks(markdown: string): readonly FencedCodeBlock[] {
   const lines = markdown.split(/\r?\n/u);
   const blocks: FencedCodeBlock[] = [];
-  let open: Readonly<{ startLine: number; fence: '`' | '~'; length: number }> | null = null;
+  let open: Readonly<{
+    startLine: number;
+    fence: '`' | '~';
+    length: number;
+    quoteDepth: number;
+    indent: number;
+  }> | null = null;
   let content: FencedLine[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     const text = lines[index] ?? '';
     if (open === null) {
       const opening = openingFence(text);
-      if (opening !== null) open = { startLine: index + 1, ...opening };
+      if (opening !== null) {
+        open = {
+          startLine: index + 1,
+          fence: opening.fence,
+          length: opening.length,
+          quoteDepth: opening.quoteDepth,
+          indent: opening.indent,
+        };
+      }
       continue;
     }
-    if (closingFence(text, open.fence, open.length)) {
+    if (closingFence(text, open.fence, open.length, open.quoteDepth)) {
       blocks.push({
         startLine: open.startLine,
         endLine: index + 1,
@@ -75,7 +130,8 @@ export function findFencedCodeBlocks(markdown: string): readonly FencedCodeBlock
       content = [];
       continue;
     }
-    content.push({ lineNumber: index + 1, text, width: visualWidth(text) });
+    const contentText = stripFencePrefix(text, open.quoteDepth, open.indent);
+    content.push({ lineNumber: index + 1, text: contentText, width: visualWidth(contentText) });
   }
   if (open !== null) {
     blocks.push({
