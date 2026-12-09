@@ -23,6 +23,11 @@ import {
   selectCalls,
   EXPECTED_MODEL_CALLS,
 } from './ascii-call-plan.ts';
+import {
+  EXPECTED_COMPARISON_CALLS,
+  buildComparisonCallPlan,
+  parseUnseenFixture,
+} from './ascii-comparison-plan.ts';
 import { type EvaluationCommandRunner, runEvaluationCommand } from './evaluate.ts';
 import {
   type IsolatedHome,
@@ -75,6 +80,9 @@ export interface AsciiEvaluationOptions {
   readonly authSource?: string;
   readonly temporaryRoot?: string;
   readonly development?: boolean;
+  readonly comparison?: boolean;
+  readonly comparisonMode?: boolean;
+  readonly mode?: 'standard' | 'comparison';
   readonly taskIds?: readonly string[];
   readonly arms?: readonly Arm[];
   readonly runCommand?: EvaluationCommandRunner;
@@ -92,6 +100,7 @@ interface CliArguments {
   readonly development: boolean;
   readonly taskIds: readonly string[];
   readonly arms: readonly Arm[];
+  readonly comparison?: boolean;
 }
 
 function buildArtifactWithFailureEvidence(
@@ -188,35 +197,112 @@ function validateFinalMode(
 }
 
 function parseArm(value: string): Arm {
-  if (value === 'baseline' || value === 'native' || value === 'hook') return value;
+  if (value === 'baseline' || value === 'native' || value === 'hook' || value === 'skill') {
+    return value;
+  }
   throw new Error(`Unknown arm: ${value}`);
+}
+
+function validateArmSelection(comparison: boolean, arms: readonly Arm[]): void {
+  if (comparison) {
+    const invalid = arms.filter((arm) => arm !== 'baseline' && arm !== 'skill');
+    if (invalid.length > 0) {
+      throw new Error(
+        `Comparison mode supports only baseline and skill arms: ${invalid.join(', ')}`,
+      );
+    }
+    return;
+  }
+  if (arms.includes('skill')) {
+    throw new Error('The skill arm is only available in comparison mode');
+  }
 }
 
 export function parseAsciiEvaluationArguments(args: readonly string[]): CliArguments {
   const [model, outputDirectory, ...rest] = args;
   if (model === undefined || outputDirectory === undefined || model.startsWith('-')) {
     throw new Error(
-      'usage: node scripts/evaluate-ascii.ts <model> <new-output-directory> [--development] [--tasks ID,...] [--arms baseline,native,hook]',
+      'usage: node scripts/evaluate-ascii.ts <model> <new-output-directory> [--development] [--comparison] [--tasks ID,...] [--arms baseline,native,hook,skill]',
     );
   }
   const parsed = parseOptionalArguments(rest, {
     development: false,
+    comparison: false,
     taskIds: [],
     arms: [],
   });
+  validateArmSelection(parsed.comparison, parsed.arms);
   return {
     model,
     outputDirectory,
     development: parsed.development,
     taskIds: [...new Set(parsed.taskIds)],
     arms: [...new Set(parsed.arms)],
+    ...(parsed.comparison ? { comparison: true } : {}),
   };
 }
 
 interface OptionalArguments {
   readonly development: boolean;
+  readonly comparison: boolean;
   readonly taskIds: readonly string[];
   readonly arms: readonly Arm[];
+}
+
+function isValueOption(argument: string): boolean {
+  return (
+    argument === '--task-id' ||
+    argument === '--tasks' ||
+    argument === '--arm' ||
+    argument === '--arms' ||
+    argument === '--mode'
+  );
+}
+
+function isComparisonFlag(argument: string): boolean {
+  return (
+    argument === '--comparison' ||
+    argument === '--comparison-mode' ||
+    argument === '--paired-comparison'
+  );
+}
+
+function comparisonFromMode(value: string): boolean {
+  if (value === 'comparison' || value === 'paired-comparison') return true;
+  if (value === 'standard' || value === 'default') return false;
+  throw new Error(`Unknown mode: ${value}`);
+}
+
+function parseTaskIdValues(value: string): readonly string[] {
+  const values = value.split(',').filter((taskId) => taskId.length > 0);
+  if (values.length === 0) throw new Error('--tasks requires at least one task ID');
+  return values;
+}
+
+function parseArmValues(value: string): readonly Arm[] {
+  const values = value.split(',').filter((arm) => arm.length > 0);
+  if (values.length === 0) throw new Error('--arms requires at least one arm');
+  return values.map(parseArm);
+}
+
+function parseValueOption(
+  argument: string,
+  value: string,
+  parsed: OptionalArguments,
+): OptionalArguments | null {
+  if (argument === '--task-id') {
+    return { ...parsed, taskIds: [...parsed.taskIds, value] };
+  }
+  if (argument === '--arm') {
+    return { ...parsed, arms: [...parsed.arms, parseArm(value)] };
+  }
+  if (argument === '--tasks') {
+    return { ...parsed, taskIds: [...parsed.taskIds, ...parseTaskIdValues(value)] };
+  }
+  if (argument === '--arms') {
+    return { ...parsed, arms: [...parsed.arms, ...parseArmValues(value)] };
+  }
+  return null;
 }
 
 function parseOptionalArguments(
@@ -228,42 +314,22 @@ function parseOptionalArguments(
   if (argument === '--development') {
     return parseOptionalArguments(args.slice(1), { ...parsed, development: true });
   }
-  if (
-    (argument === '--task-id' ||
-      argument === '--tasks' ||
-      argument === '--arm' ||
-      argument === '--arms') &&
-    value === undefined
-  ) {
+  if (isComparisonFlag(argument)) {
+    return parseOptionalArguments(args.slice(1), { ...parsed, comparison: true });
+  }
+  if (argument === '--mode') {
+    if (value === undefined) throw new Error(`${argument} requires a value`);
+    return parseOptionalArguments(remaining, {
+      ...parsed,
+      comparison: comparisonFromMode(value),
+    });
+  }
+  if (isValueOption(argument) && value === undefined) {
     throw new Error(`${argument} requires a value`);
   }
-  if (argument === '--task-id' && value !== undefined) {
-    return parseOptionalArguments(remaining, {
-      ...parsed,
-      taskIds: [...parsed.taskIds, value],
-    });
-  }
-  if (argument === '--arm' && value !== undefined) {
-    return parseOptionalArguments(remaining, {
-      ...parsed,
-      arms: [...parsed.arms, parseArm(value)],
-    });
-  }
-  if (argument === '--tasks' && value !== undefined) {
-    const values = value.split(',').filter((taskId) => taskId.length > 0);
-    if (values.length === 0) throw new Error('--tasks requires at least one task ID');
-    return parseOptionalArguments(remaining, {
-      ...parsed,
-      taskIds: [...parsed.taskIds, ...values],
-    });
-  }
-  if (argument === '--arms' && value !== undefined) {
-    const values = value.split(',').filter((arm) => arm.length > 0);
-    if (values.length === 0) throw new Error('--arms requires at least one arm');
-    return parseOptionalArguments(remaining, {
-      ...parsed,
-      arms: [...parsed.arms, ...values.map(parseArm)],
-    });
+  if (value !== undefined) {
+    const next = parseValueOption(argument, value, parsed);
+    if (next !== null) return parseOptionalArguments(remaining, next);
   }
   throw new Error(`Unknown argument: ${argument}`);
 }
@@ -359,7 +425,10 @@ function executeModelCall(
     delivery: DeliveryContext;
   }>,
 ): boolean {
-  const home = options.delivery.homesByArm.get(call.arm);
+  // The comparison's `skill` label is the existing native packaged-skill arm.
+  const deliveryArm = call.arm === 'skill' ? 'native' : call.arm;
+  const usesNativeArm = call.arm === 'native' || call.arm === 'skill';
+  const home = options.delivery.homesByArm.get(deliveryArm);
   if (home === undefined) throw new Error(`Missing isolated home for ${call.arm}`);
   const capturePath =
     call.arm === 'hook' ? path.join(options.output, `${call.id}.hook-capture.json`) : null;
@@ -417,7 +486,7 @@ function executeModelCall(
   const hookEmissionProven = call.arm !== 'hook' || hookCapture?.['emissionProven'] === true;
   const hookDeliveryProven = hookEmissionProven;
   const nativeSkillRead =
-    call.arm !== 'native' ||
+    !usesNativeArm ||
     (options.delivery.installedSkill !== null &&
       nativeSkillReadIsProven(
         summary.commandExecutions,
@@ -430,11 +499,11 @@ function executeModelCall(
   const noUnexpectedTools = toolActivityItemTypes.length === 0;
   const externalToolReview = noUnexpectedTools ? 'not-required' : 'missing';
   const nativeAfter =
-    call.arm === 'native' && options.delivery.installedSkill !== null
+    usesNativeArm && options.delivery.installedSkill !== null
       ? nativeSnapshot(home, options.delivery.installedSkill)
       : null;
   const nativeStateUnchanged =
-    call.arm !== 'native' ||
+    !usesNativeArm ||
     (options.delivery.nativeInitial !== null &&
       nativeAfter !== null &&
       sameSnapshot(options.delivery.nativeInitial, nativeAfter));
@@ -511,7 +580,7 @@ function executeSelectedCalls(
   if (call === undefined) return { kind: 'success', manifest };
   if (call.setting !== null) {
     try {
-      const home = options.delivery.homesByArm.get(call.arm);
+      const home = options.delivery.homesByArm.get(call.arm === 'skill' ? 'native' : call.arm);
       const packageRoot = options.delivery.packageRootsByArm.get('hook');
       if (home === undefined) throw new Error(`Missing isolated home for ${call.arm}`);
       if (packageRoot === undefined) throw new Error('Missing hook packaged artifact');
@@ -609,8 +678,10 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const output = path.resolve(options.outputDirectory);
   const development = options.development ?? false;
+  const comparison = options.comparison ?? options.comparisonMode ?? options.mode === 'comparison';
   const taskIds = options.taskIds ?? [];
   const arms = options.arms ?? [];
+  validateArmSelection(comparison, arms);
   const environment = options.environment ?? process.env;
   const runner = options.runCommand ?? runEvaluationCommand;
   const discover = options.discoverSkills ?? discoverInstalledSkills;
@@ -638,7 +709,19 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
   const suppressionFixtureText = fs.readFileSync(suppressionFixturePath, 'utf8');
   const asciiTasks = parseAsciiFixture(asciiFixtureText);
   const suppressionTasks = parseSuppressionFixture(suppressionFixtureText);
-  const fullPlan = buildCallPlan(asciiTasks, suppressionTasks);
+  let unseenFixtureText: string | null = null;
+  let fullPlan: readonly GenerationCall[];
+  if (comparison) {
+    const unseenFixturePath = path.join(root, 'evals', 'unseen-2026-12.json');
+    if (!fs.existsSync(unseenFixturePath)) {
+      throw new Error(`Missing paired-comparison fixture: ${unseenFixturePath}`);
+    }
+    unseenFixtureText = fs.readFileSync(unseenFixturePath, 'utf8');
+    const unseenTasks = parseUnseenFixture(unseenFixtureText);
+    fullPlan = buildComparisonCallPlan(unseenTasks, asciiTasks, suppressionTasks);
+  } else {
+    fullPlan = buildCallPlan(asciiTasks, suppressionTasks);
+  }
   const selectedCalls = selectCalls(fullPlan, taskIds, arms);
   if (selectedCalls.length === 0)
     throw new Error('The selected task and arm filters match no calls');
@@ -700,6 +783,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
         '../lib/state/rules.ts',
         'ascii-app-server.ts',
         'ascii-call-plan.ts',
+        'ascii-comparison-plan.ts',
         'ascii-delivery-snapshots.ts',
         'ascii-delivery.ts',
         'ascii-evidence.ts',
@@ -712,6 +796,8 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
     ),
     asciiFixtureHash: sha256(asciiFixtureText),
     suppressionFixtureHash: sha256(suppressionFixtureText),
+    ...(unseenFixtureText === null ? {} : { unseenFixtureHash: sha256(unseenFixtureText) }),
+    comparison,
     protocolHash: sha256(fs.readFileSync(protocolPath)),
     artifact,
     codexVersion,
@@ -724,8 +810,10 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
   writeJson(path.join(output, 'manifest.json'), manifest);
   writeGenerationInputs(output, selectedCalls);
 
+  const deliveryArm = (arm: Arm): Arm => (arm === 'skill' ? 'native' : arm);
+  const reportedArm = (arm: Arm): Arm => (comparison && arm === 'native' ? 'skill' : arm);
   const selectedArms = (['baseline', 'native', 'hook'] as const).filter((arm) =>
-    selectedCalls.some((call) => call.arm === arm),
+    selectedCalls.some((call) => deliveryArm(call.arm) === arm),
   );
   const homes = createSelectedHomes(
     selectedArms,
@@ -774,8 +862,9 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
         terminalError = combinedError(outcome.error, error, 'Failure evidence write failed');
       }
     } else {
+      const expectedModelCalls = comparison ? EXPECTED_COMPARISON_CALLS : EXPECTED_MODEL_CALLS;
       const fullGenerationComplete =
-        !development && selectedCalls.length === EXPECTED_MODEL_CALLS && sourceStatus.length === 0;
+        !development && selectedCalls.length === expectedModelCalls && sourceStatus.length === 0;
       const completedManifest = withManifestProgress(outcome.manifest, {
         generationComplete: true,
         fullGenerationComplete,
@@ -809,7 +898,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
         removeTemporaryHome(home.home);
         return [];
       } catch (error) {
-        return [`${home.arm}: ${errorMessage(error)}`];
+        return [`${reportedArm(home.arm)}: ${errorMessage(error)}`];
       }
     });
     if (cleanupFailures.length > 0) {
@@ -822,7 +911,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
     try {
       writeJson(path.join(output, 'filesystem-final.json'), {
         temporaryHomes: homes.map((home) => ({
-          arm: home.arm,
+          arm: reportedArm(home.arm),
           path: home.home,
           exists: fs.existsSync(home.home),
         })),

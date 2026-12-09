@@ -15,6 +15,7 @@ import {
   EXPLICIT_NATIVE_TASKS,
   AUTOMATIC_NATIVE_TASKS,
 } from './ascii-call-plan.ts';
+import { EXPECTED_COMPARISON_CALLS } from './ascii-comparison-plan.ts';
 import { hash } from 'node:crypto';
 import type { EvaluationCommandResult, EvaluationCommandRunner } from './evaluate.ts';
 
@@ -60,8 +61,10 @@ export interface ManifestState {
     architecture: string;
     release: string;
   }>;
-  readonly expectedFullModelCalls: typeof EXPECTED_MODEL_CALLS;
+  readonly expectedFullModelCalls: number;
   readonly baselineIncluded: true;
+  readonly comparison?: true;
+  readonly unseenFixtureHash?: string;
   readonly nativeActivation: Readonly<{
     explicitMainTaskIds: readonly string[];
     automaticMainTaskIds: readonly string[];
@@ -380,8 +383,17 @@ export function newManifest(
     selectedArms: readonly Arm[];
     startedAt: string;
     sourceFiles: ReturnType<typeof sourceFileHashes>;
+    comparison?: boolean;
+    unseenFixtureHash?: string;
   }>,
 ): ManifestState {
+  const comparisonFields: Readonly<{
+    comparison: true;
+    unseenFixtureHash: string;
+  }> | null =
+    options.comparison === true
+      ? { comparison: true, unseenFixtureHash: options.unseenFixtureHash ?? '' }
+      : null;
   return {
     protocol: 1,
     mode: options.development ? 'development' : 'final',
@@ -413,7 +425,8 @@ export function newManifest(
       architecture: process.arch,
       release: os.release(),
     },
-    expectedFullModelCalls: EXPECTED_MODEL_CALLS,
+    expectedFullModelCalls:
+      options.comparison === true ? EXPECTED_COMPARISON_CALLS : EXPECTED_MODEL_CALLS,
     baselineIncluded: true,
     nativeActivation: {
       explicitMainTaskIds: EXPLICIT_NATIVE_TASKS,
@@ -435,6 +448,7 @@ export function newManifest(
     },
     attemptsRecorded: 0,
     stoppedAfterFailure: false,
+    ...(comparisonFields ?? {}),
   };
 }
 

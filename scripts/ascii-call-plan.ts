@@ -15,22 +15,23 @@ export const PROMPT_TEMPLATE =
   'ASCII means ASCII structural marks with source-language Unicode labels permitted. ' +
   'Preserve names and use fenced monospaced text for the visual.';
 
-export type Arm = 'baseline' | 'native' | 'hook';
+export type Arm = 'baseline' | 'native' | 'hook' | 'skill';
 
-type Suite = 'ascii-transformation' | 'original-suppression' | 'settings-matrix';
+export type Suite =
+  'ascii-transformation' | 'original-suppression' | 'settings-matrix' | 'unseen-2026-12';
 
 type Intensity = 'lite' | 'full' | 'ultra';
 
 type OutputStyle = 'short' | 'middle' | 'full';
 
-interface AsciiTask {
+export interface AsciiTask {
   readonly id: string;
   readonly prompt: string;
   readonly source: string;
   readonly maxColumns: number;
 }
 
-interface SuppressionTask {
+export interface SuppressionTask {
   readonly id: string;
   readonly prompt: string;
 }
@@ -106,7 +107,7 @@ export function parseSuppressionFixture(text: string): readonly SuppressionTask[
   return selected;
 }
 
-function generationPrompt(task: AsciiTask): string {
+export function generationPrompt(task: AsciiTask): string {
   return `${task.prompt}\n\n${task.source}\n\nMaximum diagram width: ${task.maxColumns} display columns. ASCII means ASCII structural marks with source-language Unicode labels permitted. Preserve names and use fenced monospaced text for the visual.`;
 }
 
@@ -115,13 +116,17 @@ function nativeActivation(taskId: string, suite: Suite): 'explicit' | 'automatic
   return EXPLICIT_NATIVE_TASKS.includes(taskId) ? 'explicit' : 'automatic';
 }
 
-function armPrompt(arm: Arm, prompt: string, activation: 'explicit' | 'automatic' | null): string {
-  return arm === 'native' && activation === 'explicit'
+export function armPrompt(
+  arm: Arm,
+  prompt: string,
+  activation: 'explicit' | 'automatic' | null,
+): string {
+  return (arm === 'native' || arm === 'skill') && activation === 'explicit'
     ? `${NATIVE_INVOCATION_PREFIX}\n\n${prompt}`
     : prompt;
 }
 
-function rotated<T>(values: readonly T[], offset: number): readonly T[] {
+export function rotated<T>(values: readonly T[], offset: number): readonly T[] {
   const start = offset % values.length;
   return [...values.slice(start), ...values.slice(0, start)];
 }
