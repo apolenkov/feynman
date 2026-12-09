@@ -1,10 +1,18 @@
 ## ADDED Requirements
 
-### Requirement: A border closes one box
+### Requirement: L01 — a frame without a top row is still checked
 
-For a visual containing box openers, the linter SHALL use each closing corner at most once, with the nearest unmatched corresponding opener above it at the same display column. Diagnostic locations and grouping SHALL remain stable.
+The linter SHALL run L01 whenever a Visual has a top corner or a whole-row
+bottom border `└─…─┘`, even when the Visual has no top corner, and SHALL report
+each bottom corner that has no top corner above it at the same display column.
+A tree branch row such as `└── item` SHALL NOT count as a bottom border.
 
-#### Scenario: Two top borders share a single bottom border
+#### Scenario: bottom border without a top row
 
-- **WHEN** an incomplete box sits above a complete box at the same columns
-- **THEN** L01 reports the first box's unmatched top corners and accepts the second box
+- **WHEN** a Visual holds only a bordered content row `│ A │` and a bottom border `└───┘`, with no top corners
+- **THEN** L01 reports both bottom corners as orphans at the bottom-border line
+
+#### Scenario: tree that has no frame
+
+- **WHEN** a Visual holds `root`, `├── a`, and `└── b` and no top corner or whole-row bottom border
+- **THEN** L01 reports nothing

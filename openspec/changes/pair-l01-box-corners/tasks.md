@@ -1,1 +1,5 @@
-- [x] Verify unmatched corners, diagnostic order and existing golden cases.
+- [x] Run L01 when a Visual has a bottom border but no top corner (`lib/lint/rules.ts`, `lib/lint/frames.ts`)
+- [x] Report both orphan bottom corners of a two-row frame without a top row (`tests/lint.test.ts`)
+- [x] Make the nested-frame test assert the two inner unclosed top corners (`tests/lint.test.ts`)
+- [x] Document orphan corners in `docs/lint-rules.md`
+- [x] OpenSpec validation passes for the change
