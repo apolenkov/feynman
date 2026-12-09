@@ -3,6 +3,7 @@ import { visualCharacters } from './width.ts';
 import { DIAGRAM_CHAR_RE } from './frame-economy.ts';
 import { hasFlowArrow } from './arrows.ts';
 import { fenceOpening, splitLines } from './fences.ts';
+import { isBottomBorderRow } from './frames.ts';
 export type { Issue } from './lint-diagnostics.ts';
 export type { ASTNode } from './lint-diagnostics.ts';
 export { L02_tree_chars } from './flow-rules.ts';
@@ -39,8 +40,10 @@ export function L01_box_closure(ast: ASTNode): Issue[] {
   if (!ast.content) return [];
 
   const lines = ast.content.split('\n');
-  // Don't run on diagrams with no box chars
-  if (!ast.content.includes('┌') && !ast.content.includes('─┐') && !ast.content.includes('┐')) {
+  // Don't run on diagrams with no box chars. A bottom border alone still counts: a frame that lost
+  // its top row leaves two orphan corners. Tree branches (`└── item`) are not borders.
+  const hasTopCorner = ast.content.includes('┌') || ast.content.includes('┐');
+  if (!hasTopCorner && !lines.some(isBottomBorderRow)) {
     return [];
   }
 
