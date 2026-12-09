@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  checkFencedWidths,
+  checkTaskAnswer,
+  displayWidth,
+  findFencedCodeBlocks,
+  inspectFencedWidths,
+} from '../scripts/ascii-width.ts';
+
+function block(line: string, fence = '```'): string {
+  return `${fence}\n${line}\n${fence}`;
+}
+
+describe('ASCII fenced-code display width', () => {
+  it('measures ASCII, wide Unicode, combining marks and emoji', () => {
+    assert.equal(displayWidth('plain ascii'), 11);
+    assert.equal(displayWidth('名前'), 4);
+    assert.equal(displayWidth('e\u0301'), 1);
+    assert.equal(displayWidth('🧪'), 2);
+    assert.equal(displayWidth('A名B'), 4);
+  });
+
+  it('accepts a line exactly at the 60- and 80-column limits', () => {
+    assert.equal(checkFencedWidths(block('x'.repeat(60)), 60).violations.length, 0);
+    assert.equal(checkFencedWidths(block('x'.repeat(80)), 80).violations.length, 0);
+    assert.equal(checkFencedWidths(block('名'.repeat(30)), 60).violations.length, 0);
+    assert.equal(checkFencedWidths(block('名'.repeat(40)), 80).violations.length, 0);
+  });
+
+  it('reports lines over the 60- and 80-column limits', () => {
+    const sixty = checkFencedWidths(block('x'.repeat(61)), 60);
+    assert.equal(sixty.violations.length, 1);
+    const sixtyViolation = sixty.violations[0];
+    assert.ok(sixtyViolation);
+    assert.equal(sixtyViolation.lineNumber, 2);
+    assert.equal(sixtyViolation.width, 61);
+    assert.equal(sixtyViolation.maxColumns, 60);
+
+    const eighty = checkFencedWidths(block('名'.repeat(41)), 80);
+    assert.equal(eighty.violations.length, 1);
+    const eightyViolation = eighty.violations[0];
+    assert.ok(eightyViolation);
+    assert.equal(eightyViolation.width, 82);
+    assert.match(eightyViolation.message, /maximum is 80/u);
+  });
+
+  it('checks every line in multiple blocks and ignores prose and fence lines', () => {
+    const markdown = [
+      'This prose line is much longer than ten columns and is not checked.',
+      '```text',
+      '12345678901',
+      '```',
+      'between blocks',
+      '~~~~',
+      'ok',
+      '12345678901',
+      '~~~~',
+    ].join('\n');
+    const result = checkFencedWidths(markdown, 10);
+    assert.equal(result.violations.length, 2);
+    assert.deepEqual(
+      result.violations.map((violation) => violation.lineNumber),
+      [3, 8],
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.blocks.length, 2);
+  });
+
+  it('supports tilde fences, longer fences and unclosed blocks', () => {
+    const blocks = findFencedCodeBlocks(
+      ['````', '```', 'not a closer', '````', '~~~', 'still open'].join('\n'),
+    );
+    assert.equal(blocks.length, 2);
+    const closed = blocks[0];
+    assert.ok(closed);
+    assert.equal(closed.lines.length, 2);
+    assert.equal(closed.endLine, 4);
+    const unclosed = blocks[1];
+    assert.ok(unclosed);
+    assert.equal(unclosed.endLine, null);
+    assert.equal(unclosed.lines.length, 1);
+    const content = unclosed.lines[0];
+    assert.ok(content);
+    assert.equal(content.text, 'still open');
+  });
+
+  it('uses the associated task budget for an answer', () => {
+    assert.equal(
+      checkTaskAnswer({ id: 'U01', maxColumns: 60 }, block('x'.repeat(61))).violations.length,
+      1,
+    );
+    assert.equal(
+      checkTaskAnswer({ id: 'A01', maxColumns: 80 }, block('x'.repeat(80))).violations.length,
+      0,
+    );
+    const inspection = inspectFencedWidths(block('名前'), 3);
+    assert.equal(inspection.ok, false);
+    assert.equal(inspection.violations.length, 1);
+  });
+});
