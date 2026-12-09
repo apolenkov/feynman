@@ -49,8 +49,11 @@ Add `--explain` to annotate each frame with a token-cost breakdown:
 ## L01: Box Closure (severity: error)
 
 **What:** Every `┌` corner must have a matching `└` at the same column position;
-every `┐` must have a matching `┘` at the same display column. Matching uses the
-shared Unicode/ANSI width model. Reported L01 diagnostic columns remain one-based
+every `┐` must have a matching `┘` at the same display column. A closing corner
+with no opening corner above it is reported as an orphan even when the frame's
+top row is missing entirely, so a frame that lost its top border still fails.
+Tree branches are not borders and are never reported. Matching uses the shared
+Unicode/ANSI width model. Reported L01 diagnostic columns remain one-based
 UTF-16 source offsets so editor integrations keep their existing coordinates.
 
 **Why:** An unclosed frame box is visually deceptive — it implies containment

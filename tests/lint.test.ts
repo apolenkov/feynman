@@ -217,6 +217,34 @@ describe('L01 box closure — unit tests', () => {
     assert.ok(second.message.includes('┐'), 'second diagnostic should mention ┐');
   });
 
+  it('reports both orphan corners of a bottom border with no top corners', () => {
+    // The frame is only a content row and a bottom border: neither └ nor ┘ has a pair.
+    const md = '```\n│ A │\n└───┘\n```';
+    const result = lint(md, { rules: ['L01'] });
+    const l01 = result.issues.filter((i) => i.rule === 'L01');
+    assert.equal(l01.length, 2, `expected both orphan corners, got: ${JSON.stringify(l01)}`);
+    assert.deepEqual(
+      l01.map(({ line, column }) => [line, column]),
+      [
+        [3, 1],
+        [3, 5],
+      ],
+    );
+    assert.ok(
+      l01.every((i) => i.message.includes('Orphan')),
+      'both diagnostics should say Orphan',
+    );
+  });
+
+  it('accepts a tree that has no frame', () => {
+    const md = '```\nroot\n├── a\n└── b\n```';
+    const result = lint(md, { rules: ['L01'] });
+    assert.deepEqual(
+      result.issues.filter((i) => i.rule === 'L01'),
+      [],
+    );
+  });
+
   it('orphan └ (misaligned with ┌ col) flagged', () => {
     // ┌ at col 1, └ at col 4 — misaligned, so └ is "orphan" (no ┌ at col 4)
     const md = '```\n┌─ box ─┐\n│ item  │\n   └───┘\n```';

@@ -63,6 +63,11 @@ export function frameIndent(line: string): string | undefined {
   return TOP_RE.exec(line)?.[1];
 }
 
+/** True for a whole-row closing border `└─…─┘`, and false for a tree branch. */
+export function isBottomBorderRow(line: string): boolean {
+  return BOT_RE.test(line);
+}
+
 /** Whole-row frames keyed by indent, in source order. */
 /* eslint-disable feynman/no-local-mutation -- Each yielded frame declares one local memo slot for
    its inner rows; pairing and order come from pairFrames. Test: tests/lint-bounded-work.test.ts.
