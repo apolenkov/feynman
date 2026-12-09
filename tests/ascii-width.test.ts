@@ -100,6 +100,62 @@ describe('ASCII fenced-code display width', () => {
     assert.equal(checkFencedWidths(atBudget, 80).ok, true);
   });
 
+  it('closes a fenced block when its blockquote ends', () => {
+    const blocks = findFencedCodeBlocks(
+      ['> ```text', '> inside', 'outside', 'plain', '```', 'later', '```'].join('\n'),
+    );
+    assert.deepEqual(
+      blocks.map(({ startLine, endLine }) => [startLine, endLine]),
+      [
+        [1, 2],
+        [5, 7],
+      ],
+    );
+    const [quoted, plain] = blocks;
+    assert.ok(quoted);
+    assert.deepEqual(
+      quoted.lines.map((line) => line.text),
+      ['inside'],
+    );
+    assert.ok(plain);
+    assert.deepEqual(
+      plain.lines.map((line) => line.text),
+      ['later'],
+    );
+  });
+
+  it('ends a nested quoted fence when one quote level closes', () => {
+    const blocks = findFencedCodeBlocks(
+      ['> > ~~~text', '> > code', '> still quoted', '> > ~~~'].join('\n'),
+    );
+    assert.deepEqual(
+      blocks.map(({ startLine, endLine }) => [startLine, endLine]),
+      [
+        [1, 2],
+        [4, null],
+      ],
+    );
+  });
+
+  it('parses a long blockquote prefix in linear time (CodeQL js/redos)', () => {
+    const hostile = '>' + '\t>'.repeat(40) + '\tx';
+    const started = performance.now();
+    const blocks = findFencedCodeBlocks(hostile);
+    const elapsed = performance.now() - started;
+    assert.deepEqual(blocks, []);
+    assert.ok(elapsed < 50, `one hostile line took ${elapsed.toFixed(1)} ms`);
+  });
+
+  it('still reads quotes and four-space indentation before a fence', () => {
+    const prefix = '>' + '\t>'.repeat(40) + '\t    ';
+    const opening = `${prefix}\`\`\`text`;
+    const closing = `${prefix}\`\`\``;
+    const atBudget = [opening, `${prefix}${'x'.repeat(80)}`, closing].join('\n');
+    const overBudget = [opening, `${prefix}${'x'.repeat(81)}`, closing].join('\n');
+    assert.equal(checkFencedWidths(atBudget, 80).ok, true);
+    assert.equal(checkFencedWidths(overBudget, 80).ok, false);
+  });
+
   it('uses the associated task budget for an answer', () => {
     assert.equal(
       checkTaskAnswer({ id: 'U01', maxColumns: 60 }, block('x'.repeat(61))).violations.length,

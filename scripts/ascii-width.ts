@@ -12,6 +12,7 @@ export interface FencedLine {
 
 export interface FencedCodeBlock {
   readonly startLine: number;
+  /** Closing fence line; the last quoted line when the quote ended it; null at EOF. */
   readonly endLine: number | null;
   readonly fence: '`' | '~';
   readonly lines: readonly FencedLine[];
@@ -46,18 +47,53 @@ interface ParsedFence {
   readonly info: string;
 }
 
+interface LinePrefix {
+  readonly quoteDepth: number;
+  readonly indent: number;
+  readonly markerIndex: number;
+}
+
+const isBlank = (char: string | undefined): boolean => char === ' ' || char === '\t';
+
+/** Index after one blockquote marker at `from`, or -1 when the line has none. */
+function afterQuoteMarker(line: string, from: number): number {
+  let cursor = from;
+  while (isBlank(line[cursor])) cursor += 1;
+  if (line[cursor] !== '>') return -1;
+  cursor += 1;
+  if (isBlank(line[cursor])) cursor += 1;
+  return cursor;
+}
+
+/** Walks the quote markers and indentation character by character, never backtracking. */
+function parseLinePrefix(line: string): LinePrefix {
+  let index = 0;
+  let quoteDepth = 0;
+  for (;;) {
+    const next = afterQuoteMarker(line, index);
+    if (next < 0) break;
+    quoteDepth += 1;
+    index = next;
+  }
+  const indentedFrom = index;
+  while (isBlank(line[index])) index += 1;
+  return { quoteDepth, indent: index - indentedFrom, markerIndex: index };
+}
+
 function parseFenceLine(line: string): ParsedFence | null {
-  const match =
-    /^(?<quotes>(?:[ \t]*>[ \t]?)*)(?<indent>[ \t]*)(?<marker>`{3,}|~{3,})(?<info>.*)$/u.exec(line);
-  if (match === null) return null;
-  const quotes = match.groups?.['quotes'] ?? '';
-  const marker = match.groups?.['marker'] ?? '';
+  const prefix = parseLinePrefix(line);
+  const marker = line[prefix.markerIndex];
+  if (marker !== '`' && marker !== '~') return null;
+  let end = prefix.markerIndex;
+  while (line[end] === marker) end += 1;
+  const length = end - prefix.markerIndex;
+  if (length < 3) return null;
   return {
-    fence: marker.startsWith('`') ? '`' : '~',
-    length: marker.length,
-    quoteDepth: (quotes.match(/>/gu) ?? []).length,
-    indent: (match.groups?.['indent'] ?? '').length,
-    info: match.groups?.['info'] ?? '',
+    fence: marker,
+    length,
+    quoteDepth: prefix.quoteDepth,
+    indent: prefix.indent,
+    info: line.slice(end),
   };
 }
 
@@ -81,66 +117,83 @@ function closingFence(line: string, fence: '`' | '~', length: number, quoteDepth
 
 /** Removes the blockquote markers and list indentation that surround a fenced block. */
 function stripFencePrefix(text: string, quoteDepth: number, indent: number): string {
-  let rest = text;
+  let index = 0;
   for (let depth = 0; depth < quoteDepth; depth += 1) {
-    const match = /^[ \t]*>[ \t]?/u.exec(rest);
-    if (match === null) break;
-    rest = rest.slice(match[0].length);
+    const next = afterQuoteMarker(text, index);
+    if (next < 0) break;
+    index = next;
   }
-  let removed = 0;
-  while (removed < indent && (rest[removed] === ' ' || rest[removed] === '\t')) removed += 1;
-  return rest.slice(removed);
+  let stripped = 0;
+  while (stripped < indent && isBlank(text[index])) {
+    stripped += 1;
+    index += 1;
+  }
+  return text.slice(index);
 }
 
-/** Finds every fenced code block without treating a longer opener as a closer. */
+interface OpenFence {
+  readonly startLine: number;
+  readonly fence: '`' | '~';
+  readonly length: number;
+  readonly quoteDepth: number;
+  readonly indent: number;
+}
+
+function closeBlock(
+  open: OpenFence,
+  endLine: number | null,
+  content: readonly FencedLine[],
+): FencedCodeBlock {
+  return {
+    startLine: open.startLine,
+    endLine,
+    fence: open.fence,
+    lines: Object.freeze([...content]),
+  };
+}
+
+/**
+ * Finds every fenced code block without treating a longer opener as a closer.
+ * A fence opened inside a blockquote also ends with the last line of that
+ * quote: the end of the quote closes a fence that was never closed explicitly,
+ * and following lines outside it are read on their own.
+ */
 export function findFencedCodeBlocks(markdown: string): readonly FencedCodeBlock[] {
   const lines = markdown.split(/\r?\n/u);
   const blocks: FencedCodeBlock[] = [];
-  let open: Readonly<{
-    startLine: number;
-    fence: '`' | '~';
-    length: number;
-    quoteDepth: number;
-    indent: number;
-  }> | null = null;
+  let open: OpenFence | null = null;
   let content: FencedLine[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     const text = lines[index] ?? '';
-    if (open === null) {
-      const opening = openingFence(text);
-      if (opening !== null) {
-        open = {
-          startLine: index + 1,
-          fence: opening.fence,
-          length: opening.length,
-          quoteDepth: opening.quoteDepth,
-          indent: opening.indent,
-        };
+    if (open !== null) {
+      const insideQuote = parseLinePrefix(text).quoteDepth >= open.quoteDepth;
+      if (insideQuote && closingFence(text, open.fence, open.length, open.quoteDepth)) {
+        blocks.push(closeBlock(open, index + 1, content));
+        open = null;
+        content = [];
+        continue;
       }
-      continue;
-    }
-    if (closingFence(text, open.fence, open.length, open.quoteDepth)) {
-      blocks.push({
-        startLine: open.startLine,
-        endLine: index + 1,
-        fence: open.fence,
-        lines: Object.freeze([...content]),
-      });
+      if (insideQuote) {
+        const contentText = stripFencePrefix(text, open.quoteDepth, open.indent);
+        content.push({ lineNumber: index + 1, text: contentText, width: visualWidth(contentText) });
+        continue;
+      }
+      blocks.push(closeBlock(open, index, content));
       open = null;
       content = [];
-      continue;
     }
-    const contentText = stripFencePrefix(text, open.quoteDepth, open.indent);
-    content.push({ lineNumber: index + 1, text: contentText, width: visualWidth(contentText) });
+    const opening = openingFence(text);
+    if (opening !== null) {
+      open = {
+        startLine: index + 1,
+        fence: opening.fence,
+        length: opening.length,
+        quoteDepth: opening.quoteDepth,
+        indent: opening.indent,
+      };
+    }
   }
-  if (open !== null) {
-    blocks.push({
-      startLine: open.startLine,
-      endLine: null,
-      fence: open.fence,
-      lines: Object.freeze([...content]),
-    });
-  }
+  if (open !== null) blocks.push(closeBlock(open, null, content));
   return Object.freeze(blocks);
 }
 
