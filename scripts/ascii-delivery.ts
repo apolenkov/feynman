@@ -81,6 +81,17 @@ function createIsolatedHome(
     const authTarget = path.join(codexHome, 'auth.json');
     fs.copyFileSync(authSource, authTarget);
     fs.chmodSync(authTarget, 0o600);
+    fs.writeFileSync(
+      path.join(codexHome, 'config.toml'),
+      [
+        '[features]',
+        'plugins = true',
+        'remote_plugin = false',
+        'recommended_plugins = false',
+        '',
+      ].join('\n'),
+      { mode: 0o600 },
+    );
     return {
       arm,
       home,
@@ -307,7 +318,7 @@ async function setupHook(
   runner: EvaluationCommandRunner,
   trustHooks: HookTrustRunner,
 ): Promise<HookWrapper> {
-  fs.writeFileSync(path.join(home.codexHome, 'config.toml'), '[features]\nhooks = true\n', {
+  fs.appendFileSync(path.join(home.codexHome, 'config.toml'), 'hooks = true\n', {
     mode: 0o600,
   });
   checkedSetupCommand(
