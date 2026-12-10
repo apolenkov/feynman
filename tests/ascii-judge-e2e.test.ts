@@ -37,11 +37,11 @@ after(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function fixtureGitEnvironment(): NodeJS.ProcessEnv {
+function fixtureGitEnvironment(preserveCoverage = false): NodeJS.ProcessEnv {
   return {
     ...Object.fromEntries(
       Object.entries(process.env).filter(
-        ([name]) => !name.startsWith('GIT_') && name !== 'NODE_V8_COVERAGE',
+        ([name]) => !name.startsWith('GIT_') && (preserveCoverage || name !== 'NODE_V8_COVERAGE'),
       ),
     ),
     HOME: isolatedHome,
@@ -233,8 +233,7 @@ function runJudge(...args: string[]): void {
     cwd: repoRoot,
     stdio: 'pipe',
     env: {
-      ...process.env,
-      HOME: isolatedHome,
+      ...fixtureGitEnvironment(true),
       PATH: `${stubBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
     },
   });
