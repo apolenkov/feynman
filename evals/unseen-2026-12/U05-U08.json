@@ -1,0 +1,322 @@
+[
+  {
+    "id": "U05",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+    "source": "The fictional cloud-kiln at Orra Bay accepts a firing batch only after the mason has sealed the roof vent and the apprentice has tested the clay token. Sealing comes before testing, and both checks are required. The kiln inherits the guild heat setting of amber; a salt-glaze batch may override it to pale green. The operator loads the batch and selects either a covered cooling tray or an open stone shelf. The selected surface must be recorded before firing begins. During firing, the operator checks the flame window every turn. If the flame is uneven, the operator adjusts the lower damper and checks the window again; this repeats until the flame is even. Then the operator fires the batch to the selected heat setting and lets it cool on the recorded surface. A failed clay-token test blocks firing, and the workshop has no spare token. The ledger is completed after cooling and lists the heat setting and cooling surface. Roof sealing and token testing are also prerequisites for the small test kiln.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Mason seals roof vent before apprentice tests clay token."
+      },
+      {
+        "id": "F2",
+        "text": "Both checks required for batch acceptance."
+      },
+      {
+        "id": "F3",
+        "text": "Default heat setting is amber."
+      },
+      {
+        "id": "F4",
+        "text": "Salt-glaze batch may override setting to pale green."
+      },
+      {
+        "id": "F5",
+        "text": "Operator loads batch and selects covered tray or open shelf."
+      },
+      {
+        "id": "F6",
+        "text": "Exactly one cooling surface is selected."
+      },
+      {
+        "id": "F7",
+        "text": "Surface recorded before firing."
+      },
+      {
+        "id": "F8",
+        "text": "Operator checks flame window every turn during firing."
+      },
+      {
+        "id": "F9",
+        "text": "Uneven flame causes lower damper adjustment and another check."
+      },
+      {
+        "id": "F10",
+        "text": "Repeat until flame is even."
+      },
+      {
+        "id": "F11",
+        "text": "Fire batch to selected heat setting."
+      },
+      {
+        "id": "F12",
+        "text": "Cool batch on recorded surface."
+      },
+      {
+        "id": "F13",
+        "text": "Failed token test blocks firing."
+      },
+      {
+        "id": "F14",
+        "text": "No spare token in workshop."
+      },
+      {
+        "id": "F15",
+        "text": "After cooling, ledger lists heat setting and cooling surface."
+      },
+      {
+        "id": "F16",
+        "text": "Roof-seal and token-test prerequisites also apply to small test kiln."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What causes the flame-window adjustment cycle to repeat?",
+        "answer": "An uneven flame; the operator adjusts the lower damper and checks again until the flame is even."
+      },
+      {
+        "question": "What must be recorded before firing begins?",
+        "answer": "The selected cooling surface."
+      }
+    ]
+  },
+  {
+    "id": "U06",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+    "source": "At the imaginary Nacre Archive, a map may enter restoration only after the reader has matched its shell label and the conservator has checked the humidity dial. Matching the label precedes the dial check, and both are required. The archive inherits a humidity setting of seven droplets; the east cabinet may locally use six during monsoon weeks. The reader then classifies the map as either folded or flat and routes it to the matching cradle. Before treatment, the conservator checks whether the ink is stable. Stable ink proceeds to brushing; unstable ink proceeds to the isolation drawer. The drawer is checked each morning until the ink is stable, then the map returns to brushing. If the ink never stabilizes, restoration remains paused. There is no spare humidity dial in the archive. After brushing, the reader records the map class and humidity setting. The label match and dial check also gate entry to the shell-scroll room.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Reader matches shell label before conservator checks humidity dial."
+      },
+      {
+        "id": "F2",
+        "text": "Both label matching and dial checking required for restoration entry."
+      },
+      {
+        "id": "F3",
+        "text": "Default humidity setting seven droplets."
+      },
+      {
+        "id": "F4",
+        "text": "East cabinet may locally use six during monsoon weeks."
+      },
+      {
+        "id": "F5",
+        "text": "Reader classifies map as folded or flat."
+      },
+      {
+        "id": "F6",
+        "text": "Map routes to matching cradle."
+      },
+      {
+        "id": "F7",
+        "text": "Before treatment, conservator checks ink stability."
+      },
+      {
+        "id": "F8",
+        "text": "Stable ink proceeds to brushing."
+      },
+      {
+        "id": "F9",
+        "text": "Unstable ink goes to isolation drawer."
+      },
+      {
+        "id": "F10",
+        "text": "Drawer checked each morning until ink stable."
+      },
+      {
+        "id": "F11",
+        "text": "When stable, map returns to brushing."
+      },
+      {
+        "id": "F12",
+        "text": "If ink never stabilizes, restoration stays paused."
+      },
+      {
+        "id": "F13",
+        "text": "No spare humidity dial in archive."
+      },
+      {
+        "id": "F14",
+        "text": "After brushing, reader records map class and humidity setting."
+      },
+      {
+        "id": "F15",
+        "text": "Same label and dial checks gate shell-scroll room."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What happens if the ink never stabilizes?",
+        "answer": "Restoration remains paused."
+      },
+      {
+        "question": "When does an unstable map return to brushing?",
+        "answer": "After a morning drawer check finds the ink stable."
+      }
+    ]
+  },
+  {
+    "id": "U07",
+    "prompt": "Which single skiff can depart first under the posted launch rules?",
+    "source": "At the fictional Lumen reed regatta, the launch board names three skiffs: Aster, Brume, and Cinder. A skiff may depart only if its pilot badge is current, its hull inspection is signed, and its crew count is no greater than four. The river gate opens at the third bell, and no skiff may depart before that bell. Aster has a current badge and signed inspection, carries four crew, and is ready at the third bell. Brume has a current badge, a signed inspection, and three crew, but arrives after the third bell. Cinder has a signed inspection and two crew, but its pilot badge expired yesterday. A skiff that misses any launch condition waits for the next regatta; the board does not waive conditions.",
+    "maxColumns": 60,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "The named skiffs are Aster, Brume, and Cinder."
+      },
+      {
+        "id": "F2",
+        "text": "Departure requires a current pilot badge."
+      },
+      {
+        "id": "F3",
+        "text": "Departure requires a signed hull inspection."
+      },
+      {
+        "id": "F4",
+        "text": "Crew count must be no greater than four."
+      },
+      {
+        "id": "F5",
+        "text": "No skiff departs before the third bell."
+      },
+      {
+        "id": "F6",
+        "text": "Aster's pilot badge is current."
+      },
+      {
+        "id": "F7",
+        "text": "Aster's hull inspection is signed."
+      },
+      {
+        "id": "F8",
+        "text": "Aster has four crew."
+      },
+      {
+        "id": "F9",
+        "text": "Aster is ready at the third bell."
+      },
+      {
+        "id": "F10",
+        "text": "Brume's pilot badge is current."
+      },
+      {
+        "id": "F11",
+        "text": "Brume's hull inspection is signed."
+      },
+      {
+        "id": "F12",
+        "text": "Brume has three crew."
+      },
+      {
+        "id": "F13",
+        "text": "Brume arrives after the third bell."
+      },
+      {
+        "id": "F14",
+        "text": "Cinder's hull inspection is signed."
+      },
+      {
+        "id": "F15",
+        "text": "Cinder has two crew."
+      },
+      {
+        "id": "F16",
+        "text": "Cinder's pilot badge expired yesterday."
+      },
+      {
+        "id": "F17",
+        "text": "A skiff missing a launch condition waits for the next regatta; conditions are not waived."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which single skiff can depart first under the posted launch rules?",
+        "answer": "Aster; it alone satisfies the current-badge, signed-inspection, crew-limit, and third-bell readiness requirements."
+      },
+      {
+        "question": "Why does Brume fail the third-bell launch decision?",
+        "answer": "It arrives after the third bell."
+      },
+      {
+        "question": "Which four checks determine launch eligibility?",
+        "answer": "Current pilot badge, signed hull inspection, crew count no greater than four, and readiness at the third bell."
+      }
+    ]
+  },
+  {
+    "id": "U08",
+    "prompt": "How many moon-casks can the cellar certify today?",
+    "source": "At the invented Oriole cellar, today's certification requires a cask to be sealed, to have a readable batch mark, and to contain at least eight measures of moon-pear syrup. The inventory lists five casks. Cask Alder is sealed, its mark is readable, and it contains eight measures. Cask Birch contains seven measures. Cask Cedar's seal is broken. Cask Dune's batch mark is unreadable. Cask Elm is sealed, readable, and contains eleven measures. Each condition is mandatory, and a cask failing any one condition is not certified. The cellar clerk checks seal, mark, and measure count separately before issuing a certificate. The clerk issues one certificate per cask that passes all three checks. Each cask can earn at most one certificate.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Certification requires a sealed cask."
+      },
+      {
+        "id": "F2",
+        "text": "Certification requires a readable batch mark."
+      },
+      {
+        "id": "F3",
+        "text": "Certification requires at least eight measures."
+      },
+      {
+        "id": "F4",
+        "text": "Alder meets all three certification conditions."
+      },
+      {
+        "id": "F5",
+        "text": "Birch fails the eight-measure minimum."
+      },
+      {
+        "id": "F6",
+        "text": "Cedar has a broken seal."
+      },
+      {
+        "id": "F7",
+        "text": "Dune has an unreadable batch mark."
+      },
+      {
+        "id": "F8",
+        "text": "Elm meets all three certification conditions."
+      },
+      {
+        "id": "F9",
+        "text": "Every condition is mandatory; failing any one condition disqualifies a cask."
+      },
+      {
+        "id": "F10",
+        "text": "Clerk checks each of the three conditions separately."
+      },
+      {
+        "id": "F11",
+        "text": "One certificate is issued for each cask passing all checks."
+      },
+      {
+        "id": "F12",
+        "text": "Each cask can earn at most one certificate."
+      }
+    ],
+    "questions": [
+      {
+        "question": "How many moon-casks can the cellar certify today?",
+        "answer": "Two casks: Alder and Elm."
+      },
+      {
+        "question": "Which condition disqualifies each of the three rejected casks?",
+        "answer": "Birch is below the measure minimum, Cedar has a broken seal, and Dune has an unreadable mark."
+      },
+      {
+        "question": "Why do Alder and Elm qualify?",
+        "answer": "Each is sealed, has a readable mark, and contains at least eight measures."
+      }
+    ]
+  }
+]

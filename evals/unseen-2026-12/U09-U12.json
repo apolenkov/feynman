@@ -1,0 +1,270 @@
+[
+  {
+    "id": "U09",
+    "prompt": "What signal interval should the east terrace use for tonight’s frost vigil?",
+    "source": "The fictional Tern Choir sets one signal interval for each performance space. The choir-wide inherited interval is six beats. The east terrace has a standing local override of five beats for frost vigils, while its ordinary performances use the inherited interval. Tonight's event is a frost vigil on the east terrace. The west arch has a separate override of four beats for all night performances, but tonight's event is not at the west arch. The bell captain applies the most specific setting that matches both the space and event type. A setting for another space does not carry across the choir. If no local override matches, the inherited setting remains in force. A local override applies for the entire matching performance, and this setting governs tonight's vigil.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "The inherited choir-wide interval is six beats."
+      },
+      {
+        "id": "F2",
+        "text": "East terrace locally overrides to five beats for frost vigils."
+      },
+      {
+        "id": "F3",
+        "text": "East terrace ordinary performances use inherited interval."
+      },
+      {
+        "id": "F4",
+        "text": "Tonight is a frost vigil."
+      },
+      {
+        "id": "F5",
+        "text": "Tonight's space is east terrace."
+      },
+      {
+        "id": "F6",
+        "text": "West arch separately overrides to four beats for all night performances."
+      },
+      {
+        "id": "F7",
+        "text": "Tonight is not at west arch."
+      },
+      {
+        "id": "F8",
+        "text": "Captain applies the most specific setting matching both space and event type."
+      },
+      {
+        "id": "F9",
+        "text": "Settings for another space do not carry across."
+      },
+      {
+        "id": "F10",
+        "text": "If no matching local override exists, inherited setting applies."
+      },
+      {
+        "id": "F11",
+        "text": "A matching local override applies for the entire performance."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What signal interval should the east terrace use for tonight’s frost vigil?",
+        "answer": "Five beats, because the east-terrace frost-vigil override matches both tonight’s space and event."
+      },
+      {
+        "question": "When would the east terrace use the inherited interval instead?",
+        "answer": "For an ordinary performance, because the east-terrace frost-vigil override would not match."
+      },
+      {
+        "question": "How long does the matching local override apply?",
+        "answer": "For the entire matching performance."
+      }
+    ]
+  },
+  {
+    "id": "U10",
+    "prompt": "Which artisan is the only possible maker of the unsigned blue canopy?",
+    "source": "In the fictional town of Merrow, exactly one of artisans Iven, Jori, and Kessa made the blue canopy, and each artisan made exactly one of the three objects: the blue canopy, the brass screen, or the paper arch. The maker's name tag is missing from the canopy. The workshop book establishes that Iven made neither the brass screen nor the paper arch. Jori made the brass screen. Kessa did not make the blue canopy. No object was made jointly, and the workshop book lists all three makers and all three objects without error. An artisan who made the brass screen cannot also have made the canopy because each person made exactly one object. The missing tag cannot be used as evidence. The curator must identify the canopy maker from the workshop book alone. These are the complete maker constraints for the three objects; there are no additional artisans or objects. The curator relies on the workshop book rather than the missing tag.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Exactly one of Iven, Jori, Kessa made the blue canopy."
+      },
+      {
+        "id": "F2",
+        "text": "Each artisan made exactly one of the three objects."
+      },
+      {
+        "id": "F3",
+        "text": "The objects are blue canopy, brass screen, and paper arch."
+      },
+      {
+        "id": "F4",
+        "text": "Iven made neither brass screen nor paper arch."
+      },
+      {
+        "id": "F5",
+        "text": "Jori made brass screen."
+      },
+      {
+        "id": "F6",
+        "text": "Kessa did not make blue canopy."
+      },
+      {
+        "id": "F7",
+        "text": "No object was made jointly."
+      },
+      {
+        "id": "F8",
+        "text": "Workshop book lists all makers and objects accurately."
+      },
+      {
+        "id": "F9",
+        "text": "A maker of brass screen cannot also be canopy maker."
+      },
+      {
+        "id": "F10",
+        "text": "Missing name tag is not evidence."
+      },
+      {
+        "id": "F11",
+        "text": "There are no additional artisans or objects."
+      },
+      {
+        "id": "F12",
+        "text": "Identification must follow every listed constraint."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which artisan is the only possible maker of the unsigned blue canopy?",
+        "answer": "Iven. Iven made neither alternative object, so the one-object rule leaves the blue canopy; Jori made the brass screen and Kessa is explicitly excluded."
+      },
+      {
+        "question": "Which fact directly excludes Kessa from being the canopy maker?",
+        "answer": "Kessa did not make the blue canopy."
+      },
+      {
+        "question": "Why can Iven not have made either of the other objects?",
+        "answer": "The workshop book says Iven made neither the brass screen nor the paper arch."
+      }
+    ]
+  },
+  {
+    "id": "U11",
+    "prompt": "Which recording may be copied into the dawn catalogue?",
+    "source": "At the fictional Glassharp Pavilion, the conservator selects recordings for the dawn catalogue. A recording may be copied only when it was captured after dusk and contains a low tone. Any recording containing an alarm note is barred, even if it meets the time and tone conditions. The three candidates are Moss, Reed, and Flint. Moss was captured after dusk, contains a low tone, and has no alarm note. Reed was captured after dusk and contains a low tone, but it includes an alarm note. Flint contains a low tone and has no alarm note, but it was captured before dusk. The conservator applies all three conditions to each candidate; satisfying the time and tone rule does not cancel the alarm exclusion. The catalogue accepts only recordings that pass every condition, and no exception may be granted. ",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Copying requires capture after dusk."
+      },
+      {
+        "id": "F2",
+        "text": "Copying requires a low tone."
+      },
+      {
+        "id": "F3",
+        "text": "Any alarm note bars copying."
+      },
+      {
+        "id": "F4",
+        "text": "Moss was captured after dusk."
+      },
+      {
+        "id": "F5",
+        "text": "Moss contains a low tone."
+      },
+      {
+        "id": "F6",
+        "text": "Moss has no alarm note."
+      },
+      {
+        "id": "F7",
+        "text": "Reed was captured after dusk and contains a low tone."
+      },
+      {
+        "id": "F8",
+        "text": "Reed includes an alarm note."
+      },
+      {
+        "id": "F9",
+        "text": "Flint contains a low tone and has no alarm note."
+      },
+      {
+        "id": "F10",
+        "text": "Flint was captured before dusk."
+      },
+      {
+        "id": "F11",
+        "text": "A candidate must pass every condition, with no exception."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which recording may be copied into the dawn catalogue?",
+        "answer": "Moss; it was captured after dusk, has a low tone, and contains no alarm note."
+      },
+      {
+        "question": "Which sound feature bars Reed from copying despite its capture time and low tone?",
+        "answer": "Its alarm note bars copying."
+      },
+      {
+        "question": "Which two conditions does Flint meet, and which does it fail?",
+        "answer": "It has a low tone and no alarm note, but it was captured before dusk."
+      }
+    ]
+  },
+  {
+    "id": "U12",
+    "prompt": "How many lantern tokens remain unassigned after both pledges and all boat assignments?",
+    "source": "At the imaginary Vesper quay, the token steward begins with twenty lantern tokens. The keeper's pledge reserves seven tokens, and the pilot's pledge reserves five. Pledges are honored before any public allocation. The steward then assigns three tokens to each registered boat, and exactly two boats are registered. No other pledge, boat, or allocation is listed for this evening. A token can be counted in only one allocation, and reserved tokens are not available for boat assignments. The steward subtracts all honored pledges and boat assignments from the starting stock to determine the unassigned balance. The list is complete and no tokens are added or lost during assignment. Each pledge and boat allocation is subtracted once from the starting stock.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Starting stock is twenty lantern tokens."
+      },
+      {
+        "id": "F2",
+        "text": "Keeper's pledge reserves seven tokens."
+      },
+      {
+        "id": "F3",
+        "text": "Pilot's pledge reserves five tokens."
+      },
+      {
+        "id": "F4",
+        "text": "Pledges are honored before public allocation."
+      },
+      {
+        "id": "F5",
+        "text": "Three tokens are assigned to each registered boat."
+      },
+      {
+        "id": "F6",
+        "text": "Exactly two boats are registered."
+      },
+      {
+        "id": "F7",
+        "text": "No other pledge, boat, or allocation exists for evening."
+      },
+      {
+        "id": "F8",
+        "text": "Each token can be counted in only one allocation."
+      },
+      {
+        "id": "F9",
+        "text": "Reserved tokens cannot be used for boat assignments."
+      },
+      {
+        "id": "F10",
+        "text": "Unassigned balance equals starting stock minus pledges and boat assignments."
+      },
+      {
+        "id": "F11",
+        "text": "No tokens are added or lost during assignment."
+      }
+    ],
+    "questions": [
+      {
+        "question": "How many lantern tokens remain unassigned after both pledges and all boat assignments?",
+        "answer": "Two tokens remain unassigned: 20 − 7 − 5 − (3 × 2) = 2."
+      },
+      {
+        "question": "How many tokens go to registered boats in total?",
+        "answer": "Six tokens: three for each of two boats."
+      },
+      {
+        "question": "How many tokens are committed to pledges before boat assignment?",
+        "answer": "Twelve tokens: seven for the keeper and five for the pilot."
+      }
+    ]
+  }
+]

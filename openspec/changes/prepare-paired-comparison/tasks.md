@@ -1,0 +1,3 @@
+- [x] Freeze evals/unseen-2026-12.json and its checksum after independent sentence review.
+- [ ] Prepare freeze and judging tools under scripts/ and operator instructions under evals/.
+- [ ] Exercise the comparison tools with synthetic evidence, check the existing runner with a non-Gemini call and run repository CI.
