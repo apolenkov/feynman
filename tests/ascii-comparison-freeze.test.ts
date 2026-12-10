@@ -59,6 +59,14 @@ describe('paired comparison freeze', () => {
     assert.equal(freeze.reasoning, 'medium');
     assert.deepEqual(freeze.judgeModels, COMPARISON_JUDGE_MODELS);
     verifyComparisonFreeze(root, freeze, commandFor(root));
+    assert.doesNotThrow(() => {
+      verifyComparisonFreeze(root, freeze, commandFor(root, '', 'codex-cli 9.9.9'), {
+        checkCodexCli: false,
+      });
+    });
+    assert.throws(() => {
+      verifyComparisonFreeze(root, freeze, commandFor(root, '', 'codex-cli 9.9.9'));
+    }, /Codex CLI version changed/u);
   });
 
   it('rejects a dirty checkout, changed input, incomplete hashes, and model drift', () => {

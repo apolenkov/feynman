@@ -29,6 +29,7 @@ const stubBin = path.join(root, 'bin');
 const gitConfig = path.join(isolatedHome, 'config');
 const results = path.join(root, 'results');
 const packets = path.join(root, 'packets');
+const state = path.join(root, 'private-state');
 const freezePath = path.join(root, 'freeze.json');
 const fullPrompt = 'Convert all supplied prose into a clear ASCII diagram.';
 const judgeCli = path.resolve(import.meta.dirname, '../scripts/ascii-judge.ts');
@@ -303,7 +304,7 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
       selectedArms: 'all',
     }),
   );
-  runJudge('prepare', repoRoot, freezePath, results, packets);
+  runJudge('prepare', repoRoot, freezePath, results, packets, state);
 
   const uQuestion = readRecord(path.join(packets, 'judge-1', 'U07.json'));
   const uTask = uQuestion['task'];
@@ -323,7 +324,9 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   assert.ok(Array.isArray(conversionTask['hiddenQuestions']));
   assert.equal(conversionTask['hiddenQuestions'].length, 1);
 
-  const conditionFile = readRecord(path.join(packets, 'conditions.locked.json'));
+  const conditionFile = readRecord(path.join(state, 'conditions.locked.json'));
+  assert.equal(existsSync(path.join(packets, 'conditions.locked.json')), false);
+  assert.equal(existsSync(path.join(packets, 'comparison-freeze.locked.json')), false);
   const mapping = readConditionMap(conditionFile['mapping']);
   const firstScores = scoresFor('judge-1', ids, mapping);
   const secondScores = scoresFor('judge-2', ids, mapping);
@@ -331,18 +334,18 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   mkdirSync(path.join(packets, 'judge-2'), { recursive: true });
   writeFileSync(path.join(packets, 'judge-1', 'scores.locked.json'), JSON.stringify(firstScores));
   assert.throws(() => {
-    runJudge('finish', packets, repoRoot);
+    runJudge('finish', packets, state, repoRoot);
   });
-  assert.equal(existsSync(path.join(packets, 'report.json')), false);
+  assert.equal(existsSync(path.join(state, 'report.json')), false);
   writeFileSync(path.join(packets, 'judge-2', 'scores.locked.json'), JSON.stringify(secondScores));
-  const conditionPath = path.join(packets, 'conditions.locked.json');
+  const conditionPath = path.join(state, 'conditions.locked.json');
   const originalConditions = readFileSync(conditionPath, 'utf8');
   const frozenReadme = readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
   writeFileSync(path.join(repoRoot, 'README.md'), `${frozenReadme}edited after freeze\n`);
   assert.throws(() => {
-    runJudge('finish', packets, repoRoot);
+    runJudge('finish', packets, state, repoRoot);
   });
-  assert.equal(existsSync(path.join(packets, 'report.json')), false);
+  assert.equal(existsSync(path.join(state, 'report.json')), false);
   writeFileSync(path.join(repoRoot, 'README.md'), frozenReadme);
 
   const wrongSeed: unknown = JSON.parse(originalConditions);
@@ -350,9 +353,9 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   wrongSeed['seed'] = 'different-seed';
   writeFileSync(conditionPath, JSON.stringify(wrongSeed));
   assert.throws(() => {
-    runJudge('finish', packets, repoRoot);
+    runJudge('finish', packets, state, repoRoot);
   });
-  assert.equal(existsSync(path.join(packets, 'report.json')), false);
+  assert.equal(existsSync(path.join(state, 'report.json')), false);
   writeFileSync(conditionPath, originalConditions);
 
   const tamperedConditions: unknown = JSON.parse(originalConditions);
@@ -363,12 +366,12 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   firstCondition['X'] = firstCondition['X'] === 'baseline' ? 'skill' : 'baseline';
   writeFileSync(conditionPath, JSON.stringify(tamperedConditions));
   assert.throws(() => {
-    runJudge('finish', packets, repoRoot);
+    runJudge('finish', packets, state, repoRoot);
   });
-  assert.equal(existsSync(path.join(packets, 'report.json')), false);
+  assert.equal(existsSync(path.join(state, 'report.json')), false);
   writeFileSync(conditionPath, originalConditions);
-  runJudge('finish', packets, repoRoot);
-  const report = readRecord(path.join(packets, 'report.json'));
+  runJudge('finish', packets, state, repoRoot);
+  const report = readRecord(path.join(state, 'report.json'));
   assert.equal(report['pass'], true, JSON.stringify(report));
   assert.ok(isRecord(report['totals']));
   assert.ok(isRecord(report['totals']['U']));
@@ -393,4 +396,9 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
       .length,
     8,
   );
+  assert.ok(isRecord(report['scoreFiles']));
+  assert.match(String(report['scoreFiles']['judge1']), /^[a-f0-9]{64}$/u);
+  assert.throws(() => {
+    runJudge('finish', packets, state, repoRoot);
+  });
 });

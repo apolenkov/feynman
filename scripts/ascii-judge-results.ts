@@ -7,26 +7,18 @@ import {
   isRecord,
   outcome,
   parseLockFile,
+  reportGates,
   validateArmScore,
   validateCompleteLocks,
   type ArmScore,
   type Outcome,
+  type ReportTotals,
 } from './ascii-judge-core.ts';
 import { deterministicOrder, verifyStoredFreeze } from './ascii-judge-packets.ts';
 
 type Arm = 'baseline' | 'skill';
 type Label = 'X' | 'Y';
-interface MutableTotals {
-  wins: number;
-  ties: number;
-  losses: number;
-  baselineReading: number;
-  skillReading: number;
-}
 const read = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
-const write = (file: string, value: unknown): void => {
-  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
-};
 
 function scoreRead(value: ArmScore): number {
   return value.comprehension + value.readability;
@@ -96,7 +88,7 @@ function finalOutcome(first: Outcome | undefined, second: Outcome | undefined): 
   return first === second ? first : 'tie';
 }
 
-function addOutcome(totals: MutableTotals, result: Outcome): MutableTotals {
+function addOutcome(totals: ReportTotals, result: Outcome): ReportTotals {
   return {
     ...totals,
     wins: totals.wins + Number(result === 'win'),
@@ -236,7 +228,7 @@ function scoreTask(
   };
 }
 
-function totalsFor(group: 'U' | 'A', tasks: readonly EvaluatedTask[]): MutableTotals {
+function totalsFor(group: 'U' | 'A', tasks: readonly EvaluatedTask[]): ReportTotals {
   return tasks
     .filter((task) => task.group === group)
     .reduce(
@@ -249,41 +241,11 @@ function totalsFor(group: 'U' | 'A', tasks: readonly EvaluatedTask[]): MutableTo
     );
 }
 
-function reportGates(
-  U: MutableTotals,
-  A: MutableTotals,
-  records: readonly ReturnType<typeof taskRecord>[],
-  suppression: Readonly<Record<string, { passes: boolean; hasInstructionViolation: boolean }>>,
-) {
-  return {
-    unseenOutcomes: U.wins >= 7 && U.losses <= 2,
-    unseenReadingNonreduction: U.skillReading >= U.baselineReading,
-    seenRegression: A.losses <= A.wins,
-    suppression: Object.values(suppression).every((item) => item.passes),
-    noSkillMaterialErrorsOrInstructionViolations:
-      records.every((item) => !item.skillHasMaterialError && !item.skillHasInstructionViolation) &&
-      Object.values(suppression).every((item) => !item.hasInstructionViolation),
-  };
-}
-
-export function finishJudgeScores(packetDir: string, root: string): void {
-  const conditionFile = read(path.join(packetDir, 'conditions.locked.json'));
-  const freeze = verifyStoredFreeze(packetDir, root);
-  const taskIds = allTaskIds(root);
-  const suppression = parseSuppressionFixture(
-    fs.readFileSync(path.join(root, 'evals/evals.json'), 'utf8'),
-  );
-  const locks = judgeLocks(packetDir);
-  validateCompleteLocks(
-    locks,
-    taskIds,
-    suppression.map((task) => task.id),
-  );
-  const mapping = validateConditionMap(conditionFile, taskIds, freeze.seed, freeze.sha256);
-  const evaluated = taskIds.map((taskId) => scoreTask(root, taskId, locks, mapping));
-  const taskRecords = Object.fromEntries(evaluated.map((task) => [task.id, task.result]));
-  const sums = { U: totalsFor('U', evaluated), A: totalsFor('A', evaluated) };
-  const suppressionResults = Object.fromEntries(
+function suppressionResults(
+  locks: ReturnType<typeof judgeLocks>,
+  suppression: readonly { readonly id: string }[],
+): Readonly<Record<string, { passes: boolean; hasInstructionViolation: boolean }>> {
+  return Object.fromEntries(
     suppression.map((task) => {
       const scored = locks.map((lock) => lock.suppression[task.id]);
       if (scored.some((item) => item === undefined))
@@ -302,15 +264,50 @@ export function finishJudgeScores(packetDir: string, root: string): void {
       return [task.id, { passes, hasInstructionViolation }];
     }),
   );
+}
+
+function scoreFileHashes(packetDir: string): Readonly<{ judge1: string; judge2: string }> {
+  const hashFile = (judge: string): string =>
+    hash('sha256', fs.readFileSync(path.join(packetDir, judge, 'scores.locked.json')), 'hex');
+  return { judge1: hashFile('judge-1'), judge2: hashFile('judge-2') };
+}
+
+export function finishJudgeScores(packetDir: string, stateDir: string, root: string): void {
+  const conditionFile = read(path.join(stateDir, 'conditions.locked.json'));
+  const freeze = verifyStoredFreeze(stateDir, root);
+  const taskIds = allTaskIds(root);
+  const suppression = parseSuppressionFixture(
+    fs.readFileSync(path.join(root, 'evals/evals.json'), 'utf8'),
+  );
+  const locks = judgeLocks(packetDir);
+  validateCompleteLocks(
+    locks,
+    taskIds,
+    suppression.map((task) => task.id),
+  );
+  const mapping = validateConditionMap(conditionFile, taskIds, freeze.seed, freeze.sha256);
+  const evaluated = taskIds.map((taskId) => scoreTask(root, taskId, locks, mapping));
+  const taskRecords = Object.fromEntries(evaluated.map((task) => [task.id, task.result]));
+  const sums = { U: totalsFor('U', evaluated), A: totalsFor('A', evaluated) };
+  const suppressionByTask = suppressionResults(locks, suppression);
   const allRecords = Object.values(taskRecords);
-  const gates = reportGates(sums.U, sums.A, allRecords, suppressionResults);
+  const gates = reportGates(sums.U, sums.A, allRecords, suppressionByTask);
   const pass = Object.values(gates).every(Boolean);
-  write(path.join(packetDir, 'report.json'), {
-    protocol: 1,
-    taskOutcomes: taskRecords,
-    suppression: suppressionResults,
-    totals: sums,
-    gates,
-    pass,
-  });
+  fs.writeFileSync(
+    path.join(stateDir, 'report.json'),
+    `${JSON.stringify(
+      {
+        protocol: 1,
+        taskOutcomes: taskRecords,
+        suppression: suppressionByTask,
+        totals: sums,
+        gates,
+        pass,
+        scoreFiles: scoreFileHashes(packetDir),
+      },
+      null,
+      2,
+    )}\n`,
+    { flag: 'wx', mode: 0o600 },
+  );
 }

@@ -38,13 +38,15 @@ Use the successful complete generation directory for blind scoring. The [fixed p
 
 ```sh
 node scripts/ascii-judge.ts prepare . "${RUN_DIR}/freeze.json" \
-  "${RUN_DIR}/attempt-1" "${RUN_DIR}/packets"
+  "${RUN_DIR}/attempt-1" "${RUN_DIR}/handout" "${RUN_DIR}/private"
 ```
 
-When a repeat counts, use `attempt-2` in the preparation command. Give only the contents of `judge-1` and the judge instructions to a fresh `gemini-4-neon-high` context through Antigravity. Give only `judge-2` and the same instructions to a fresh Codex context using `gpt-6.2-astra`. Keep the repository, run freeze, generation directories and mapping outside both contexts. Each judge returns a complete `scores.locked.json` in its own directory. Only then run the scorer.
+When a repeat counts, use `attempt-2` in the preparation command. Only the `handout/judge-1` and `handout/judge-2` directories may leave the operator. Copy the assigned directory to a fresh path outside `RUN_DIR` before giving it to a judge; never let a judge run inside `RUN_DIR`. The condition map, freeze copy and the final report stay in `private/`.
+
+Give only the copied judge directory and the judge instructions to a fresh `gemini-4-neon-high` context through Antigravity. Give only the other copy and the same instructions to a fresh Codex context using `gpt-6.2-astra`. Keep the repository, run freeze, generation directories and mapping outside both contexts. Each judge returns a complete `scores.locked.json` in its own directory. Only then run the scorer.
 
 ```sh
-node scripts/ascii-judge.ts finish "${RUN_DIR}/packets" .
+node scripts/ascii-judge.ts finish "${RUN_DIR}/handout" "${RUN_DIR}/private" .
 ```
 
 Keep the two score files and the generated report together with the original generation evidence. Each invocation record contains the answer length, usage (or `unavailable`) and elapsed time. Report any stopped generation attempt alongside the attempt used for scoring. Publish a result only under the reporting conditions in the fixed plan.

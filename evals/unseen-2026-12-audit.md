@@ -1,6 +1,8 @@
 # December primary-task freeze
 
-A fresh Codex author received only the task-author brief, the fixture schema and the A01 conversion prompt. A separate Codex checker reviewed each source sentence, the numbered facts and all answer keys. Neither context generates or judges the formal run.
+A fresh Codex author received only the task-author brief, the fixture schema and the A01 conversion prompt. A separate Codex checker reviewed each source sentence, the numbered facts and all answer keys. Neither context generates or judges the formal run. Both ran under Codex CLI 0.175.0; the environment's default Codex model is `gpt-6.2-astra`, not the frozen generating model `gpt-5.6-luna`, and no per-context model override was recorded.
+
+The only model call before this freeze was one baseline-only generation on a synthetic placeholder U01 (`moon-kiln weaving`), not the frozen U01 (`moon-ink weaving`), not any frozen U/A/R task and not the skill arm. Its evidence stays outside this repository.
 
 Frozen fixture SHA-256: `d481a0571152b89d93b3d36de3b334015262db2776b23b2fb34ab22838a29374`. Prettier formatted the author’s JSON without changing its parsed values. The independently audited author file had SHA-256 `4c7cbda360318e8f79a565d1512b3173f15c224b686954a9a2bc0cf875ed7221`.
 

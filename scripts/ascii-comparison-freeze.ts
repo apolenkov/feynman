@@ -181,11 +181,11 @@ export function verifyComparisonFreeze(
   root: string,
   freeze: ComparisonFreeze,
   command: FreezeOptions['command'] = defaultCommand,
+  options: Readonly<{ checkCodexCli?: boolean }> = {},
 ): void {
   const currentStatus = command('git', ['status', '--porcelain=v1', '--untracked-files=all'], root);
   const currentHead = command('git', ['rev-parse', 'HEAD'], root);
   const currentTree = command('git', ['rev-parse', 'HEAD^{tree}'], root);
-  const currentCodex = command('codex', ['--version'], root);
   const currentHashes = hashInputs(root);
   const changed = Object.keys(freeze.hashes).filter(
     (file) => freeze.hashes[file] !== currentHashes[file],
@@ -204,7 +204,12 @@ export function verifyComparisonFreeze(
   ) {
     throw new Error('Frozen prompt template changed');
   }
-  if (currentCodex !== freeze.codexCli) throw new Error('Codex CLI version changed since freeze');
+  if (options.checkCodexCli !== false) {
+    const currentCodex = command('codex', ['--version'], root);
+    if (currentCodex !== freeze.codexCli) {
+      throw new Error('Codex CLI version changed since freeze');
+    }
+  }
   if (
     freeze.generatingModel !== COMPARISON_GENERATING_MODEL ||
     freeze.judgeModels.gemini !== COMPARISON_JUDGE_MODELS.gemini ||

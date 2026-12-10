@@ -181,3 +181,33 @@ export function outcome(baseline: ArmScore, skill: ArmScore): Outcome {
   if (readingScore(skill) === readingScore(baseline)) return 'tie';
   return readingScore(skill) > readingScore(baseline) ? 'win' : 'loss';
 }
+
+export interface ReportTotals {
+  readonly wins: number;
+  readonly ties: number;
+  readonly losses: number;
+  readonly baselineReading: number;
+  readonly skillReading: number;
+}
+
+export interface ReportTaskRecord {
+  readonly skillHasMaterialError: boolean;
+  readonly skillHasInstructionViolation: boolean;
+}
+
+export function reportGates(
+  U: ReportTotals,
+  A: ReportTotals,
+  records: readonly ReportTaskRecord[],
+  suppression: Readonly<Record<string, { passes: boolean; hasInstructionViolation: boolean }>>,
+): Readonly<Record<string, boolean>> {
+  return {
+    unseenOutcomes: U.wins >= 7 && U.losses <= 2,
+    unseenReadingNonreduction: U.skillReading >= U.baselineReading,
+    seenRegression: A.losses <= A.wins,
+    suppression: Object.values(suppression).every((item) => item.passes),
+    noSkillMaterialErrorsOrInstructionViolations:
+      records.every((item) => !item.skillHasMaterialError && !item.skillHasInstructionViolation) &&
+      Object.values(suppression).every((item) => !item.hasInstructionViolation),
+  };
+}

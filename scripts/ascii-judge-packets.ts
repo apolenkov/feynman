@@ -39,12 +39,12 @@ export function deterministicOrder(seed: string, id: string): readonly [Arm, Arm
 }
 
 export function verifyStoredFreeze(
-  packetDir: string,
+  stateDir: string,
   root: string,
 ): Readonly<{ seed: string; sha256: string }> {
-  const freezePath = path.join(packetDir, 'comparison-freeze.locked.json');
+  const freezePath = path.join(stateDir, 'comparison-freeze.locked.json');
   const freeze = readComparisonFreeze(freezePath);
-  verifyComparisonFreeze(root, freeze);
+  verifyComparisonFreeze(root, freeze, undefined, { checkCodexCli: false });
   return {
     seed: freeze.answerOrderSeed,
     sha256: hash('sha256', fs.readFileSync(freezePath), 'hex'),
@@ -73,7 +73,7 @@ function resultRecord(directory: string, taskId: string, arm: Arm): Record<strin
 
 function validateRun(root: string, freezePath: string, resultsDir: string): string {
   const freeze = readComparisonFreeze(freezePath);
-  verifyComparisonFreeze(root, freeze);
+  verifyComparisonFreeze(root, freeze, undefined, { checkCodexCli: false });
   const manifest = read(path.join(resultsDir, 'manifest.json'));
   const freezeHash = hash('sha256', fs.readFileSync(freezePath), 'hex');
   if (
@@ -197,18 +197,33 @@ function loadTaskSet(root: string): readonly PreparedTask[] {
   });
 }
 
+function assertSeparateDirectories(packetDir: string, stateDir: string): void {
+  const packet = path.resolve(packetDir);
+  const state = path.resolve(stateDir);
+  const relative = path.relative(packet, state);
+  if (relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))) {
+    throw new Error('The private state directory must be outside the judge handout tree');
+  }
+}
+
 export function prepareJudgePackets(
   root: string,
   freezePath: string,
   resultsDir: string,
   packetDir: string,
+  stateDir: string,
 ): void {
   const seed = validateRun(root, freezePath, resultsDir);
+  assertSeparateDirectories(packetDir, stateDir);
   if (fs.existsSync(packetDir) && fs.readdirSync(packetDir).length > 0) {
     throw new Error(`Refusing non-empty packet directory: ${packetDir}`);
   }
+  if (fs.existsSync(stateDir) && fs.readdirSync(stateDir).length > 0) {
+    throw new Error(`Refusing non-empty state directory: ${stateDir}`);
+  }
   fs.mkdirSync(path.join(packetDir, 'judge-1'), { recursive: true, mode: 0o700 });
   fs.mkdirSync(path.join(packetDir, 'judge-2'), { recursive: true, mode: 0o700 });
+  fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const conditions = loadTaskSet(root).map((task) => makeTask(task, resultsDir, packetDir, seed));
   const fixture = read(path.join(root, 'evals/evals.json'));
   const suppressions = parseSuppressionFixture(JSON.stringify(fixture));
@@ -216,11 +231,11 @@ export function prepareJudgePackets(
   const mapping = Object.fromEntries(conditions.map((entry) => [entry.taskId, entry]));
   const frozenBytes = fs.readFileSync(freezePath);
   const freezeHash = hash('sha256', frozenBytes, 'hex');
-  fs.writeFileSync(path.join(packetDir, 'comparison-freeze.locked.json'), frozenBytes, {
+  fs.writeFileSync(path.join(stateDir, 'comparison-freeze.locked.json'), frozenBytes, {
     flag: 'wx',
     mode: 0o600,
   });
-  write(path.join(packetDir, 'conditions.locked.json'), {
+  write(path.join(stateDir, 'conditions.locked.json'), {
     protocol: 1,
     seed,
     mapping,
