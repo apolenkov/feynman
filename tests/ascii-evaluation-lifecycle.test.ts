@@ -45,6 +45,7 @@ it('records the final ASCII manifest after discovery, hook trust and the 67 mode
         const config = fs.readFileSync(path.join(home, '.codex', 'config.toml'), 'utf8');
         assert.match(config, /^remote_plugin = false$/mu);
         assert.match(config, /^recommended_plugins = false$/mu);
+        assert.match(config, /^daemon_auto_start = false$/mu);
       }
       return transport.runner(command, args, options);
     },

@@ -88,6 +88,7 @@ function createIsolatedHome(
         'plugins = true',
         'remote_plugin = false',
         'recommended_plugins = false',
+        'daemon_auto_start = false',
         '',
       ].join('\n'),
       { mode: 0o600 },
