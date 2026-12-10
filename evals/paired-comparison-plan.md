@@ -46,7 +46,8 @@ model `gpt-5.6-luna` with medium reasoning, the model used in 3ab9de4.
 
 Two judges score the answers: one Gemini model through Antigravity and one
 fresh Codex context with a GPT model other than the generating model. Neither
-judge generates answers.
+judge generates answers. The frozen judge identifiers are `gemini-4-neon-high`
+(Antigravity, Gemini 4 Neon (High)) and `gpt-6.2-astra` (Codex).
 
 ## Tasks
 
