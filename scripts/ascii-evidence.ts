@@ -65,6 +65,7 @@ export interface ManifestState {
   readonly baselineIncluded: true;
   readonly comparison?: true;
   readonly unseenFixtureHash?: string;
+  readonly comparisonFreezeHash?: string;
   readonly nativeActivation: Readonly<{
     explicitMainTaskIds: readonly string[];
     automaticMainTaskIds: readonly string[];
@@ -397,14 +398,22 @@ export function newManifest(
     sourceFiles: ReturnType<typeof sourceFileHashes>;
     comparison?: boolean;
     unseenFixtureHash?: string;
+    comparisonFreezeHash?: string;
   }>,
 ): ManifestState {
   const comparisonFields: Readonly<{
     comparison: true;
     unseenFixtureHash: string;
+    comparisonFreezeHash?: string;
   }> | null =
     options.comparison === true
-      ? { comparison: true, unseenFixtureHash: options.unseenFixtureHash ?? '' }
+      ? {
+          comparison: true,
+          unseenFixtureHash: options.unseenFixtureHash ?? '',
+          ...(options.comparisonFreezeHash === undefined
+            ? {}
+            : { comparisonFreezeHash: options.comparisonFreezeHash }),
+        }
       : null;
   return {
     protocol: 1,
