@@ -78,7 +78,7 @@ export type { HookTrustRunner } from './ascii-app-server.ts';
 export { discoverInstalledSkills } from './ascii-app-server.ts';
 export { trustInstalledHooks } from './ascii-app-server.ts';
 
-const MODEL_TIMEOUT_MS = 120_000;
+const MODEL_TIMEOUT_MS = 240_000;
 
 export interface AsciiEvaluationOptions {
   readonly model: string;
