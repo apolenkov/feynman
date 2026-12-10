@@ -107,8 +107,8 @@ describe('paired comparison freeze', () => {
     writeComparisonFreeze(file, freeze);
     assert.equal(fs.statSync(file).mode & 0o777, 0o444);
     assert.deepEqual(readComparisonFreeze(file), freeze);
-    fs.chmodSync(file, 0o644);
-    fs.writeFileSync(file, JSON.stringify({ ...freeze, hashes: {} }));
-    assert.throws(() => readComparisonFreeze(file), /incomplete/u);
+    const incomplete = path.join(root, 'freeze-incomplete.json');
+    fs.writeFileSync(incomplete, JSON.stringify({ ...freeze, hashes: {} }));
+    assert.throws(() => readComparisonFreeze(incomplete), /incomplete/u);
   });
 });
