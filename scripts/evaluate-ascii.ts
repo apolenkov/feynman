@@ -294,6 +294,10 @@ function executeModelCall(
   const hookPreferencesBefore = call.arm === 'hook' ? hookPreferenceSnapshot(home) : null;
   const injectionBefore = call.arm === 'hook' ? readInjectionCount(home.codexHome) : null;
   const started = performance.now();
+  const foreignPluginCache = path.join(home.codexHome, 'plugins', 'cache', 'openai-curated-remote');
+  if (fs.existsSync(foreignPluginCache)) {
+    fs.rmSync(foreignPluginCache, { recursive: true, force: true });
+  }
   const result = options.runner('codex', modelArguments(options.model, home, call.prompt), {
     cwd: home.home,
     encoding: 'utf8',
