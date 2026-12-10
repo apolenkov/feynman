@@ -41,11 +41,19 @@ node scripts/ascii-judge.ts prepare . "${RUN_DIR}/freeze.json" \
   "${RUN_DIR}/attempt-1" "${RUN_DIR}/handout" "${RUN_DIR}/private"
 ```
 
-When a repeat counts, use `attempt-2` in the preparation command. Only the `handout/judge-1` and `handout/judge-2` directories may leave the operator. Copy the assigned directory to a fresh path outside `RUN_DIR` before giving it to a judge; never let a judge run inside `RUN_DIR`. The condition map, freeze copy and the final report stay in `private/`.
-
-Give only the copied judge directory and the judge instructions to a fresh `gemini-4-neon-high` context through Antigravity. Give only the other copy and the same instructions to a fresh Codex context using `gpt-6.2-astra`. Keep the repository, run freeze, generation directories and mapping outside both contexts. Each judge returns a complete `scores.locked.json` in its own directory. Only then run the scorer.
+When a repeat counts, use `attempt-2` in the preparation command. Only the `handout/judge-1` and `handout/judge-2` directories may leave the operator. Copy each one to a fresh empty parent outside `RUN_DIR`, keeping the directory name `judge-1` or `judge-2`; choose new parent names if these already exist. The condition map, freeze copy and the final report stay in `private/`.
 
 ```sh
+mkdir -p /tmp/feynman-judge-1 /tmp/feynman-judge-2
+cp -R "${RUN_DIR}/handout/judge-1" /tmp/feynman-judge-1/
+cp -R "${RUN_DIR}/handout/judge-2" /tmp/feynman-judge-2/
+```
+
+Give only `/tmp/feynman-judge-1/judge-1` and the judge instructions to a fresh `gemini-4-neon-high` context through Antigravity. Give only `/tmp/feynman-judge-2/judge-2` and the same instructions to a fresh Codex context using `gpt-6.2-astra`. Keep the repository, run freeze, generation directories and mapping outside both contexts. Each judge returns a complete `scores.locked.json` beside its packet copy. Copy both score files back into the handout before scoring:
+
+```sh
+cp /tmp/feynman-judge-1/judge-1/scores.locked.json "${RUN_DIR}/handout/judge-1/scores.locked.json"
+cp /tmp/feynman-judge-2/judge-2/scores.locked.json "${RUN_DIR}/handout/judge-2/scores.locked.json"
 node scripts/ascii-judge.ts finish "${RUN_DIR}/handout" "${RUN_DIR}/private" .
 ```
 

@@ -304,6 +304,9 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
       selectedArms: 'all',
     }),
   );
+  assert.throws(() => {
+    runJudge('prepare', repoRoot, freezePath, results, packets, path.join(packets, 'private'));
+  });
   runJudge('prepare', repoRoot, freezePath, results, packets, state);
 
   const uQuestion = readRecord(path.join(packets, 'judge-1', 'U07.json'));

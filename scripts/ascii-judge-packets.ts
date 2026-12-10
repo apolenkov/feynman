@@ -198,11 +198,17 @@ function loadTaskSet(root: string): readonly PreparedTask[] {
 }
 
 function assertSeparateDirectories(packetDir: string, stateDir: string): void {
+  const inside = (parent: string, child: string): boolean => {
+    const relative = path.relative(parent, child);
+    return (
+      relative === '' ||
+      (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+    );
+  };
   const packet = path.resolve(packetDir);
   const state = path.resolve(stateDir);
-  const relative = path.relative(packet, state);
-  if (relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))) {
-    throw new Error('The private state directory must be outside the judge handout tree');
+  if (inside(packet, state) || inside(state, packet)) {
+    throw new Error('The private state and judge handout directories must be separate');
   }
 }
 
