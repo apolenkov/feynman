@@ -206,9 +206,9 @@ message that named the Feynman skill; the recorder joined all agent messages, so
 a judge packet would have shown the arm.
 
 Six earlier stopped runs also started model calls: `feynman-run-1234` attempts
-1–3, and `feynman-run-1234b`, `1234c` and `1234d`. They stopped early, at or
-before U04; the `skill` arm reached only U01–U04. None of them is counted or
-scored, and none of their freezes is reused.
+1–3, and `feynman-run-1234b`, `feynman-run-1234c` and `feynman-run-1234d`. They
+stopped early, at or before U04; the `skill` arm reached only U01–U04. None of
+them is counted or scored, and none of their freezes is reused.
 
 The complete run is not an attempt under this plan either: it is not scored,
 its freezes are not reused, and no answer from it reaches a judge. The runner

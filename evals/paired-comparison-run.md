@@ -68,9 +68,9 @@ A01–A14 carried an intermediate agent message that named the Feynman skill, so
 the handout would not have been blind. That run is not scored.
 
 Six earlier stopped runs also started model calls: `feynman-run-1234` attempts
-1–3, and `feynman-run-1234b`, `1234c` and `1234d`. They stopped early, at or
-before U04; the `skill` arm reached only U01–U04. None of them is counted or
-scored.
+1–3, and `feynman-run-1234b`, `feynman-run-1234c` and `feynman-run-1234d`. They
+stopped early, at or before U04; the `skill` arm reached only U01–U04. None of
+them is counted or scored.
 
 On 2026-12-12 create one new freeze as described above, run `attempt-1` once,
 and use `attempt-2` only if generation stops. The runner now keeps only the
