@@ -39,9 +39,14 @@ U12: S1=F1; S2=F2,F3; S3=F4; S4=F5,F6; S5=F7; S6=F8,F9; S7=F10; S8=F11; S9=F8,F1
 
 A generation on 2026-12-10, before the December 12 window, was set up with five
 freeze files instead of the one freeze and one repeat the plan allows. All 26
-`skill` answers in that run, including U01–U12, carried an intermediate agent
-message that named the Feynman skill, so no judge packet from it would have
-been blind. The attempt is not counted, and no judge scored it. One new freeze and
-one 60-call generation on 2026-12-12 replace it; the runner now records only
-the last agent message, and the packet builder refuses an answer that mentions
-the Feynman skill or `SKILL.md`.
+`skill` answers to U01–U12 and A01–A14 carried an intermediate agent message
+that named the Feynman skill, so no judge packet from it would have been blind.
+Six earlier stopped runs also started model calls (`feynman-run-1234` attempts
+1–3, and `feynman-run-1234b`, `1234c` and `1234d`); the `skill` arm reached only
+U01–U04, and none of them is counted. The complete run is not counted either,
+and no judge scored it. One new freeze and one 60-call generation on 2026-12-12
+replace it; the runner now records only the last agent message, and the packet
+builder refuses an answer that mentions the Feynman skill or `SKILL.md`. By then
+`SKILL.md`, the tasks, the prompt template and the judge instructions are byte
+for byte those of freeze 2026-12-10e; only the run code and the packet builder
+change.

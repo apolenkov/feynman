@@ -199,15 +199,22 @@ token counts, answer lengths and latency, with unavailable usage marked
 ## Deviation 2026-12-10
 
 On 2026-12-10, before the authorized December 12 window, a complete 60-call
-generation ran. Setting it up wrote five freeze files, while this plan uses one
-freeze for a run and its permitted repeat. In that run every `skill` answer, 26
-of 26 across U01–U12 and A01–A14, began with an intermediate agent message that
-named the Feynman skill; the recorder joined all agent messages, so a judge
-packet would have shown the arm.
+generation ran in `feynman-run-1234e`. Setting it up wrote five freeze files,
+while this plan uses one freeze for a run and its permitted repeat. In that run
+all 26 `skill` answers to U01–U12 and A01–A14 began with an intermediate agent
+message that named the Feynman skill; the recorder joined all agent messages, so
+a judge packet would have shown the arm.
 
-That `attempt-1` is not an attempt under this plan: it is not scored, its
-freezes are not reused, and no answer from it reaches a judge. The runner now
-records only the last agent message as the answer, and the packet builder
-refuses an answer that mentions the Feynman skill or `SKILL.md`. One new freeze
-and one 60-call generation on 2026-12-12 replace it; the repeat rule in
-[Failures](#failures) then applies unchanged.
+Six earlier stopped runs also started model calls: `feynman-run-1234` attempts
+1–3, and `feynman-run-1234b`, `1234c` and `1234d`. They stopped early, at or
+before U04; the `skill` arm reached only U01–U04. None of them is counted or
+scored, and none of their freezes is reused.
+
+The complete run is not an attempt under this plan either: it is not scored,
+its freezes are not reused, and no answer from it reaches a judge. The runner
+now records only the last agent message as the answer, and the packet builder
+refuses an answer that mentions the Feynman skill or `SKILL.md`.
+On 2026-12-12, `SKILL.md`, the tasks, the prompt template and the judge
+instructions are byte for byte those of freeze 2026-12-10e; only the run code
+and the packet builder change. One new freeze and one 60-call generation replace
+the deviation; the repeat rule in [Failures](#failures) then applies unchanged.

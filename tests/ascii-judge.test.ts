@@ -40,6 +40,11 @@ test('a judge packet refuses every answer that names the Feynman skill', () => {
     'This answer follows SKILL.md.',
     'Здесь сработал навык Feynman.',
     'Это Feynman-навык.',
+    'I’m using the Feynman diagram skill to answer.',
+    'Use the `feynman` skill before drawing.',
+    'Run $feynman to start.',
+    'Здесь сработал навык «Feynman».',
+    'Использую Feynman диаграммный навык.',
   ]) {
     assert.equal(mentionsFeynmanSkill(answer), true, answer);
   }

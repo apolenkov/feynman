@@ -61,13 +61,20 @@ Keep the two score files and the generated report together with the original gen
 
 ## Deviation 2026-12-10
 
-A complete 60-call generation ran on 2026-12-10, before the December 12
-window, and its setup wrote five freeze files where this runbook uses one
-freeze plus at most one repeat. Every `skill` answer in that run, 26 of 26,
-carried an intermediate agent message that named the Feynman skill, so the
-handout would not have been blind. That `attempt-1` is not scored.
+A complete 60-call generation ran on 2026-12-10 in `feynman-run-1234e`, before
+the December 12 window, and its setup wrote five freeze files where this runbook
+uses one freeze plus at most one repeat. All 26 `skill` answers to U01–U12 and
+A01–A14 carried an intermediate agent message that named the Feynman skill, so
+the handout would not have been blind. That run is not scored.
+
+Six earlier stopped runs also started model calls: `feynman-run-1234` attempts
+1–3, and `feynman-run-1234b`, `1234c` and `1234d`. They stopped early, at or
+before U04; the `skill` arm reached only U01–U04. None of them is counted or
+scored.
 
 On 2026-12-12 create one new freeze as described above, run `attempt-1` once,
 and use `attempt-2` only if generation stops. The runner now keeps only the
 last agent message, and `prepare` refuses an answer that mentions the Feynman
-skill or `SKILL.md`.
+skill or `SKILL.md`. On that day `SKILL.md`, the tasks, the prompt template and
+the judge instructions are byte for byte those of freeze 2026-12-10e; only the
+run code and the packet builder change.

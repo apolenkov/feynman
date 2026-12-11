@@ -58,16 +58,20 @@ function records(value: unknown, key: string): readonly Record<string, unknown>[
   return value[key];
 }
 
+const SKILL_MENTION_NOISE = /[^\p{L}\p{N}.\s]+/gu;
+
 const SKILL_MENTIONS = [
-  /feynman(?:['’]s)?[\s-]+skill/iu,
-  /skill[\s-]+feynman/iu,
-  /навык\p{L}*[\s-]+feynman/iu,
-  /feynman[\s-]+навык\p{L}*/iu,
+  /(?<![\p{L}\p{N}])feynman(?:\s+\p{L}[\p{L}\p{N}]*){0,2}\s+skill(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])skill\s+feynman(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])навык\p{L}*\s+feynman(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])feynman(?:\s+\p{L}[\p{L}\p{N}]*){0,2}\s+навык\p{L}*(?![\p{L}\p{N}])/iu,
   /skill\.md/iu,
 ] as const;
 
 export function mentionsFeynmanSkill(answer: string): boolean {
-  return SKILL_MENTIONS.some((pattern) => pattern.test(answer));
+  if (/\$\s*feynman(?![\p{L}\p{N}])/iu.test(answer)) return true;
+  const plain = answer.replaceAll(SKILL_MENTION_NOISE, ' ').replaceAll(/\s+/gu, ' ');
+  return SKILL_MENTIONS.some((pattern) => pattern.test(plain));
 }
 
 function resultRecord(directory: string, taskId: string, arm: Arm): Record<string, unknown> {
