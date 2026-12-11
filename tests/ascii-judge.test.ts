@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { outcome } from '../scripts/ascii-judge-core.ts';
-import { deterministicOrder } from '../scripts/ascii-judge-packets.ts';
+import { deterministicOrder, mentionsFeynmanSkill } from '../scripts/ascii-judge-packets.ts';
 
 const score = (
   options: Partial<{
@@ -31,6 +31,21 @@ test('seeded answer order is repeatable and varies by task', () => {
     deterministicOrder('frozen-seed', 'U01'),
     deterministicOrder('frozen-seed', 'U02'),
   );
+});
+
+test('a judge packet refuses every answer that names the Feynman skill', () => {
+  for (const answer of [
+    'I’m using the Feynman skill to answer.',
+    'The Feynman’s skill contract applies.',
+    'This answer follows SKILL.md.',
+    'Здесь сработал навык Feynman.',
+    'Это Feynman-навык.',
+  ]) {
+    assert.equal(mentionsFeynmanSkill(answer), true, answer);
+  }
+  for (const answer of ['A plain answer.', 'Feynman diagrams are not involved here.']) {
+    assert.equal(mentionsFeynmanSkill(answer), false, answer);
+  }
 });
 
 test('instruction violation decides before factual and reading scores', () => {

@@ -210,10 +210,11 @@ export function eventSummary(events: readonly unknown[]): Readonly<{
       status: typeof item['status'] === 'string' ? item['status'] : null,
     }));
   const commands = commandExecutions.map((execution) => execution.command);
-  const answer = items
-    .filter((item) => item['type'] === 'agent_message')
-    .map((item) => (typeof item['text'] === 'string' ? item['text'] : ''))
-    .join('\n');
+  const answer =
+    items
+      .filter((item) => item['type'] === 'agent_message')
+      .map((item) => (typeof item['text'] === 'string' ? item['text'] : ''))
+      .at(-1) ?? '';
   const completion = records.find((event) => event['type'] === 'turn.completed');
   const normalizedTypes = [...eventTypes, ...itemTypes].map((type) =>
     type.toLowerCase().replaceAll(/[^a-z]/g, ''),

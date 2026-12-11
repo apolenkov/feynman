@@ -307,6 +307,26 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   assert.throws(() => {
     runJudge('prepare', repoRoot, freezePath, results, packets, path.join(packets, 'private'));
   });
+  const contaminatedRecord = path.join(results, 'U01-skill.json');
+  const pristineRecord = readFileSync(contaminatedRecord, 'utf8');
+  writeFileSync(
+    contaminatedRecord,
+    JSON.stringify({
+      ...successfulRecord('U01', 'skill'),
+      answer: 'I’m using the Feynman skill to answer.',
+    }),
+  );
+  assert.throws(() => {
+    runJudge(
+      'prepare',
+      repoRoot,
+      freezePath,
+      results,
+      path.join(root, 'contaminated-packets'),
+      path.join(root, 'contaminated-state'),
+    );
+  }, /mentions the Feynman skill/u);
+  writeFileSync(contaminatedRecord, pristineRecord);
   runJudge('prepare', repoRoot, freezePath, results, packets, state);
 
   const uQuestion = readRecord(path.join(packets, 'judge-1', 'U07.json'));

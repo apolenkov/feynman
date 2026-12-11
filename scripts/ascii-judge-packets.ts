@@ -58,16 +58,33 @@ function records(value: unknown, key: string): readonly Record<string, unknown>[
   return value[key];
 }
 
+const SKILL_MENTIONS = [
+  /feynman(?:['’]s)?[\s-]+skill/iu,
+  /skill[\s-]+feynman/iu,
+  /навык\p{L}*[\s-]+feynman/iu,
+  /feynman[\s-]+навык\p{L}*/iu,
+  /skill\.md/iu,
+] as const;
+
+export function mentionsFeynmanSkill(answer: string): boolean {
+  return SKILL_MENTIONS.some((pattern) => pattern.test(answer));
+}
+
 function resultRecord(directory: string, taskId: string, arm: Arm): Record<string, unknown> {
   const value = read(path.join(directory, `${taskId}-${arm}.json`));
+  const answer = isRecord(value) ? value['answer'] : undefined;
   if (
     !isRecord(value) ||
     value['taskId'] !== taskId ||
     value['arm'] !== arm ||
     value['success'] !== true ||
-    typeof value['answer'] !== 'string'
+    typeof answer !== 'string'
   )
     throw new Error(`Missing or unsuccessful generation record: ${taskId}-${arm}`);
+  if (mentionsFeynmanSkill(answer))
+    throw new Error(
+      `Refusing blind judge packet for ${taskId}-${arm}: the answer mentions the Feynman skill`,
+    );
   return value;
 }
 
