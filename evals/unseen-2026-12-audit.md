@@ -34,3 +34,14 @@ U10: S1=F1,F2,F3; S2=F10; S3=F4; S4=F5; S5=F6; S6=F7,F8; S7=F2,F5,F9; S8=F10; S9
 U11: S1=F11; S2=F1,F2; S3=F3; S4=F4,F7,F9; S5=F4,F5,F6; S6=F7,F8; S7=F9,F10; S8=F11; S9=F11.
 U12: S1=F1; S2=F2,F3; S3=F4; S4=F5,F6; S5=F7; S6=F8,F9; S7=F10; S8=F11; S9=F8,F10.
 ```
+
+## Deviation 2026-12-10
+
+A generation on 2026-12-10, before the December 12 window, was set up with five
+freeze files instead of the one freeze and one repeat the plan allows. All 26
+`skill` answers in that run, including U01–U12, carried an intermediate agent
+message that named the Feynman skill, so no judge packet from it would have
+been blind. The attempt is not counted, and no judge scored it. One new freeze and
+one 60-call generation on 2026-12-12 replace it; the runner now records only
+the last agent message, and the packet builder refuses an answer that mentions
+the Feynman skill or `SKILL.md`.

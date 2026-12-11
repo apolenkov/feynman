@@ -58,3 +58,16 @@ node scripts/ascii-judge.ts finish "${RUN_DIR}/handout" "${RUN_DIR}/private" .
 ```
 
 Keep the two score files and the generated report together with the original generation evidence. Each invocation record contains the answer length, usage (or `unavailable`) and elapsed time. Report any stopped generation attempt alongside the attempt used for scoring. Publish a result only under the reporting conditions in the fixed plan.
+
+## Deviation 2026-12-10
+
+A complete 60-call generation ran on 2026-12-10, before the December 12
+window, and its setup wrote five freeze files where this runbook uses one
+freeze plus at most one repeat. Every `skill` answer in that run, 26 of 26,
+carried an intermediate agent message that named the Feynman skill, so the
+handout would not have been blind. That `attempt-1` is not scored.
+
+On 2026-12-12 create one new freeze as described above, run `attempt-1` once,
+and use `attempt-2` only if generation stops. The runner now keeps only the
+last agent message, and `prepare` refuses an answer that mentions the Feynman
+skill or `SKILL.md`.

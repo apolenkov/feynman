@@ -195,3 +195,19 @@ token counts, answer lengths and latency, with unavailable usage marked
 - Fail: the README describes the skill as experimental and links the report.
   No new prompt patch or rerun follows without a new decision by the
   repository owner.
+
+## Deviation 2026-12-10
+
+On 2026-12-10, before the authorized December 12 window, a complete 60-call
+generation ran. Setting it up wrote five freeze files, while this plan uses one
+freeze for a run and its permitted repeat. In that run every `skill` answer, 26
+of 26 across U01–U12 and A01–A14, began with an intermediate agent message that
+named the Feynman skill; the recorder joined all agent messages, so a judge
+packet would have shown the arm.
+
+That `attempt-1` is not an attempt under this plan: it is not scored, its
+freezes are not reused, and no answer from it reaches a judge. The runner now
+records only the last agent message as the answer, and the packet builder
+refuses an answer that mentions the Feynman skill or `SKILL.md`. One new freeze
+and one 60-call generation on 2026-12-12 replace it; the repeat rule in
+[Failures](#failures) then applies unchanged.
