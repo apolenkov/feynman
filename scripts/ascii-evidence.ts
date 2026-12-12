@@ -361,6 +361,18 @@ export function sourceFileHashes(root: string): Readonly<{
   };
 }
 
+/** The comparison activates the skill explicitly on every U and A call and never automatically. */
+function comparisonActivation(calls: readonly GenerationCall[]): ManifestState['nativeActivation'] {
+  const explicitTaskIds = calls
+    .filter((call) => call.arm === 'skill' && call.suite !== 'original-suppression')
+    .map((call) => call.taskId);
+  return {
+    explicitMainTaskIds: [...new Set(explicitTaskIds)],
+    automaticMainTaskIds: [],
+    suppression: 'explicit',
+  };
+}
+
 /* eslint-disable-next-line max-lines-per-function -- Keep the manifest fields in serialization
    order. Lifecycle tests compare the completed and failed manifests with byte fixtures. Test:
    tests/ascii-evaluation-lifecycle.test.ts. */
@@ -428,11 +440,14 @@ export function newManifest(
     expectedFullModelCalls:
       options.comparison === true ? EXPECTED_COMPARISON_CALLS : EXPECTED_MODEL_CALLS,
     baselineIncluded: true,
-    nativeActivation: {
-      explicitMainTaskIds: EXPLICIT_NATIVE_TASKS,
-      automaticMainTaskIds: AUTOMATIC_NATIVE_TASKS,
-      suppression: 'explicit',
-    },
+    nativeActivation:
+      options.comparison === true
+        ? comparisonActivation(options.selectedCalls)
+        : {
+            explicitMainTaskIds: EXPLICIT_NATIVE_TASKS,
+            automaticMainTaskIds: AUTOMATIC_NATIVE_TASKS,
+            suppression: 'explicit',
+          },
     providerBuildFingerprint: 'unavailable',
     selectedModelCalls: options.selectedCalls.length,
     selectedTaskIds: options.selectedTaskIds.length === 0 ? 'all' : options.selectedTaskIds,
