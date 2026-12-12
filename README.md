@@ -19,7 +19,9 @@
 fifteen rules (L01 to L15) and reports problems such as unclosed boxes, bad
 trees, mixed arrows and frame-width mismatches, each with its line and column.
 
-![feynman lint detects an unclosed ASCII box, then checks the corrected frame](.github/assets/demo.gif)
+![feynman lint detects an unclosed ASCII box, then checks the corrected frame](https://github.com/apolenkov/feynman/releases/download/task-1338-media/demo.gif)
+
+[Project logo (PNG)](https://github.com/apolenkov/feynman/releases/download/task-1338-media/logo.png)
 
 The repository also contains an **experimental** skill that asks Codex, Claude
 Code and compatible agents to answer with a diagram, and an optional Codex
