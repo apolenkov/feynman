@@ -276,7 +276,7 @@ The quality gate checks formatting, types, typed lint, behavior, coverage scope,
 documentation and byte-for-byte package reproducibility. The live comparison
 of explanations is separate: the latest 96-answer experiment completed and
 failed its acceptance criteria. See the [results](docs/evaluation-3ab9de4.md)
-and [protocol](evals/protocol-v2.md).
+and [protocol](evals/single-run-protocol.md).
 The new [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
 tests complete fact preservation and readable relationships through the actual
 delivery paths. Its [research rationale](docs/ascii-explanation-research.md)

@@ -21,7 +21,7 @@ evidence. On 2026-09-04, one hook-condition answer completed, then the baseline
 attempt failed because the Codex usage limit was reached. No paired score or
 usefulness claim can be derived from this run.
 
-The current [single-run protocol](protocol-v2.md) retains these original tasks
+The current [single-run protocol](single-run-protocol.md) retains these original tasks
 and adds the 12 tasks in `usefulness.json`. Earlier three-repetition results
 remain historical failures; they are not reclassified by the new protocol.
 

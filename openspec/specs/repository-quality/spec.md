@@ -223,7 +223,7 @@ This explicitly transfers the majority gate from the original tasks to the new
 12 and reduces three repetitions to one. It does not retroactively pass earlier
 runs, whose failures remain in `docs/evaluation-fa0d2d5.md` and
 `docs/evaluation-72c6eb9.md`. The complete frozen protocol is
-[`evals/protocol-v2.md`](../../../evals/protocol-v2.md).
+[`evals/single-run-protocol.md`](../../../evals/single-run-protocol.md).
 
 ### Scenario: The current design fails the comparison
 
