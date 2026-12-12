@@ -9,7 +9,7 @@ model experiment is started or authorized by this result.
 
 The user approved retaining the original regression checks, moving usefulness
 comparison to harder tasks and using fewer experiments. The committed
-[protocol](../evals/protocol-v2.md) fixes one response per task and condition:
+[protocol](../evals/single-run-protocol.md) fixes one response per task and condition:
 20 unchanged original tasks plus 12 new tasks, three conditions, **96 answers**.
 Standalone skill is primary; hook is secondary. The original majority-gate
 application and three repetitions were explicitly revised before generation.

@@ -135,7 +135,7 @@ recording a result for it. The runner stops at the first failed call. The whole
 run is then repeated once from scratch in a new directory under the same
 freeze, and nobody reads the answers of the stopped run before the repeat ends.
 Only the repeat counts, and both runs are reported. If the repeat also stops,
-the comparison fails. This replaces the stop-only rule of `protocol-v2.md` and
+the comparison fails. This replaces the stop-only rule of `single-run-protocol.md` and
 the ASCII protocol for this comparison only.
 
 ## Judging
