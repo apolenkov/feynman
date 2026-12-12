@@ -151,7 +151,15 @@ describe('Codex-only package contract', () => {
   it('keeps the CLI and hook free of retired runtime integrations', () => {
     const files = RUNTIME_SURFACES.flatMap(runtimeFiles);
     for (const file of files) {
-      const source = read(file);
+      // A frozen external judge ID is evaluation metadata, never a runtime adapter.
+      const judgeMetadata = [
+        'evals/paired-comparison-plan.md',
+        'evals/paired-comparison-run.md',
+        'scripts/ascii-comparison-freeze.ts',
+      ];
+      const source = judgeMetadata.includes(file)
+        ? read(file).replaceAll(/\bclaude-sonnet-5-5\b/g, '')
+        : read(file);
       assert.doesNotMatch(
         source,
         /\b(?:claude|opencode)\b/i,

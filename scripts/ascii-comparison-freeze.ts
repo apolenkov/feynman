@@ -6,11 +6,11 @@ import { createHash } from 'node:crypto';
 import { PROMPT_TEMPLATE } from './ascii-call-plan.ts';
 import { REASONING } from './ascii-evidence.ts';
 
-export const COMPARISON_FREEZE_SCHEMA = 1;
+export const COMPARISON_FREEZE_SCHEMA = 2;
 export const COMPARISON_GENERATING_MODEL = 'gpt-5.6-luna';
 export const COMPARISON_JUDGE_MODELS = Object.freeze({
-  gemini: 'gemini-4-neon-high',
-  codex: 'gpt-6.2-astra',
+  sonnet: 'claude-sonnet-5-5',
+  codex: 'gpt-6.2-sol',
 });
 const PLAN = 'evals/paired-comparison-plan.md';
 const JUDGE_INSTRUCTIONS = 'evals/comparison-judge-instructions.md';
@@ -54,13 +54,13 @@ export interface ComparisonFreeze {
   readonly generatingModel: string;
   readonly reasoning: typeof REASONING;
   readonly codexCli: string;
-  readonly judgeModels: Readonly<{ gemini: string; codex: string }>;
+  readonly judgeModels: Readonly<{ sonnet: string; codex: string }>;
   readonly answerOrderSeed: string;
 }
 
 export interface FreezeOptions {
   readonly generatingModel: string;
-  readonly judgeModels: Readonly<{ gemini: string; codex: string }>;
+  readonly judgeModels: Readonly<{ sonnet: string; codex: string }>;
   readonly answerOrderSeed: string;
   readonly codexCliVersion?: string;
   readonly now?: () => Date;
@@ -90,18 +90,18 @@ export function createComparisonFreeze(root: string, options: FreezeOptions): Co
   if (options.generatingModel !== COMPARISON_GENERATING_MODEL) {
     throw new Error(`Generating model must match the frozen plan: ${COMPARISON_GENERATING_MODEL}`);
   }
-  if (options.judgeModels.gemini.trim() === '' || options.judgeModels.codex.trim() === '') {
+  if (options.judgeModels.sonnet.trim() === '' || options.judgeModels.codex.trim() === '') {
     throw new Error('Both exact judge model identifiers are required');
   }
-  if (options.judgeModels.gemini === options.generatingModel) {
-    throw new Error('The Gemini judge must not use the generating model');
+  if (options.judgeModels.sonnet === options.generatingModel) {
+    throw new Error('The Sonnet judge must not use the generating model');
   }
   if (options.judgeModels.codex === options.generatingModel) {
     throw new Error('The Codex judge must not use the generating model');
   }
   if (options.answerOrderSeed.trim() === '') throw new Error('Answer-order seed is required');
   if (
-    options.judgeModels.gemini !== COMPARISON_JUDGE_MODELS.gemini ||
+    options.judgeModels.sonnet !== COMPARISON_JUDGE_MODELS.sonnet ||
     options.judgeModels.codex !== COMPARISON_JUDGE_MODELS.codex
   ) {
     throw new Error('Judge model identifiers must match the frozen plan');
@@ -151,7 +151,7 @@ function isComparisonFreeze(value: unknown): value is ComparisonFreeze {
     typeof value['codexCli'] === 'string' &&
     value['codexCli'].trim() !== '' &&
     isRecord(judgeModels) &&
-    judgeModels['gemini'] === COMPARISON_JUDGE_MODELS.gemini &&
+    judgeModels['sonnet'] === COMPARISON_JUDGE_MODELS.sonnet &&
     judgeModels['codex'] === COMPARISON_JUDGE_MODELS.codex &&
     value['generatingModel'] === COMPARISON_GENERATING_MODEL &&
     typeof value['answerOrderSeed'] === 'string' &&
@@ -212,7 +212,7 @@ export function verifyComparisonFreeze(
   }
   if (
     freeze.generatingModel !== COMPARISON_GENERATING_MODEL ||
-    freeze.judgeModels.gemini !== COMPARISON_JUDGE_MODELS.gemini ||
+    freeze.judgeModels.sonnet !== COMPARISON_JUDGE_MODELS.sonnet ||
     freeze.judgeModels.codex !== COMPARISON_JUDGE_MODELS.codex
   ) {
     throw new Error('Frozen model identities or reasoning setting differ from the plan');
@@ -236,24 +236,24 @@ function parseOptions(args: readonly string[]): FreezeOptions {
   const values = Object.fromEntries(entries);
   if (entries.length !== 4 || Object.keys(values).length !== 4) {
     throw new Error(
-      'Required unique options: --generating-model ID --gemini-judge ID --codex-judge ID --seed VALUE',
+      'Required unique options: --generating-model ID --sonnet-judge ID --codex-judge ID --seed VALUE',
     );
   }
   const generatingModel = values['--generating-model'];
-  const gemini = values['--gemini-judge'];
+  const sonnet = values['--sonnet-judge'];
   const codex = values['--codex-judge'];
   const seed = values['--seed'];
   if (
     generatingModel === undefined ||
-    gemini === undefined ||
+    sonnet === undefined ||
     codex === undefined ||
     seed === undefined
   ) {
     throw new Error(
-      'Required options: --generating-model ID --gemini-judge ID --codex-judge ID --seed VALUE',
+      'Required options: --generating-model ID --sonnet-judge ID --codex-judge ID --seed VALUE',
     );
   }
-  return { generatingModel, judgeModels: { gemini, codex }, answerOrderSeed: seed };
+  return { generatingModel, judgeModels: { sonnet, codex }, answerOrderSeed: seed };
 }
 
 function main(args: readonly string[]): void {
@@ -262,7 +262,7 @@ function main(args: readonly string[]): void {
     const [root, file, ...options] = remaining;
     if (root === undefined || file === undefined)
       throw new Error(
-        'usage: create <repo-root> <freeze.json> --generating-model ID --gemini-judge ID --codex-judge ID --seed VALUE',
+        'usage: create <repo-root> <freeze.json> --generating-model ID --sonnet-judge ID --codex-judge ID --seed VALUE',
       );
     const freeze = createComparisonFreeze(root, parseOptions(options));
     writeComparisonFreeze(file, freeze);

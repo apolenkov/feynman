@@ -4,6 +4,10 @@ Status: fixed on 2026-12-07, before any generation. The repository owner
 decided on 2026-12-06 to rewrite the skill and measure it again. Generation
 starts no earlier than 2026-12-12.
 
+Amendment 2026-12-12, before the new freeze: Sonnet replaces Gemini for
+the scored comparison. A later Gemini reading is exploratory only and
+cannot change the two-judge result. The December 10 run remains unscored.
+
 Before the freeze described below, only two additions are allowed, each by its
 own commit: a replacement generating model if `gpt-5.6-luna` is not offered,
 and the exact model identifiers of the two judges. Nothing else in this plan
@@ -44,10 +48,10 @@ The hook arm is not run.
 Both arms use the same Codex CLI version and read-only sandbox, and the
 model `gpt-5.6-luna` with medium reasoning, the model used in 3ab9de4.
 
-Two judges score the answers: one Gemini model through Antigravity and one
+Two judges score the answers: one Sonnet model through the Sonnet CLI and one
 fresh Codex context with a GPT model other than the generating model. Neither
-judge generates answers. The frozen judge identifiers are `gemini-4-neon-high`
-(Antigravity, Gemini 4 Neon (High)) and `gpt-6.2-astra` (Codex).
+judge generates answers. The frozen judge identifiers are `claude-sonnet-5-5`
+(Sonnet CLI) and `gpt-6.2-sol` (Codex).
 
 ## Tasks
 
