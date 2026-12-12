@@ -25,6 +25,7 @@ import {
 } from './ascii-call-plan.ts';
 import {
   EXPECTED_COMPARISON_CALLS,
+  bindSkillRead,
   buildComparisonCallPlan,
   parseUnseenFixture,
 } from './ascii-comparison-plan.ts';
@@ -677,7 +678,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
     sourceFiles,
   });
   writeJson(path.join(output, 'manifest.json'), manifest);
-  writeGenerationInputs(output, selectedCalls);
+  if (!comparison) writeGenerationInputs(output, selectedCalls);
 
   const deliveryArm = (arm: Arm): Arm => (arm === 'skill' ? 'native' : arm);
   const reportedArm = (arm: Arm): Arm => (comparison && arm === 'native' ? 'skill' : arm);
@@ -704,7 +705,16 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
         discover,
         trustHooks,
       );
-      outcome = executeSelectedCalls(selectedCalls, 0, manifest, {
+      const nativeHome = delivery.homesByArm.get('native');
+      const calls =
+        comparison && nativeHome && delivery.installedSkill
+          ? bindSkillRead(
+              selectedCalls,
+              path.relative(fs.realpathSync(nativeHome.home), delivery.installedSkill.path),
+            )
+          : selectedCalls;
+      if (comparison) writeGenerationInputs(output, calls);
+      outcome = executeSelectedCalls(calls, 0, manifest, {
         root,
         output,
         model: options.model,

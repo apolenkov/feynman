@@ -8,6 +8,23 @@ Amendment 2026-12-12, before the new freeze: Sonnet replaces Gemini for
 the scored comparison. A later Gemini reading is exploratory only and
 cannot change the two-judge result. The December 10 run remains unscored.
 
+### V3 amendment (2026-12-12)
+
+V2 stopped twice and has no scores. V3 supersedes the restrictions below
+only for these changes. Astra at medium effort replaces Sol. The generator,
+task bytes, rubric, two-judge gates and full-run retry limit remain fixed.
+After explicit activation the skill arm gives the exact command to read
+the discovered installed file and requests silent application. The runner
+still requires a successful read matching the entire installed file.
+
+After freezing v3, verify the proxy and run U01 once in development mode
+in both arms. Check execution evidence only. Both must succeed before
+a separate unfiltered run starts. Neither check enters scoring or uses
+a formal attempt. U01 is therefore previously exercised, not unseen at
+generation time. Report this limitation alongside any result.
+
+### Original restrictions
+
 Before the freeze described below, only two additions are allowed, each by its
 own commit: a replacement generating model if `gpt-5.6-luna` is not offered,
 and the exact model identifiers of the two judges. Nothing else in this plan
@@ -51,7 +68,7 @@ model `gpt-5.6-luna` with medium reasoning, the model used in 3ab9de4.
 Two judges score the answers: one Sonnet model through the Sonnet CLI and one
 fresh Codex context with a GPT model other than the generating model. Neither
 judge generates answers. The frozen judge identifiers are `claude-sonnet-5-5`
-(Sonnet CLI) and `gpt-6.2-sol` (Codex).
+(Sonnet CLI) and `gpt-6.3-astra` (Codex, medium effort).
 
 ## Tasks
 

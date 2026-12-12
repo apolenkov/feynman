@@ -1,4 +1,5 @@
 import {
+  NATIVE_INVOCATION_PREFIX,
   type Arm,
   type AsciiTask,
   type GenerationCall,
@@ -24,6 +25,22 @@ export const UNSEEN_TASK_IDS = Object.freeze(
 export type ComparisonArm = 'baseline' | 'skill';
 
 export const COMPARISON_ARMS: readonly ComparisonArm[] = Object.freeze(['baseline', 'skill']);
+
+/** Bind the verified plugin location before hashing and sending comparison inputs. */
+export function bindSkillRead(calls: readonly GenerationCall[], file: string): GenerationCall[] {
+  if (!/^\.codex\/(?:[\w.-]+\/)+SKILL\.md$/u.test(file) || file.split('/').includes('..'))
+    throw new Error('Invalid comparison skill location');
+  const activation =
+    NATIVE_INVOCATION_PREFIX +
+    '\nFirst run exactly this command to read the full skill: cat ' +
+    file +
+    '\nApply it silently. Return only the requested answer.';
+  return calls.map((call) =>
+    call.arm === 'skill'
+      ? { ...call, prompt: call.prompt.replace(NATIVE_INVOCATION_PREFIX, activation) }
+      : call,
+  );
+}
 
 /** One frozen fact record from the unseen fixture. */
 export interface UnseenFact {

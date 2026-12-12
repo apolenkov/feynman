@@ -6,11 +6,11 @@ import { createHash } from 'node:crypto';
 import { PROMPT_TEMPLATE } from './ascii-call-plan.ts';
 import { REASONING } from './ascii-evidence.ts';
 
-export const COMPARISON_FREEZE_SCHEMA = 2;
+export const COMPARISON_FREEZE_SCHEMA = 3;
 export const COMPARISON_GENERATING_MODEL = 'gpt-5.6-luna';
 export const COMPARISON_JUDGE_MODELS = Object.freeze({
   sonnet: 'claude-sonnet-5-5',
-  codex: 'gpt-6.2-sol',
+  codex: 'gpt-6.3-astra',
 });
 const PLAN = 'evals/paired-comparison-plan.md';
 const JUDGE_INSTRUCTIONS = 'evals/comparison-judge-instructions.md';
@@ -47,6 +47,7 @@ export const COMPARISON_FREEZE_INPUTS = [
 
 export interface ComparisonFreeze {
   readonly schemaVersion: typeof COMPARISON_FREEZE_SCHEMA;
+  readonly codexJudgeEffort: 'medium';
   readonly createdAt: string;
   readonly source: Readonly<{ head: string; tree: string; clean: true }>;
   readonly hashes: Readonly<Record<string, string>>;
@@ -114,6 +115,7 @@ export function createComparisonFreeze(root: string, options: FreezeOptions): Co
   const hashes = hashInputs(root);
   return {
     schemaVersion: COMPARISON_FREEZE_SCHEMA,
+    codexJudgeEffort: 'medium',
     createdAt: (options.now ?? (() => new Date()))().toISOString(),
     source: { head, tree, clean: true },
     hashes,
@@ -150,6 +152,7 @@ function isComparisonFreeze(value: unknown): value is ComparisonFreeze {
     value['reasoning'] === REASONING &&
     typeof value['codexCli'] === 'string' &&
     value['codexCli'].trim() !== '' &&
+    value['codexJudgeEffort'] === 'medium' &&
     isRecord(judgeModels) &&
     judgeModels['sonnet'] === COMPARISON_JUDGE_MODELS.sonnet &&
     judgeModels['codex'] === COMPARISON_JUDGE_MODELS.codex &&

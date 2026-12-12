@@ -19,9 +19,21 @@ Use the already recorded freeze for this run and for any permitted repeat. To cr
 ```sh
 node scripts/ascii-comparison-freeze.ts create . "${RUN_DIR}/freeze.json" \
   --generating-model gpt-5.6-luna --sonnet-judge claude-sonnet-5-5 \
-  --codex-judge gpt-6.2-sol --seed "$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
+  --codex-judge gpt-6.3-astra --seed "$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
 node scripts/ascii-comparison-freeze.ts verify . "${RUN_DIR}/freeze.json"
 ```
+
+## V3 preflight
+
+Verify proxy connectivity in the runner environment before generation.
+After freeze verification, run the excluded check once.
+
+```sh
+node scripts/evaluate-ascii.ts gpt-5.6-luna "${RUN_DIR}/preflight" --development --comparison --tasks U01
+```
+
+Require both U01 records to succeed and the skill record to prove a full
+native read. Keep answers sealed. Use medium reasoning for the Astra judge.
 
 ## Generation and scoring
 
@@ -49,7 +61,7 @@ cp -R "${RUN_DIR}/handout/judge-1" /tmp/feynman-judge-1/
 cp -R "${RUN_DIR}/handout/judge-2" /tmp/feynman-judge-2/
 ```
 
-Give only `/tmp/feynman-judge-1/judge-1` and the judge instructions to a fresh `claude-sonnet-5-5` context through the Sonnet CLI. Give only `/tmp/feynman-judge-2/judge-2` and the same instructions to a fresh Codex context using `gpt-6.2-sol`. Keep the repository, run freeze, generation directories and mapping outside both contexts. Each judge returns a complete `scores.locked.json` beside its packet copy. Copy both score files back into the handout before scoring:
+Give only `/tmp/feynman-judge-1/judge-1` and the judge instructions to a fresh `claude-sonnet-5-5` context through the Sonnet CLI. Give only `/tmp/feynman-judge-2/judge-2` and the same instructions to a fresh Codex context using `gpt-6.3-astra`. Keep the repository, run freeze, generation directories and mapping outside both contexts. Each judge returns a complete `scores.locked.json` beside its packet copy. Copy both score files back into the handout before scoring:
 
 ```sh
 cp /tmp/feynman-judge-1/judge-1/scores.locked.json "${RUN_DIR}/handout/judge-1/scores.locked.json"
