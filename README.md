@@ -36,7 +36,7 @@ comprehension and readability score on all 12 new tasks, so no strict win was
 possible there. See the [evaluation report](docs/evaluation-3ab9de4.md) and an
 illustrative question answered [without and with the skill](examples/service-migration.md).
 
-In the [paired comparison of the rewritten skill](docs/paired-comparison-v3.md),
+In the [paired comparison of the rewritten skill](docs/paired-comparison.md),
 the skill won 5, tied 4 and lost 3 of 12 primary tasks against ordinary
 GPT-5.6 Luna answers. It failed the outcome and accuracy criteria and
 remains experimental.
