@@ -23,8 +23,8 @@ trees, mixed arrows and frame-width mismatches, each with its line and column.
 
 The repository also contains an **experimental** skill that asks Codex, Claude
 Code and compatible agents to answer with a diagram, and an optional Codex
-session hook. Neither has been shown to make answers better. In the latest of
-three controlled comparisons with ordinary Codex answers, the skill won 0 of 12
+session hook. Neither has been shown to make answers better. In the last of
+three earlier controlled comparisons with ordinary Codex answers, the skill won 0 of 12
 new tasks and tied 12; the hook won 0, tied 10 and lost 2. Both failed the
 acceptance gates. Over the three runs the skill's answers had 6 material
 factual errors (3, 3 and 0 by run; the ordinary answers had errors too, 4 in the
@@ -33,6 +33,11 @@ the answers; in the latest run they gave the ordinary answers the top
 comprehension and readability score on all 12 new tasks, so no strict win was
 possible there. See the [evaluation report](docs/evaluation-3ab9de4.md) and an
 illustrative question answered [without and with the skill](examples/service-migration.md).
+
+In the [paired comparison of the rewritten skill](docs/paired-comparison-v3.md),
+the skill won 5, tied 4 and lost 3 of 12 primary tasks against ordinary
+GPT-5.6 Luna answers. It failed the outcome and accuracy criteria and
+remains experimental.
 
 ## Install
 
@@ -86,7 +91,7 @@ the Codex in-app installer, and the local hook and CLI.
 - **Visual explanation skill (experimental).** Asks the agent to extract
   entities, relationship verbs, conditions and uncertainty from text, then pick
   a flow, graph, hierarchy, table or list. Model compliance is not guaranteed,
-  and the comparisons above found no gain over ordinary answers.
+  and the comparisons above did not meet the acceptance criteria.
 - **SessionStart hook (experimental, optional, Codex only).** Restores the
   diagram rules on `startup`, `resume`, `compact` and `clear`, so they
   survive context compaction without being repeated on every prompt.
