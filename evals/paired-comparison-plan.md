@@ -4,6 +4,27 @@ Status: fixed on 2026-12-07, before any generation. The repository owner
 decided on 2026-12-06 to rewrite the skill and measure it again. Generation
 starts no earlier than 2026-12-12.
 
+Amendment 2026-12-12, before the new freeze: Sonnet replaces Gemini for
+the scored comparison. A later Gemini reading is exploratory only and
+cannot change the two-judge result. The December 10 run remains unscored.
+
+### V3 amendment (2026-12-12)
+
+V2 stopped twice and has no scores. V3 supersedes the restrictions below
+only for these changes. Astra at medium effort replaces Sol. The generator,
+task bytes, rubric, two-judge gates and full-run retry limit remain fixed.
+After explicit activation the skill arm gives the exact command to read
+the discovered installed file and requests silent application. The runner
+still requires a successful read matching the entire installed file.
+
+After freezing v3, verify the proxy and run U01 once in development mode
+in both arms. Check execution evidence only. Both must succeed before
+a separate unfiltered run starts. Neither check enters scoring or uses
+a formal attempt. U01 is therefore previously exercised, not unseen at
+generation time. Report this limitation alongside any result.
+
+### Original restrictions
+
 Before the freeze described below, only two additions are allowed, each by its
 own commit: a replacement generating model if `gpt-5.6-luna` is not offered,
 and the exact model identifiers of the two judges. Nothing else in this plan
@@ -44,9 +65,10 @@ The hook arm is not run.
 Both arms use the same Codex CLI version and read-only sandbox, and the
 model `gpt-5.6-luna` with medium reasoning, the model used in 3ab9de4.
 
-Two judges score the answers: one Gemini model through Antigravity and one
+Two judges score the answers: one Sonnet model through the Sonnet CLI and one
 fresh Codex context with a GPT model other than the generating model. Neither
-judge generates answers.
+judge generates answers. The frozen judge identifiers are `claude-sonnet-5-5`
+(Sonnet CLI) and `gpt-6.3-astra` (Codex, medium effort).
 
 ## Tasks
 
@@ -194,3 +216,26 @@ token counts, answer lengths and latency, with unavailable usage marked
 - Fail: the README describes the skill as experimental and links the report.
   No new prompt patch or rerun follows without a new decision by the
   repository owner.
+
+## Deviation 2026-12-10
+
+On 2026-12-10, before the authorized December 12 window, a complete 60-call
+generation ran in `feynman-run-1234e`. Setting it up wrote five freeze files,
+while this plan uses one freeze for a run and its permitted repeat. In that run
+all 26 `skill` answers to U01–U12 and A01–A14 began with an intermediate agent
+message that named the Feynman skill; the recorder joined all agent messages, so
+a judge packet would have shown the arm.
+
+Six earlier stopped runs also started model calls: `feynman-run-1234` attempts
+1–3, and `feynman-run-1234b`, `feynman-run-1234c` and `feynman-run-1234d`. They
+stopped early, at or before U04; the `skill` arm reached only U01–U04. None of
+them is counted or scored, and none of their freezes is reused.
+
+The complete run is not an attempt under this plan either: it is not scored,
+its freezes are not reused, and no answer from it reaches a judge. The runner
+now records only the last agent message as the answer, and the packet builder
+refuses an answer that mentions the Feynman skill or `SKILL.md`.
+On 2026-12-12, `SKILL.md`, the tasks, the prompt template and the judge
+instructions are byte for byte those of freeze 2026-12-10e; only the run code
+and the packet builder change. One new freeze and one 60-call generation replace
+the deviation; the repeat rule in [Failures](#failures) then applies unchanged.

@@ -13,6 +13,7 @@ import {
 import {
   EXPECTED_COMPARISON_CALLS,
   UNSEEN_TASK_IDS,
+  bindSkillRead,
   buildComparisonCallPlan,
   parseUnseenFixture,
   selectComparisonCalls,
@@ -284,6 +285,18 @@ describe('paired comparison schedule', () => {
     assert.equal(skill.prompt, `${NATIVE_INVOCATION_PREFIX}\n\n${baseline.prompt}`);
     assert.equal(suppression.prompt, `${NATIVE_INVOCATION_PREFIX}\n\nOriginal prompt 13`);
     assert.equal(suppression.maxColumns, null);
+  });
+
+  it('binds the actual nested cache path only to skill calls, including suppression', () => {
+    const plan = comparisonPlan();
+    const file = '.codex/plugins/cache/feynman/feynman/2.1.1/skills/feynman/SKILL.md';
+    const calls = bindSkillRead(plan, file);
+    assert.equal(calls.filter((c) => c.prompt.includes('cat ' + file)).length, 34);
+    for (const [i, call] of calls.entries()) {
+      if (call.arm === 'baseline') assert.equal(call, plan[i]);
+      else assert.ok(call.prompt.startsWith(NATIVE_INVOCATION_PREFIX));
+    }
+    assert.throws(() => bindSkillRead(plan, '.codex/../SKILL.md'), /Invalid comparison/u);
   });
 
   it('selects only baseline and skill for the comparison', () => {

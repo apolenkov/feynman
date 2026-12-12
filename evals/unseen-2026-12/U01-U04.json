@@ -1,0 +1,318 @@
+[
+  {
+    "id": "U01",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+    "source": "In the fictional craft of moon-ink weaving, a loom may open only after the dyer has strained the blue resin and the keeper has counted seven silver reeds. The dyer strains resin before the keeper counts reeds, and both actions are required before the loom opens. The loom inherits the guild's default thread tension of four marks, but the night shift may set its own tension to three marks for a single cloth. The shuttle then lays a border and a center band; the band cannot begin until the border is complete. At each pass, the weaver checks whether the band has reached nine rows. If not, the shuttle returns to the band-start and lays another row; if so, the weaver ties the final knot. A cracked reed stops work, and no replacement reed is stored in the loom room. The keeper records the completed cloth only after the final knot is tied. The record contains the cloth's row count and the tension used. Resin straining and reed counting are shared prerequisites for opening this loom and the neighboring pattern loom.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Blue resin must be strained before loom opening."
+      },
+      {
+        "id": "F2",
+        "text": "Keeper must count seven silver reeds before loom opening."
+      },
+      {
+        "id": "F3",
+        "text": "Straining and counting are both required to open loom."
+      },
+      {
+        "id": "F4",
+        "text": "Straining happens before counting."
+      },
+      {
+        "id": "F5",
+        "text": "Default thread tension is four marks."
+      },
+      {
+        "id": "F6",
+        "text": "Night shift may override tension to three marks for one cloth."
+      },
+      {
+        "id": "F7",
+        "text": "Shuttle lays border and center band."
+      },
+      {
+        "id": "F8",
+        "text": "Band starts only after border completes."
+      },
+      {
+        "id": "F9",
+        "text": "At each pass, test whether band has nine rows."
+      },
+      {
+        "id": "F10",
+        "text": "If band has not reached nine rows, shuttle returns to band-start and lays another row."
+      },
+      {
+        "id": "F11",
+        "text": "At nine rows, tie final knot."
+      },
+      {
+        "id": "F12",
+        "text": "A cracked reed stops work."
+      },
+      {
+        "id": "F13",
+        "text": "No replacement reed is stored in loom room."
+      },
+      {
+        "id": "F14",
+        "text": "Keeper records cloth only after final knot."
+      },
+      {
+        "id": "F15",
+        "text": "Record includes row count and tension used."
+      },
+      {
+        "id": "F16",
+        "text": "Both resin straining and reed counting are prerequisites for neighboring pattern loom too."
+      }
+    ],
+    "questions": [
+      {
+        "question": "When is the cloth recorded, and what does its record contain?",
+        "answer": "Only after the final knot is tied; row count and tension used."
+      },
+      {
+        "question": "What must happen before the center band can begin?",
+        "answer": "The border must be complete."
+      }
+    ]
+  },
+  {
+    "id": "U02",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+    "source": "At the fictional Brindlefen lantern ferry, a crossing begins only when the pilot has checked the tide slate and the bell tender has lit the amber lamp. The tide check must precede lamp lighting, and both are needed before passengers board. The ferry inherits the harbor rule of carrying at most twelve baskets, while a winter crossing may locally lower that limit to eight. After boarding, the pilot counts baskets and asks whether the count is within the active limit. When it is not, the last basket is unloaded and the count is checked again; this loop ends only when the count fits. The ferry then crosses the channel and rings the arrival bell. If fog is present, the pilot also reads the west buoy before departure; if fog is absent, no buoy reading is required. A missing tide slate prevents departure even if the lamp is lit. There is no spare tide slate aboard. The landing clerk writes the final basket count after the arrival bell, not before it. The same tide-check and lamp-lighting prerequisites apply to the reed barge.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Tide slate must be checked before lamp lighting."
+      },
+      {
+        "id": "F2",
+        "text": "Amber lamp must be lit before boarding."
+      },
+      {
+        "id": "F3",
+        "text": "Tide check and lamp lighting are both required before boarding."
+      },
+      {
+        "id": "F4",
+        "text": "Default basket limit is twelve."
+      },
+      {
+        "id": "F5",
+        "text": "Winter crossing may locally override limit to eight."
+      },
+      {
+        "id": "F6",
+        "text": "After boarding, count baskets and compare with active limit."
+      },
+      {
+        "id": "F7",
+        "text": "If count exceeds limit, unload last basket and count again."
+      },
+      {
+        "id": "F8",
+        "text": "Repeat unloading/check loop until count fits."
+      },
+      {
+        "id": "F9",
+        "text": "After count fits, cross channel and ring arrival bell."
+      },
+      {
+        "id": "F10",
+        "text": "When fog is present, read west buoy before departure."
+      },
+      {
+        "id": "F11",
+        "text": "When fog absent, buoy reading is not required."
+      },
+      {
+        "id": "F12",
+        "text": "Missing tide slate prevents departure even if lamp lit."
+      },
+      {
+        "id": "F13",
+        "text": "No spare tide slate aboard."
+      },
+      {
+        "id": "F14",
+        "text": "Landing clerk writes final count after arrival bell."
+      },
+      {
+        "id": "F15",
+        "text": "Same tide and lamp prerequisites apply to reed barge."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What happens if the basket count is above the active limit?",
+        "answer": "The last basket is unloaded and the count is checked again, repeating until it fits."
+      },
+      {
+        "question": "What extra step is required when fog is present?",
+        "answer": "The pilot reads the west buoy before departure."
+      }
+    ]
+  },
+  {
+    "id": "U03",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+    "source": "The fictional glass-orchard conservatory admits a pruning crew only after the curator has warmed the seed vault and the gauge reader has measured humidity. The vault warming must happen first, but neither action alone admits the crew. The conservatory inherits a humidity target of six beads; the high-canopy room may override it to five beads during the blue-flower season. Once admitted, the crew marks each branch and tests whether its tag is legible. A legible tag sends that branch to the trim table, while an illegible tag sends it to the question bench. At the bench, the curator identifies the branch and the crew tests the tag again; if still illegible, the branch returns to the bench for another identification. The process ends when the tag becomes legible or the curator declares the branch unidentifiable. No branch is discarded during this process. The crew trims only branches at the trim table. At shift end, the gauge reader logs the humidity target and the number of branches declared unidentifiable. The vault-warming and humidity-measurement prerequisites also govern the root cellar.",
+    "maxColumns": 60,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Curator warms seed vault before crew admission."
+      },
+      {
+        "id": "F2",
+        "text": "Gauge reader measures humidity before crew admission."
+      },
+      {
+        "id": "F3",
+        "text": "Vault warming must precede humidity measurement."
+      },
+      {
+        "id": "F4",
+        "text": "Both warming and measurement are required for admission."
+      },
+      {
+        "id": "F5",
+        "text": "Default humidity target is six beads."
+      },
+      {
+        "id": "F6",
+        "text": "High-canopy room may override target to five in blue-flower season."
+      },
+      {
+        "id": "F7",
+        "text": "Crew marks each branch and tests tag legibility."
+      },
+      {
+        "id": "F8",
+        "text": "Legible tag routes branch to trim table."
+      },
+      {
+        "id": "F9",
+        "text": "Illegible tag routes branch to question bench."
+      },
+      {
+        "id": "F10",
+        "text": "At bench curator identifies branch and tag is tested again."
+      },
+      {
+        "id": "F11",
+        "text": "If still illegible, branch returns to bench for identification."
+      },
+      {
+        "id": "F12",
+        "text": "Loop ends when tag legible or curator declares branch unidentifiable."
+      },
+      {
+        "id": "F13",
+        "text": "No branch is discarded in this process."
+      },
+      {
+        "id": "F14",
+        "text": "Crew trims only branches at trim table."
+      },
+      {
+        "id": "F15",
+        "text": "Shift-end log includes humidity target and count declared unidentifiable."
+      },
+      {
+        "id": "F16",
+        "text": "Same warming and measurement prerequisites govern root cellar."
+      }
+    ],
+    "questions": [
+      {
+        "question": "When does a branch stop cycling through identification, and what happens if it remains unidentifiable?",
+        "answer": "The cycle ends when its tag is legible or the curator declares it unidentifiable; no branch is discarded, and the shift-end log counts branches declared unidentifiable."
+      },
+      {
+        "question": "Which humidity target applies in the high-canopy room during blue-flower season?",
+        "answer": "Five beads, as a local override of the six-bead default."
+      }
+    ]
+  },
+  {
+    "id": "U04",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+    "source": "In the invented town of Velis, the salt-drum ceremony begins only after the caller has chalked the eastern circle and the keeper has filled the blue bowl. The circle is chalked before the bowl is filled, and both preparations are necessary. The ceremony inherits the town's default drumbeat of five strokes; the hill ward may locally use seven strokes for its spring vigil. The caller then invites the listeners to choose either a spoken vow or a silent hand sign, but each listener must choose exactly one. The keeper records the chosen form without interpreting it. If the blue bowl is empty at the opening check, the ceremony pauses and cannot proceed; the storeroom contains no second blue bowl. When all choices are recorded, the caller sounds the active number of strokes and closes the circle. The keeper archives the choices only after closure. The archive lists the stroke count and the number of spoken vows. The eastern-circle and filled-bowl preparations are also required for the neighboring ash-drum ceremony.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Caller chalks eastern circle before keeper fills blue bowl."
+      },
+      {
+        "id": "F2",
+        "text": "Both chalking and filling are necessary to begin."
+      },
+      {
+        "id": "F3",
+        "text": "Default drumbeat is five strokes."
+      },
+      {
+        "id": "F4",
+        "text": "Hill ward may override to seven strokes for spring vigil."
+      },
+      {
+        "id": "F5",
+        "text": "Each listener chooses spoken vow or silent hand sign."
+      },
+      {
+        "id": "F6",
+        "text": "Exactly one form must be chosen per listener."
+      },
+      {
+        "id": "F7",
+        "text": "Keeper records chosen form without interpreting it."
+      },
+      {
+        "id": "F8",
+        "text": "An empty blue bowl at the opening check pauses the ceremony, which cannot proceed."
+      },
+      {
+        "id": "F9",
+        "text": "No second blue bowl in storeroom."
+      },
+      {
+        "id": "F10",
+        "text": "After all choices recorded, caller sounds active stroke count."
+      },
+      {
+        "id": "F11",
+        "text": "Caller closes circle after sounding strokes."
+      },
+      {
+        "id": "F12",
+        "text": "Keeper archives choices only after closure."
+      },
+      {
+        "id": "F13",
+        "text": "Archive lists stroke count and number of spoken vows."
+      },
+      {
+        "id": "F14",
+        "text": "Same circle and bowl preparations are required for ash-drum ceremony."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What must every listener do, and what forms are allowed?",
+        "answer": "Choose exactly one: a spoken vow or a silent hand sign."
+      },
+      {
+        "question": "What happens if the blue bowl is empty at the opening check?",
+        "answer": "The ceremony pauses and cannot proceed."
+      }
+    ]
+  }
+]

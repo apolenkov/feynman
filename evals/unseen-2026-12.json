@@ -1,0 +1,909 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "U01",
+      "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+      "source": "In the fictional craft of moon-ink weaving, a loom may open only after the dyer has strained the blue resin and the keeper has counted seven silver reeds. The dyer strains resin before the keeper counts reeds, and both actions are required before the loom opens. The loom inherits the guild's default thread tension of four marks, but the night shift may set its own tension to three marks for a single cloth. The shuttle then lays a border and a center band; the band cannot begin until the border is complete. At each pass, the weaver checks whether the band has reached nine rows. If not, the shuttle returns to the band-start and lays another row; if so, the weaver ties the final knot. A cracked reed stops work, and no replacement reed is stored in the loom room. The keeper records the completed cloth only after the final knot is tied. The record contains the cloth's row count and the tension used. Resin straining and reed counting are shared prerequisites for opening this loom and the neighboring pattern loom.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Blue resin must be strained before loom opening."
+        },
+        {
+          "id": "F2",
+          "text": "Keeper must count seven silver reeds before loom opening."
+        },
+        {
+          "id": "F3",
+          "text": "Straining and counting are both required to open loom."
+        },
+        {
+          "id": "F4",
+          "text": "Straining happens before counting."
+        },
+        {
+          "id": "F5",
+          "text": "Default thread tension is four marks."
+        },
+        {
+          "id": "F6",
+          "text": "Night shift may override tension to three marks for one cloth."
+        },
+        {
+          "id": "F7",
+          "text": "Shuttle lays border and center band."
+        },
+        {
+          "id": "F8",
+          "text": "Band starts only after border completes."
+        },
+        {
+          "id": "F9",
+          "text": "At each pass, test whether band has nine rows."
+        },
+        {
+          "id": "F10",
+          "text": "If band has not reached nine rows, shuttle returns to band-start and lays another row."
+        },
+        {
+          "id": "F11",
+          "text": "At nine rows, tie final knot."
+        },
+        {
+          "id": "F12",
+          "text": "A cracked reed stops work."
+        },
+        {
+          "id": "F13",
+          "text": "No replacement reed is stored in loom room."
+        },
+        {
+          "id": "F14",
+          "text": "Keeper records cloth only after final knot."
+        },
+        {
+          "id": "F15",
+          "text": "Record includes row count and tension used."
+        },
+        {
+          "id": "F16",
+          "text": "Both resin straining and reed counting are prerequisites for neighboring pattern loom too."
+        }
+      ],
+      "questions": [
+        {
+          "question": "When is the cloth recorded, and what does its record contain?",
+          "answer": "Only after the final knot is tied; row count and tension used."
+        },
+        {
+          "question": "What must happen before the center band can begin?",
+          "answer": "The border must be complete."
+        }
+      ]
+    },
+    {
+      "id": "U02",
+      "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+      "source": "At the fictional Brindlefen lantern ferry, a crossing begins only when the pilot has checked the tide slate and the bell tender has lit the amber lamp. The tide check must precede lamp lighting, and both are needed before passengers board. The ferry inherits the harbor rule of carrying at most twelve baskets, while a winter crossing may locally lower that limit to eight. After boarding, the pilot counts baskets and asks whether the count is within the active limit. When it is not, the last basket is unloaded and the count is checked again; this loop ends only when the count fits. The ferry then crosses the channel and rings the arrival bell. If fog is present, the pilot also reads the west buoy before departure; if fog is absent, no buoy reading is required. A missing tide slate prevents departure even if the lamp is lit. There is no spare tide slate aboard. The landing clerk writes the final basket count after the arrival bell, not before it. The same tide-check and lamp-lighting prerequisites apply to the reed barge.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Tide slate must be checked before lamp lighting."
+        },
+        {
+          "id": "F2",
+          "text": "Amber lamp must be lit before boarding."
+        },
+        {
+          "id": "F3",
+          "text": "Tide check and lamp lighting are both required before boarding."
+        },
+        {
+          "id": "F4",
+          "text": "Default basket limit is twelve."
+        },
+        {
+          "id": "F5",
+          "text": "Winter crossing may locally override limit to eight."
+        },
+        {
+          "id": "F6",
+          "text": "After boarding, count baskets and compare with active limit."
+        },
+        {
+          "id": "F7",
+          "text": "If count exceeds limit, unload last basket and count again."
+        },
+        {
+          "id": "F8",
+          "text": "Repeat unloading/check loop until count fits."
+        },
+        {
+          "id": "F9",
+          "text": "After count fits, cross channel and ring arrival bell."
+        },
+        {
+          "id": "F10",
+          "text": "When fog is present, read west buoy before departure."
+        },
+        {
+          "id": "F11",
+          "text": "When fog absent, buoy reading is not required."
+        },
+        {
+          "id": "F12",
+          "text": "Missing tide slate prevents departure even if lamp lit."
+        },
+        {
+          "id": "F13",
+          "text": "No spare tide slate aboard."
+        },
+        {
+          "id": "F14",
+          "text": "Landing clerk writes final count after arrival bell."
+        },
+        {
+          "id": "F15",
+          "text": "Same tide and lamp prerequisites apply to reed barge."
+        }
+      ],
+      "questions": [
+        {
+          "question": "What happens if the basket count is above the active limit?",
+          "answer": "The last basket is unloaded and the count is checked again, repeating until it fits."
+        },
+        {
+          "question": "What extra step is required when fog is present?",
+          "answer": "The pilot reads the west buoy before departure."
+        }
+      ]
+    },
+    {
+      "id": "U03",
+      "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+      "source": "The fictional glass-orchard conservatory admits a pruning crew only after the curator has warmed the seed vault and the gauge reader has measured humidity. The vault warming must happen first, but neither action alone admits the crew. The conservatory inherits a humidity target of six beads; the high-canopy room may override it to five beads during the blue-flower season. Once admitted, the crew marks each branch and tests whether its tag is legible. A legible tag sends that branch to the trim table, while an illegible tag sends it to the question bench. At the bench, the curator identifies the branch and the crew tests the tag again; if still illegible, the branch returns to the bench for another identification. The process ends when the tag becomes legible or the curator declares the branch unidentifiable. No branch is discarded during this process. The crew trims only branches at the trim table. At shift end, the gauge reader logs the humidity target and the number of branches declared unidentifiable. The vault-warming and humidity-measurement prerequisites also govern the root cellar.",
+      "maxColumns": 60,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Curator warms seed vault before crew admission."
+        },
+        {
+          "id": "F2",
+          "text": "Gauge reader measures humidity before crew admission."
+        },
+        {
+          "id": "F3",
+          "text": "Vault warming must precede humidity measurement."
+        },
+        {
+          "id": "F4",
+          "text": "Both warming and measurement are required for admission."
+        },
+        {
+          "id": "F5",
+          "text": "Default humidity target is six beads."
+        },
+        {
+          "id": "F6",
+          "text": "High-canopy room may override target to five in blue-flower season."
+        },
+        {
+          "id": "F7",
+          "text": "Crew marks each branch and tests tag legibility."
+        },
+        {
+          "id": "F8",
+          "text": "Legible tag routes branch to trim table."
+        },
+        {
+          "id": "F9",
+          "text": "Illegible tag routes branch to question bench."
+        },
+        {
+          "id": "F10",
+          "text": "At bench curator identifies branch and tag is tested again."
+        },
+        {
+          "id": "F11",
+          "text": "If still illegible, branch returns to bench for identification."
+        },
+        {
+          "id": "F12",
+          "text": "Loop ends when tag legible or curator declares branch unidentifiable."
+        },
+        {
+          "id": "F13",
+          "text": "No branch is discarded in this process."
+        },
+        {
+          "id": "F14",
+          "text": "Crew trims only branches at trim table."
+        },
+        {
+          "id": "F15",
+          "text": "Shift-end log includes humidity target and count declared unidentifiable."
+        },
+        {
+          "id": "F16",
+          "text": "Same warming and measurement prerequisites govern root cellar."
+        }
+      ],
+      "questions": [
+        {
+          "question": "When does a branch stop cycling through identification, and what happens if it remains unidentifiable?",
+          "answer": "The cycle ends when its tag is legible or the curator declares it unidentifiable; no branch is discarded, and the shift-end log counts branches declared unidentifiable."
+        },
+        {
+          "question": "Which humidity target applies in the high-canopy room during blue-flower season?",
+          "answer": "Five beads, as a local override of the six-bead default."
+        }
+      ]
+    },
+    {
+      "id": "U04",
+      "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+      "source": "In the invented town of Velis, the salt-drum ceremony begins only after the caller has chalked the eastern circle and the keeper has filled the blue bowl. The circle is chalked before the bowl is filled, and both preparations are necessary. The ceremony inherits the town's default drumbeat of five strokes; the hill ward may locally use seven strokes for its spring vigil. The caller then invites the listeners to choose either a spoken vow or a silent hand sign, but each listener must choose exactly one. The keeper records the chosen form without interpreting it. If the blue bowl is empty at the opening check, the ceremony pauses and cannot proceed; the storeroom contains no second blue bowl. When all choices are recorded, the caller sounds the active number of strokes and closes the circle. The keeper archives the choices only after closure. The archive lists the stroke count and the number of spoken vows. The eastern-circle and filled-bowl preparations are also required for the neighboring ash-drum ceremony.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Caller chalks eastern circle before keeper fills blue bowl."
+        },
+        {
+          "id": "F2",
+          "text": "Both chalking and filling are necessary to begin."
+        },
+        {
+          "id": "F3",
+          "text": "Default drumbeat is five strokes."
+        },
+        {
+          "id": "F4",
+          "text": "Hill ward may override to seven strokes for spring vigil."
+        },
+        {
+          "id": "F5",
+          "text": "Each listener chooses spoken vow or silent hand sign."
+        },
+        {
+          "id": "F6",
+          "text": "Exactly one form must be chosen per listener."
+        },
+        {
+          "id": "F7",
+          "text": "Keeper records chosen form without interpreting it."
+        },
+        {
+          "id": "F8",
+          "text": "An empty blue bowl at the opening check pauses the ceremony, which cannot proceed."
+        },
+        {
+          "id": "F9",
+          "text": "No second blue bowl in storeroom."
+        },
+        {
+          "id": "F10",
+          "text": "After all choices recorded, caller sounds active stroke count."
+        },
+        {
+          "id": "F11",
+          "text": "Caller closes circle after sounding strokes."
+        },
+        {
+          "id": "F12",
+          "text": "Keeper archives choices only after closure."
+        },
+        {
+          "id": "F13",
+          "text": "Archive lists stroke count and number of spoken vows."
+        },
+        {
+          "id": "F14",
+          "text": "Same circle and bowl preparations are required for ash-drum ceremony."
+        }
+      ],
+      "questions": [
+        {
+          "question": "What must every listener do, and what forms are allowed?",
+          "answer": "Choose exactly one: a spoken vow or a silent hand sign."
+        },
+        {
+          "question": "What happens if the blue bowl is empty at the opening check?",
+          "answer": "The ceremony pauses and cannot proceed."
+        }
+      ]
+    },
+    {
+      "id": "U05",
+      "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+      "source": "The fictional cloud-kiln at Orra Bay accepts a firing batch only after the mason has sealed the roof vent and the apprentice has tested the clay token. Sealing comes before testing, and both checks are required. The kiln inherits the guild heat setting of amber; a salt-glaze batch may override it to pale green. The operator loads the batch and selects either a covered cooling tray or an open stone shelf. The selected surface must be recorded before firing begins. During firing, the operator checks the flame window every turn. If the flame is uneven, the operator adjusts the lower damper and checks the window again; this repeats until the flame is even. Then the operator fires the batch to the selected heat setting and lets it cool on the recorded surface. A failed clay-token test blocks firing, and the workshop has no spare token. The ledger is completed after cooling and lists the heat setting and cooling surface. Roof sealing and token testing are also prerequisites for the small test kiln.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Mason seals roof vent before apprentice tests clay token."
+        },
+        {
+          "id": "F2",
+          "text": "Both checks required for batch acceptance."
+        },
+        {
+          "id": "F3",
+          "text": "Default heat setting is amber."
+        },
+        {
+          "id": "F4",
+          "text": "Salt-glaze batch may override setting to pale green."
+        },
+        {
+          "id": "F5",
+          "text": "Operator loads batch and selects covered tray or open shelf."
+        },
+        {
+          "id": "F6",
+          "text": "Exactly one cooling surface is selected."
+        },
+        {
+          "id": "F7",
+          "text": "Surface recorded before firing."
+        },
+        {
+          "id": "F8",
+          "text": "Operator checks flame window every turn during firing."
+        },
+        {
+          "id": "F9",
+          "text": "Uneven flame causes lower damper adjustment and another check."
+        },
+        {
+          "id": "F10",
+          "text": "Repeat until flame is even."
+        },
+        {
+          "id": "F11",
+          "text": "Fire batch to selected heat setting."
+        },
+        {
+          "id": "F12",
+          "text": "Cool batch on recorded surface."
+        },
+        {
+          "id": "F13",
+          "text": "Failed token test blocks firing."
+        },
+        {
+          "id": "F14",
+          "text": "No spare token in workshop."
+        },
+        {
+          "id": "F15",
+          "text": "After cooling, ledger lists heat setting and cooling surface."
+        },
+        {
+          "id": "F16",
+          "text": "Roof-seal and token-test prerequisites also apply to small test kiln."
+        }
+      ],
+      "questions": [
+        {
+          "question": "What causes the flame-window adjustment cycle to repeat?",
+          "answer": "An uneven flame; the operator adjusts the lower damper and checks again until the flame is even."
+        },
+        {
+          "question": "What must be recorded before firing begins?",
+          "answer": "The selected cooling surface."
+        }
+      ]
+    },
+    {
+      "id": "U06",
+      "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+      "source": "At the imaginary Nacre Archive, a map may enter restoration only after the reader has matched its shell label and the conservator has checked the humidity dial. Matching the label precedes the dial check, and both are required. The archive inherits a humidity setting of seven droplets; the east cabinet may locally use six during monsoon weeks. The reader then classifies the map as either folded or flat and routes it to the matching cradle. Before treatment, the conservator checks whether the ink is stable. Stable ink proceeds to brushing; unstable ink proceeds to the isolation drawer. The drawer is checked each morning until the ink is stable, then the map returns to brushing. If the ink never stabilizes, restoration remains paused. There is no spare humidity dial in the archive. After brushing, the reader records the map class and humidity setting. The label match and dial check also gate entry to the shell-scroll room.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Reader matches shell label before conservator checks humidity dial."
+        },
+        {
+          "id": "F2",
+          "text": "Both label matching and dial checking required for restoration entry."
+        },
+        {
+          "id": "F3",
+          "text": "Default humidity setting seven droplets."
+        },
+        {
+          "id": "F4",
+          "text": "East cabinet may locally use six during monsoon weeks."
+        },
+        {
+          "id": "F5",
+          "text": "Reader classifies map as folded or flat."
+        },
+        {
+          "id": "F6",
+          "text": "Map routes to matching cradle."
+        },
+        {
+          "id": "F7",
+          "text": "Before treatment, conservator checks ink stability."
+        },
+        {
+          "id": "F8",
+          "text": "Stable ink proceeds to brushing."
+        },
+        {
+          "id": "F9",
+          "text": "Unstable ink goes to isolation drawer."
+        },
+        {
+          "id": "F10",
+          "text": "Drawer checked each morning until ink stable."
+        },
+        {
+          "id": "F11",
+          "text": "When stable, map returns to brushing."
+        },
+        {
+          "id": "F12",
+          "text": "If ink never stabilizes, restoration stays paused."
+        },
+        {
+          "id": "F13",
+          "text": "No spare humidity dial in archive."
+        },
+        {
+          "id": "F14",
+          "text": "After brushing, reader records map class and humidity setting."
+        },
+        {
+          "id": "F15",
+          "text": "Same label and dial checks gate shell-scroll room."
+        }
+      ],
+      "questions": [
+        {
+          "question": "What happens if the ink never stabilizes?",
+          "answer": "Restoration remains paused."
+        },
+        {
+          "question": "When does an unstable map return to brushing?",
+          "answer": "After a morning drawer check finds the ink stable."
+        }
+      ]
+    },
+    {
+      "id": "U07",
+      "prompt": "Which single skiff can depart first under the posted launch rules?",
+      "source": "At the fictional Lumen reed regatta, the launch board names three skiffs: Aster, Brume, and Cinder. A skiff may depart only if its pilot badge is current, its hull inspection is signed, and its crew count is no greater than four. The river gate opens at the third bell, and no skiff may depart before that bell. Aster has a current badge and signed inspection, carries four crew, and is ready at the third bell. Brume has a current badge, a signed inspection, and three crew, but arrives after the third bell. Cinder has a signed inspection and two crew, but its pilot badge expired yesterday. A skiff that misses any launch condition waits for the next regatta; the board does not waive conditions.",
+      "maxColumns": 60,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "The named skiffs are Aster, Brume, and Cinder."
+        },
+        {
+          "id": "F2",
+          "text": "Departure requires a current pilot badge."
+        },
+        {
+          "id": "F3",
+          "text": "Departure requires a signed hull inspection."
+        },
+        {
+          "id": "F4",
+          "text": "Crew count must be no greater than four."
+        },
+        {
+          "id": "F5",
+          "text": "No skiff departs before the third bell."
+        },
+        {
+          "id": "F6",
+          "text": "Aster's pilot badge is current."
+        },
+        {
+          "id": "F7",
+          "text": "Aster's hull inspection is signed."
+        },
+        {
+          "id": "F8",
+          "text": "Aster has four crew."
+        },
+        {
+          "id": "F9",
+          "text": "Aster is ready at the third bell."
+        },
+        {
+          "id": "F10",
+          "text": "Brume's pilot badge is current."
+        },
+        {
+          "id": "F11",
+          "text": "Brume's hull inspection is signed."
+        },
+        {
+          "id": "F12",
+          "text": "Brume has three crew."
+        },
+        {
+          "id": "F13",
+          "text": "Brume arrives after the third bell."
+        },
+        {
+          "id": "F14",
+          "text": "Cinder's hull inspection is signed."
+        },
+        {
+          "id": "F15",
+          "text": "Cinder has two crew."
+        },
+        {
+          "id": "F16",
+          "text": "Cinder's pilot badge expired yesterday."
+        },
+        {
+          "id": "F17",
+          "text": "A skiff missing a launch condition waits for the next regatta; conditions are not waived."
+        }
+      ],
+      "questions": [
+        {
+          "question": "Which single skiff can depart first under the posted launch rules?",
+          "answer": "Aster; it alone satisfies the current-badge, signed-inspection, crew-limit, and third-bell readiness requirements."
+        },
+        {
+          "question": "Why does Brume fail the third-bell launch decision?",
+          "answer": "It arrives after the third bell."
+        },
+        {
+          "question": "Which four checks determine launch eligibility?",
+          "answer": "Current pilot badge, signed hull inspection, crew count no greater than four, and readiness at the third bell."
+        }
+      ]
+    },
+    {
+      "id": "U08",
+      "prompt": "How many moon-casks can the cellar certify today?",
+      "source": "At the invented Oriole cellar, today's certification requires a cask to be sealed, to have a readable batch mark, and to contain at least eight measures of moon-pear syrup. The inventory lists five casks. Cask Alder is sealed, its mark is readable, and it contains eight measures. Cask Birch contains seven measures. Cask Cedar's seal is broken. Cask Dune's batch mark is unreadable. Cask Elm is sealed, readable, and contains eleven measures. Each condition is mandatory, and a cask failing any one condition is not certified. The cellar clerk checks seal, mark, and measure count separately before issuing a certificate. The clerk issues one certificate per cask that passes all three checks. Each cask can earn at most one certificate.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Certification requires a sealed cask."
+        },
+        {
+          "id": "F2",
+          "text": "Certification requires a readable batch mark."
+        },
+        {
+          "id": "F3",
+          "text": "Certification requires at least eight measures."
+        },
+        {
+          "id": "F4",
+          "text": "Alder meets all three certification conditions."
+        },
+        {
+          "id": "F5",
+          "text": "Birch fails the eight-measure minimum."
+        },
+        {
+          "id": "F6",
+          "text": "Cedar has a broken seal."
+        },
+        {
+          "id": "F7",
+          "text": "Dune has an unreadable batch mark."
+        },
+        {
+          "id": "F8",
+          "text": "Elm meets all three certification conditions."
+        },
+        {
+          "id": "F9",
+          "text": "Every condition is mandatory; failing any one condition disqualifies a cask."
+        },
+        {
+          "id": "F10",
+          "text": "Clerk checks each of the three conditions separately."
+        },
+        {
+          "id": "F11",
+          "text": "One certificate is issued for each cask passing all checks."
+        },
+        {
+          "id": "F12",
+          "text": "Each cask can earn at most one certificate."
+        }
+      ],
+      "questions": [
+        {
+          "question": "How many moon-casks can the cellar certify today?",
+          "answer": "Two casks: Alder and Elm."
+        },
+        {
+          "question": "Which condition disqualifies each of the three rejected casks?",
+          "answer": "Birch is below the measure minimum, Cedar has a broken seal, and Dune has an unreadable mark."
+        },
+        {
+          "question": "Why do Alder and Elm qualify?",
+          "answer": "Each is sealed, has a readable mark, and contains at least eight measures."
+        }
+      ]
+    },
+    {
+      "id": "U09",
+      "prompt": "What signal interval should the east terrace use for tonight’s frost vigil?",
+      "source": "The fictional Tern Choir sets one signal interval for each performance space. The choir-wide inherited interval is six beats. The east terrace has a standing local override of five beats for frost vigils, while its ordinary performances use the inherited interval. Tonight's event is a frost vigil on the east terrace. The west arch has a separate override of four beats for all night performances, but tonight's event is not at the west arch. The bell captain applies the most specific setting that matches both the space and event type. A setting for another space does not carry across the choir. If no local override matches, the inherited setting remains in force. A local override applies for the entire matching performance, and this setting governs tonight's vigil.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "The inherited choir-wide interval is six beats."
+        },
+        {
+          "id": "F2",
+          "text": "East terrace locally overrides to five beats for frost vigils."
+        },
+        {
+          "id": "F3",
+          "text": "East terrace ordinary performances use inherited interval."
+        },
+        {
+          "id": "F4",
+          "text": "Tonight is a frost vigil."
+        },
+        {
+          "id": "F5",
+          "text": "Tonight's space is east terrace."
+        },
+        {
+          "id": "F6",
+          "text": "West arch separately overrides to four beats for all night performances."
+        },
+        {
+          "id": "F7",
+          "text": "Tonight is not at west arch."
+        },
+        {
+          "id": "F8",
+          "text": "Captain applies the most specific setting matching both space and event type."
+        },
+        {
+          "id": "F9",
+          "text": "Settings for another space do not carry across."
+        },
+        {
+          "id": "F10",
+          "text": "If no matching local override exists, inherited setting applies."
+        },
+        {
+          "id": "F11",
+          "text": "A matching local override applies for the entire performance."
+        }
+      ],
+      "questions": [
+        {
+          "question": "What signal interval should the east terrace use for tonight’s frost vigil?",
+          "answer": "Five beats, because the east-terrace frost-vigil override matches both tonight’s space and event."
+        },
+        {
+          "question": "When would the east terrace use the inherited interval instead?",
+          "answer": "For an ordinary performance, because the east-terrace frost-vigil override would not match."
+        },
+        {
+          "question": "How long does the matching local override apply?",
+          "answer": "For the entire matching performance."
+        }
+      ]
+    },
+    {
+      "id": "U10",
+      "prompt": "Which artisan is the only possible maker of the unsigned blue canopy?",
+      "source": "In the fictional town of Merrow, exactly one of artisans Iven, Jori, and Kessa made the blue canopy, and each artisan made exactly one of the three objects: the blue canopy, the brass screen, or the paper arch. The maker's name tag is missing from the canopy. The workshop book establishes that Iven made neither the brass screen nor the paper arch. Jori made the brass screen. Kessa did not make the blue canopy. No object was made jointly, and the workshop book lists all three makers and all three objects without error. An artisan who made the brass screen cannot also have made the canopy because each person made exactly one object. The missing tag cannot be used as evidence. The curator must identify the canopy maker from the workshop book alone. These are the complete maker constraints for the three objects; there are no additional artisans or objects. The curator relies on the workshop book rather than the missing tag.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Exactly one of Iven, Jori, Kessa made the blue canopy."
+        },
+        {
+          "id": "F2",
+          "text": "Each artisan made exactly one of the three objects."
+        },
+        {
+          "id": "F3",
+          "text": "The objects are blue canopy, brass screen, and paper arch."
+        },
+        {
+          "id": "F4",
+          "text": "Iven made neither brass screen nor paper arch."
+        },
+        {
+          "id": "F5",
+          "text": "Jori made brass screen."
+        },
+        {
+          "id": "F6",
+          "text": "Kessa did not make blue canopy."
+        },
+        {
+          "id": "F7",
+          "text": "No object was made jointly."
+        },
+        {
+          "id": "F8",
+          "text": "Workshop book lists all makers and objects accurately."
+        },
+        {
+          "id": "F9",
+          "text": "A maker of brass screen cannot also be canopy maker."
+        },
+        {
+          "id": "F10",
+          "text": "Missing name tag is not evidence."
+        },
+        {
+          "id": "F11",
+          "text": "There are no additional artisans or objects."
+        },
+        {
+          "id": "F12",
+          "text": "Identification must follow every listed constraint."
+        }
+      ],
+      "questions": [
+        {
+          "question": "Which artisan is the only possible maker of the unsigned blue canopy?",
+          "answer": "Iven. Iven made neither alternative object, so the one-object rule leaves the blue canopy; Jori made the brass screen and Kessa is explicitly excluded."
+        },
+        {
+          "question": "Which fact directly excludes Kessa from being the canopy maker?",
+          "answer": "Kessa did not make the blue canopy."
+        },
+        {
+          "question": "Why can Iven not have made either of the other objects?",
+          "answer": "The workshop book says Iven made neither the brass screen nor the paper arch."
+        }
+      ]
+    },
+    {
+      "id": "U11",
+      "prompt": "Which recording may be copied into the dawn catalogue?",
+      "source": "At the fictional Glassharp Pavilion, the conservator selects recordings for the dawn catalogue. A recording may be copied only when it was captured after dusk and contains a low tone. Any recording containing an alarm note is barred, even if it meets the time and tone conditions. The three candidates are Moss, Reed, and Flint. Moss was captured after dusk, contains a low tone, and has no alarm note. Reed was captured after dusk and contains a low tone, but it includes an alarm note. Flint contains a low tone and has no alarm note, but it was captured before dusk. The conservator applies all three conditions to each candidate; satisfying the time and tone rule does not cancel the alarm exclusion. The catalogue accepts only recordings that pass every condition, and no exception may be granted. ",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Copying requires capture after dusk."
+        },
+        {
+          "id": "F2",
+          "text": "Copying requires a low tone."
+        },
+        {
+          "id": "F3",
+          "text": "Any alarm note bars copying."
+        },
+        {
+          "id": "F4",
+          "text": "Moss was captured after dusk."
+        },
+        {
+          "id": "F5",
+          "text": "Moss contains a low tone."
+        },
+        {
+          "id": "F6",
+          "text": "Moss has no alarm note."
+        },
+        {
+          "id": "F7",
+          "text": "Reed was captured after dusk and contains a low tone."
+        },
+        {
+          "id": "F8",
+          "text": "Reed includes an alarm note."
+        },
+        {
+          "id": "F9",
+          "text": "Flint contains a low tone and has no alarm note."
+        },
+        {
+          "id": "F10",
+          "text": "Flint was captured before dusk."
+        },
+        {
+          "id": "F11",
+          "text": "A candidate must pass every condition, with no exception."
+        }
+      ],
+      "questions": [
+        {
+          "question": "Which recording may be copied into the dawn catalogue?",
+          "answer": "Moss; it was captured after dusk, has a low tone, and contains no alarm note."
+        },
+        {
+          "question": "Which sound feature bars Reed from copying despite its capture time and low tone?",
+          "answer": "Its alarm note bars copying."
+        },
+        {
+          "question": "Which two conditions does Flint meet, and which does it fail?",
+          "answer": "It has a low tone and no alarm note, but it was captured before dusk."
+        }
+      ]
+    },
+    {
+      "id": "U12",
+      "prompt": "How many lantern tokens remain unassigned after both pledges and all boat assignments?",
+      "source": "At the imaginary Vesper quay, the token steward begins with twenty lantern tokens. The keeper's pledge reserves seven tokens, and the pilot's pledge reserves five. Pledges are honored before any public allocation. The steward then assigns three tokens to each registered boat, and exactly two boats are registered. No other pledge, boat, or allocation is listed for this evening. A token can be counted in only one allocation, and reserved tokens are not available for boat assignments. The steward subtracts all honored pledges and boat assignments from the starting stock to determine the unassigned balance. The list is complete and no tokens are added or lost during assignment. Each pledge and boat allocation is subtracted once from the starting stock.",
+      "maxColumns": 80,
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Starting stock is twenty lantern tokens."
+        },
+        {
+          "id": "F2",
+          "text": "Keeper's pledge reserves seven tokens."
+        },
+        {
+          "id": "F3",
+          "text": "Pilot's pledge reserves five tokens."
+        },
+        {
+          "id": "F4",
+          "text": "Pledges are honored before public allocation."
+        },
+        {
+          "id": "F5",
+          "text": "Three tokens are assigned to each registered boat."
+        },
+        {
+          "id": "F6",
+          "text": "Exactly two boats are registered."
+        },
+        {
+          "id": "F7",
+          "text": "No other pledge, boat, or allocation exists for evening."
+        },
+        {
+          "id": "F8",
+          "text": "Each token can be counted in only one allocation."
+        },
+        {
+          "id": "F9",
+          "text": "Reserved tokens cannot be used for boat assignments."
+        },
+        {
+          "id": "F10",
+          "text": "Unassigned balance equals starting stock minus pledges and boat assignments."
+        },
+        {
+          "id": "F11",
+          "text": "No tokens are added or lost during assignment."
+        }
+      ],
+      "questions": [
+        {
+          "question": "How many lantern tokens remain unassigned after both pledges and all boat assignments?",
+          "answer": "Two tokens remain unassigned: 20 − 7 − 5 − (3 × 2) = 2."
+        },
+        {
+          "question": "How many tokens go to registered boats in total?",
+          "answer": "Six tokens: three for each of two boats."
+        },
+        {
+          "question": "How many tokens are committed to pledges before boat assignment?",
+          "answer": "Twelve tokens: seven for the keeper and five for the pilot."
+        }
+      ]
+    }
+  ]
+}
