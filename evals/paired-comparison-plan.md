@@ -74,8 +74,8 @@ judge generates answers. The frozen judge identifiers are `claude-sonnet-5-5`
 
 | Set | Tasks | Role |
 |---|---:|---|
-| U01–U12, new file `evals/unseen-tasks.json` | 12 | Primary |
-| A01–A14, [`ascii-transformation.json`](ascii-transformation.json) | 14 | Seen; regression check |
+| U01–U12, new set [`unseen-tasks/`](unseen-tasks/) | 12 | Primary |
+| A01–A14, [`ascii-transformation/`](ascii-transformation/) | 14 | Seen; regression check |
 | R13–R20, the suppression cases in [`evals.json`](evals.json) | 8 | Suppression gate, `skill` arm only |
 
 The skill was revised against A01–A14 on 2026-09-05 and 2026-09-06, and the
@@ -89,7 +89,7 @@ add.
 The author of U01–U12 receives only this section. The author is not a judge
 and has not read `SKILL.md`, the rest of this plan or the earlier reports.
 
-- Write twelve tasks in the JSON schema of `evals/ascii-transformation.json`
+- Write twelve tasks in the JSON schema of `evals/ascii-transformation/`
   with IDs U01–U12.
 - Six tasks use the prompt of A01 and ask to convert the whole source. The
   other six ask one question about the source that needs facts from more than

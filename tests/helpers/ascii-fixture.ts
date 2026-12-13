@@ -61,7 +61,10 @@ export function fixture(): TestFixture {
   const temporaryRoot = path.join(base, 'temporary');
   const authSource = path.join(base, 'auth.json');
   fs.mkdirSync(temporaryRoot, { recursive: true });
-  write(path.join(root, 'evals', 'ascii-transformation.json'), `${JSON.stringify(asciiTasks())}\n`);
+  write(
+    path.join(root, 'evals', 'ascii-transformation', 'A01-A14.json'),
+    `${JSON.stringify(asciiTasks().tasks)}\n`,
+  );
   write(path.join(root, 'evals', 'evals.json'), `${JSON.stringify(originalTasks())}\n`);
   write(path.join(root, 'evals', 'ascii-transformation-protocol.md'), 'frozen protocol\n');
   write(path.join(root, '.agents', 'plugins', 'marketplace.json'), '{"name":"fixture"}\n');

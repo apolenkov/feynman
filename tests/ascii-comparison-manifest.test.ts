@@ -14,6 +14,7 @@ import {
   parseUnseenFixture,
 } from '../scripts/ascii-comparison-plan.ts';
 import { newManifest, sourceFileHashes } from '../scripts/ascii-evidence.ts';
+import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
 
 const ROOT = path.join(import.meta.dirname, '..');
 
@@ -62,7 +63,7 @@ function manifest(
 }
 
 describe('manifest activation per mode', () => {
-  const asciiTasks = parseAsciiFixture(readFixture('evals', 'ascii-transformation.json'));
+  const asciiTasks = parseAsciiFixture(readAsciiFixture(ROOT));
   const suppressionTasks = parseSuppressionFixture(readFixture('evals', 'evals.json'));
 
   it('records every U and A skill call of the comparison as explicitly activated', () => {

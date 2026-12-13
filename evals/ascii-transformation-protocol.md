@@ -8,7 +8,7 @@ them. Existing `evals/evals.json` and failure reports remain unchanged.
 
 ## Frozen inputs and scope
 
-Use all 14 tasks in `ascii-transformation.json`. Every fact is mandatory;
+Use all 14 tasks in `ascii-transformation/`. Every fact is mandatory;
 questions sample multiple relationships but never reduce the factual denominator.
 Each task includes genuinely continuous prose, atomic gold claims, two or three
 hidden reading questions, and an 80-column budget except A13's 60-column budget.

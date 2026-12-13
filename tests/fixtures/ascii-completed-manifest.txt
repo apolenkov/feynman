@@ -10,7 +10,7 @@
   "sourceDiffHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "sourceHash": "052d03398fedde94fa3cf9b15f6b26b7e2125f3e78665f851ee822bf735c7014",
   "runnerHash": "<runnerHash>",
-  "asciiFixtureHash": "1cd9a43391e15ecd7eaf4f8ead7ac2e4d19a1966b7588a64a4189e78fa516ed8",
+  "asciiFixtureHash": "f0151d07c0a7a70913695ccc99964203c49188fd6a6a670d79205510ca06a269",
   "suppressionFixtureHash": "92b854be385ba79b77014da671ec553315368e9b54364e7d3662d9cbe9410c6f",
   "protocolHash": "fbe74cdf635806fdf7175a2a72cae71425c246288fba05ea0c4029786dfcc73d",
   "promptTemplateHash": "2eba57d0d708772e8b6b95e2e0e81bc51fb56c98f7999e817a9cc52930580309",
