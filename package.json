@@ -40,6 +40,7 @@
     ".agents/",
     "plugins/",
     "docs/lint-rules.md",
+    "docs/lint-rules-structure.md",
     "examples/",
     "install.sh",
     "uninstall.sh",

@@ -36,6 +36,7 @@ describe('package metadata', () => {
       'hooks/',
       'rules/',
       'docs/lint-rules.md',
+      'docs/lint-rules-structure.md',
       'examples/',
       'README.md',
     ]) {
@@ -43,7 +44,7 @@ describe('package metadata', () => {
     }
     assert.deepEqual(
       files.filter((entry) => entry.startsWith('docs')),
-      ['docs/lint-rules.md'],
+      ['docs/lint-rules.md', 'docs/lint-rules-structure.md'],
       'lint output links to the rules reference; other docs stay in the repository',
     );
     assert.equal(
