@@ -44,6 +44,7 @@ export const COMPARISON_FREEZE_INPUTS = [
   'scripts/ascii-execution.ts',
   'scripts/ascii-evaluation-options.ts',
   'scripts/ascii-width.ts',
+  'scripts/eval-fixtures.ts',
   'scripts/evaluate-ascii.ts',
   'scripts/evaluate.ts',
   'scripts/evaluation-tasks.ts',

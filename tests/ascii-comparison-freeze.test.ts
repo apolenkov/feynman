@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
+import ts from 'typescript';
 import {
   COMPARISON_FREEZE_INPUTS,
   COMPARISON_GENERATING_MODEL,
@@ -118,5 +119,30 @@ describe('paired comparison freeze', () => {
     const incomplete = path.join(root, 'freeze-incomplete.json');
     fs.writeFileSync(incomplete, JSON.stringify({ ...freeze, hashes: {} }));
     assert.throws(() => readComparisonFreeze(incomplete), /incomplete/u);
+  });
+});
+
+describe('comparison freeze coverage', () => {
+  it('hashes every local module the comparison commands import', () => {
+    const root = path.join(import.meta.dirname, '..');
+    const entries = [
+      'scripts/evaluate-ascii.ts',
+      'scripts/ascii-judge.ts',
+      'scripts/ascii-judge-packets.ts',
+      'scripts/ascii-judge-results.ts',
+      'scripts/ascii-comparison-freeze.ts',
+    ];
+    const modules = new Set(entries.map((entry) => path.join(root, entry)));
+    for (const file of modules) {
+      const { importedFiles } = ts.preProcessFile(fs.readFileSync(file, 'utf8'));
+      for (const { fileName } of importedFiles) {
+        if (fileName.startsWith('.')) modules.add(path.resolve(path.dirname(file), fileName));
+      }
+    }
+    const frozen = new Set<string>(COMPARISON_FREEZE_INPUTS);
+    const missing = [...modules]
+      .map((file) => path.relative(root, file).split(path.sep).join('/'))
+      .filter((file) => !frozen.has(file));
+    assert.deepEqual(missing, []);
   });
 });
