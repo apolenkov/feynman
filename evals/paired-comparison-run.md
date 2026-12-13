@@ -7,7 +7,7 @@ Use the clean source revision recorded in the run freeze. It must include the ru
 From the repository root, check the exact dataset bytes, install the locked dependencies and check Codex connectivity in the same environment the runner will inherit.
 
 ```sh
-(cd evals && shasum -a 256 -c unseen-2026-12.json.sha256)
+(cd evals && shasum -a 256 -c unseen-tasks.json.sha256)
 npm ci
 codex doctor --network-only
 ```

@@ -564,7 +564,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
   let unseenFixtureText: string | null = null;
   let fullPlan: readonly GenerationCall[];
   if (comparison) {
-    const unseenFixturePath = path.join(root, 'evals', 'unseen-2026-12.json');
+    const unseenFixturePath = path.join(root, 'evals', 'unseen-tasks.json');
     if (!fs.existsSync(unseenFixturePath)) {
       throw new Error(`Missing paired-comparison fixture: ${unseenFixturePath}`);
     }

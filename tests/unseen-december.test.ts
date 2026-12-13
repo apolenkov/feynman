@@ -8,7 +8,7 @@ import { parseUnseenFixture } from '../scripts/ascii-comparison-plan.ts';
 
 test('December primary tasks reproduce their checksum and author brief', () => {
   const read = (name: string) => readFileSync(new URL(`../evals/${name}`, import.meta.url), 'utf8');
-  const filename = 'unseen-2026-12.json';
+  const filename = 'unseen-tasks.json';
   const fixture = read(filename);
   assert.equal(renderUnseenFixture(), fixture);
   const digest = createHash('sha256').update(fixture).digest('hex');

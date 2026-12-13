@@ -19,7 +19,7 @@ export const COMPARISON_FREEZE_INPUTS = [
   JUDGE_INSTRUCTIONS,
   'plugins/feynman/skills/feynman/SKILL.md',
   'evals/README.md',
-  'evals/unseen-2026-12.json',
+  'evals/unseen-tasks.json',
   'evals/ascii-transformation.json',
   'evals/evals.json',
   'README.md',

@@ -141,22 +141,22 @@ function validatedUnseenTask(value: unknown, expectedId: string): UnseenTask {
 }
 
 /**
- * Reads `evals/unseen-2026-12.json`. IDs must be the exact ordered U01-U12 set,
+ * Reads `evals/unseen-tasks.json`. IDs must be the exact ordered U01-U12 set,
  * and every task must carry prompt, source, maxColumns, fact records and
  * question records.
  */
 export function parseUnseenFixture(text: string): readonly UnseenTask[] {
   const parsed: unknown = JSON.parse(text);
   if (!isRecord(parsed) || parsed['version'] !== 1 || !Array.isArray(parsed['tasks'])) {
-    throw new Error('Invalid evals/unseen-2026-12.json: expected version 1 and tasks');
+    throw new Error('Invalid evals/unseen-tasks.json: expected version 1 and tasks');
   }
   const tasks: readonly unknown[] = parsed['tasks'];
   if (tasks.length !== UNSEEN_TASK_IDS.length) {
-    throw new Error('Invalid evals/unseen-2026-12.json: expected exactly 12 tasks');
+    throw new Error('Invalid evals/unseen-tasks.json: expected exactly 12 tasks');
   }
   return tasks.map((value: unknown, index): UnseenTask => {
     const expectedId = UNSEEN_TASK_IDS[index];
-    if (expectedId === undefined) throw new Error('Invalid evals/unseen-2026-12.json');
+    if (expectedId === undefined) throw new Error('Invalid evals/unseen-tasks.json');
     return validatedUnseenTask(value, expectedId);
   });
 }
