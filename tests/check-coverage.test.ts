@@ -106,7 +106,7 @@ describe('coverage gate', () => {
         fs.writeFileSync(target, 'export {};\n');
       }
       fs.writeFileSync(path.join(root, 'bin', 'ignored.js'), 'export {};\n');
-      fs.writeFileSync(path.join(root, 'eslint.config.mjs'), 'export default [];\n');
+      fs.writeFileSync(path.join(root, 'eslint.config.ts'), 'export default [];\n');
       fs.mkdirSync(path.join(root, 'lib', 'nested'), { recursive: true });
       fs.writeFileSync(path.join(root, 'lib', 'nested', 'child.ts'), 'export {};\n');
 
@@ -120,7 +120,7 @@ describe('coverage gate', () => {
       assert.deepEqual(productionSourceFiles(path.join(root, 'missing')), []);
       assert.deepEqual(coverageSourceFiles(root), [
         'bin/entry.ts',
-        'eslint.config.mjs',
+        'eslint.config.ts',
         'hooks/start.ts',
         'lib/core.ts',
         'lib/nested/child.ts',
@@ -128,20 +128,20 @@ describe('coverage gate', () => {
       ]);
       assert.deepEqual(
         coverageScope(
-          'SF:bin/entry.ts\nLF:1\nLH:1\nend_of_record\nSF:eslint.config.mjs\nLF:1\nLH:1\nend_of_record\n',
+          'SF:bin/entry.ts\nLF:1\nLH:1\nend_of_record\nSF:eslint.config.ts\nLF:1\nLH:1\nend_of_record\n',
           root,
         ),
         {
           coverage: { hit: 2, found: 2, percentage: 100 },
           coverageFiles: [
             'bin/entry.ts',
-            'eslint.config.mjs',
+            'eslint.config.ts',
             'hooks/start.ts',
             'lib/core.ts',
             'lib/nested/child.ts',
             'scripts/tool.ts',
           ],
-          lcovFiles: ['bin/entry.ts', 'eslint.config.mjs'],
+          lcovFiles: ['bin/entry.ts', 'eslint.config.ts'],
           missingCoverageFiles: [
             'hooks/start.ts',
             'lib/core.ts',
@@ -163,7 +163,7 @@ describe('coverage gate', () => {
         assertCompleteCoverageScope(
           coverageScope('SF:bin/entry.ts\nLF:1\nLH:1\nend_of_record\n', root),
         );
-      }, /coverage sources absent from LCOV: eslint\.config\.mjs, hooks\/start\.ts, lib\/core\.ts, lib\/nested\/child\.ts, scripts\/tool\.ts/);
+      }, /coverage sources absent from LCOV: eslint\.config\.ts, hooks\/start\.ts, lib\/core\.ts, lib\/nested\/child\.ts, scripts\/tool\.ts/);
       assert.throws(() => {
         assertCompleteCoverageScope(
           coverageScope(`${completeLcov}\nSF:other.config.mjs\nLF:1\nLH:1\nend_of_record\n`, root),

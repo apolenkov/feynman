@@ -1,0 +1,418 @@
+[
+  {
+    "name": "L08 pass — frame with consistent row widths",
+    "rule": "L08",
+    "expected": "pass",
+    "input": "```\n┌─ Status ─┐\n│  a  done │\n│  b  wait │\n└──────────┘\n```"
+  },
+  {
+    "name": "L08 fail — frame close row width differs from open",
+    "rule": "L08",
+    "expected": "fail",
+    "input": "```\n┌─ Status ─┐\n│  a  done │\n└────────────────────┘\n```",
+    "expected_issues": [{ "rule": "L08" }]
+  },
+  {
+    "name": "L08 fail — internal frame row too wide",
+    "rule": "L08",
+    "expected": "fail",
+    "input": "```\n┌─ Status ─┐\n│  a  done — this line is much too wide for the frame │\n└──────────┘\n```",
+    "expected_issues": [{ "rule": "L08" }]
+  },
+  {
+    "name": "L09 pass — single perfectly aligned frame",
+    "rule": "L09",
+    "expected": "pass",
+    "input": "```\n┌─ Status ─┐\n│  done    │\n│  wait    │\n└──────────┘\n```"
+  },
+  {
+    "name": "L09 pass — two stacked aligned frames in one diagram block",
+    "rule": "L09",
+    "expected": "pass",
+    "input": "```\n┌─ A ──────┐\n│  alpha   │\n│  bravo   │\n└──────────┘\n┌─ B ──────┐\n│  charlie │\n│  delta   │\n└──────────┘\n```"
+  },
+  {
+    "name": "L09 pass — frame with decorative gap line (no │) between aligned rows",
+    "rule": "L09",
+    "expected": "pass",
+    "input": "```\n┌─ Status ─┐\n│  done    │\n           \n│  wait    │\n└──────────┘\n```"
+  },
+  {
+    "name": "L09 fail — inner │ extends past anchor (PASS overflow defect)",
+    "rule": "L09",
+    "expected": "fail",
+    "input": "```\n┌─ Status ─┐\n│  done    │\n│  long row PASS │\n└──────────┘\n```",
+    "expected_issues": [{ "rule": "L09" }]
+  },
+  {
+    "name": "L09 fail — inner │ falls short of anchor",
+    "rule": "L09",
+    "expected": "fail",
+    "input": "```\n┌─ Status ─┐\n│  ok│\n└──────────┘\n```",
+    "expected_issues": [{ "rule": "L09" }]
+  },
+  {
+    "name": "L09 fail — bottom ┘ shifted past anchor",
+    "rule": "L09",
+    "expected": "fail",
+    "input": "```\n┌─ Status ─┐\n│  done    │\n└────────────┘\n```",
+    "expected_issues": [{ "rule": "L09" }]
+  },
+  {
+    "name": "L10 fail — within-word Cyrillic+Latin mix (zaфикшено)",
+    "rule": "L10",
+    "expected": "fail",
+    "input": "повторить zaфикшено",
+    "expected_issues": [{ "rule": "L10", "line": 1 }]
+  },
+  {
+    "name": "L10 pass — kebab-case identifier whitelisted",
+    "rule": "L10",
+    "expected": "pass",
+    "input": "проверь gsd-sdk пакет"
+  },
+  {
+    "name": "L10 pass — package name token whitelisted",
+    "rule": "L10",
+    "expected": "pass",
+    "input": "использует feynman-lint"
+  },
+  {
+    "name": "L10 pass — numeric-suffixed kebab token",
+    "rule": "L10",
+    "expected": "pass",
+    "input": "скрипт quick-260509-hvy"
+  },
+  {
+    "name": "L10 pass — hyphenated worktree branch token",
+    "rule": "L10",
+    "expected": "pass",
+    "input": "worktree-agent-abc123"
+  },
+  {
+    "name": "L10 fail — Latin chars at the start of Cyrillic word",
+    "rule": "L10",
+    "expected": "fail",
+    "input": "тест Cyrвнутри слова",
+    "expected_issues": [{ "rule": "L10", "line": 1 }]
+  },
+  {
+    "name": "L08 pass — combining accent (é = e+U+0301) counts as 1 visual char",
+    "rule": "L08",
+    "expected": "pass",
+    "input": "```\n┌─────┐\n│ é   │\n└─────┘\n```"
+  },
+  {
+    "name": "L08 pass — zero-width joiner (U+200D) inside row does not bloat width",
+    "rule": "L08",
+    "expected": "pass",
+    "input": "```\n┌─────┐\n│ a‍b  │\n└─────┘\n```"
+  },
+  {
+    "name": "L08 pass — CJK wide chars (日本) count as 2 cols each",
+    "rule": "L08",
+    "expected": "pass",
+    "input": "```\n┌──────┐\n│ 日本 │\n└──────┘\n```"
+  },
+  {
+    "name": "L08 pass — Unicode markers (▲▼✓✗) count as 1 col each",
+    "rule": "L08",
+    "expected": "pass",
+    "input": "```\n┌────────┐\n│ ▲ high │\n│ ▼ low  │\n└────────┘\n```"
+  },
+  {
+    "name": "L09 pass — combining accent aligned by visual width",
+    "rule": "L09",
+    "expected": "pass",
+    "input": "```\n┌─────┐\n│ é   │\n└─────┘\n```"
+  },
+  {
+    "name": "L09 pass — Unicode markers ✓ ✗ ◐ align by grapheme width",
+    "rule": "L09",
+    "expected": "pass",
+    "input": "```\n┌────────┐\n│ ✓ done │\n│ ◐ wip  │\n│ ✗ skip │\n└────────┘\n```"
+  },
+  {
+    "name": "L09 pass — CJK content aligned (width 2 per char)",
+    "rule": "L09",
+    "expected": "pass",
+    "input": "```\n┌──────┐\n│ 日本 │\n│ 文字 │\n└──────┘\n```"
+  },
+  {
+    "name": "L09 fail — empty padding inside frame (line shorter than W)",
+    "rule": "L09",
+    "expected": "fail",
+    "input": "```\n┌──────────┐\n│ short  │\n└──────────┘\n```",
+    "expected_issues": [{ "rule": "L09" }]
+  },
+  {
+    "name": "L09 fail — top border ┌─ shorter than inner content",
+    "rule": "L09",
+    "expected": "fail",
+    "input": "```\n┌──┐\n│ much longer line │\n└──────────────────┘\n```",
+    "expected_issues": [{ "rule": "L09" }]
+  },
+  {
+    "name": "L08+L09 mixed fail — top wider than inner with shifted │",
+    "rule": "L08",
+    "expected": "fail",
+    "input": "```\n┌──────────┐\n│ x  │\n└──────────┘\n```",
+    "expected_issues": [{ "rule": "L08" }, { "rule": "L09" }]
+  },
+  {
+    "name": "No diagram — prose only, no issues",
+    "rule": "none",
+    "expected": "pass",
+    "input": "This is just regular prose with no diagrams.\nNo boxes, no trees, no arrows.\nJust text."
+  },
+  {
+    "name": "Valid complex flow diagram — all rules pass",
+    "rule": "all",
+    "expected": "pass",
+    "input": "# Architecture\n\n```\n[Client] --> [API Gateway] --> [Service]\n                                  |\n                            [Database]\n```\n\nComponent tree:\n\n```\napp\n├── api\n│   ├── routes.js\n│   └── middleware.js\n└── models\n    └── user.js\n```"
+  },
+  {
+    "name": "L11 pass — frame with 6 inner lines (boundary, not overdecorated)",
+    "rule": "L11",
+    "expected": "pass",
+    "input": "```\n┌──────────────┐\n│ a ...... ok  │\n│ b ...... ok  │\n│ c ...... ok  │\n│ d ...... ok  │\n│ e ...... ok  │\n│ f ...... ok  │\n└──────────────┘\n```"
+  },
+  {
+    "name": "L11 pass — frame containing 3-column embedded table (whitelist)",
+    "rule": "L11",
+    "expected": "pass",
+    "input": "```\n┌────────────────────────┐\n│ phase │ owner  │ state │\n│ alpha │ tom    │ done  │\n│ beta  │ jules  │ wip   │\n│ gamma │ alex   │ wait  │\n└────────────────────────┘\n```"
+  },
+  {
+    "name": "L11 pass — frame containing embedded table column (whitelist)",
+    "rule": "L11",
+    "expected": "pass",
+    "input": "```\n┌──────────────────┐\n│ key   │ value    │\n│ alpha │ 1        │\n│ beta  │ 2        │\n└──────────────────┘\n```"
+  },
+  {
+    "name": "L11 fail — frame for 5 items should be dot-leader",
+    "rule": "L11",
+    "expected": "fail",
+    "input": "```\n┌──────────────────┐\n│ a ........ ok    │\n│ b ........ wait  │\n│ c ........ wip   │\n│ d ........ done  │\n│ e ........ done  │\n└──────────────────┘\n```",
+    "expected_issues": [{ "rule": "L11" }],
+    "expected_after_autofix_shape": {
+      "mode": "dot_leader",
+      "row_count": 5,
+      "no_frame_chars": true,
+      "aligned_dots": true,
+      "preserves": ["ok", "wait", "wip", "done"]
+    }
+  },
+  {
+    "name": "L11 fail — frame for 2 items is overdecoration",
+    "rule": "L11",
+    "expected": "fail",
+    "input": "```\n┌────────────┐\n│ a ... ok   │\n│ b ... wait │\n└────────────┘\n```",
+    "expected_issues": [{ "rule": "L11" }],
+    "expected_after_autofix_shape": {
+      "mode": "dot_leader",
+      "row_count": 2,
+      "no_frame_chars": true,
+      "aligned_dots": true,
+      "preserves": ["ok", "wait"]
+    }
+  },
+  {
+    "name": "L11 fail — frame for 5 status items with markers",
+    "rule": "L11",
+    "expected": "fail",
+    "input": "```\n┌────────────────────┐\n│ a ........ ✓ done  │\n│ b ........ ✗ fail  │\n│ c ........ ← готов │\n│ d ........ wip     │\n│ e ........ done    │\n└────────────────────┘\n```",
+    "expected_issues": [{ "rule": "L11" }],
+    "expected_after_autofix_shape": {
+      "mode": "dot_leader",
+      "row_count": 5,
+      "no_frame_chars": true,
+      "aligned_dots": true,
+      "preserves": ["✓ done", "✗ fail", "← готов", "wip"]
+    }
+  },
+  {
+    "name": "L11 autofix idempotent — already dot-leader, no change",
+    "rule": "L11",
+    "expected": "pass",
+    "input": "```\na ............ ok\nb ............ wait\nc ............ done\n```",
+    "expected_after_autofix_shape": {
+      "mode": "no_change",
+      "no_frame_chars": true
+    }
+  },
+  {
+    "name": "L11 autofix — non-pattern prose lines emit bullets",
+    "rule": "L11",
+    "expected": "fail",
+    "input": "```\n┌──────────────────────────┐\n│ free-form note about X   │\n│ unstructured commentary  │\n│ another sentence here    │\n└──────────────────────────┘\n```",
+    "expected_issues": [{ "rule": "L11" }],
+    "expected_after_autofix_shape": {
+      "mode": "bullet",
+      "row_count": 3,
+      "no_frame_chars": true,
+      "preserves": ["free-form note about X", "unstructured commentary", "another sentence here"]
+    }
+  },
+  {
+    "name": "L12 pass — tight frame, content dominates padding",
+    "rule": "L12",
+    "expected": "pass",
+    "input": "```\n┌────────────────────────────────────────────────┐\n│ this is a very long content line filling sp    │\n│ another long content line that also fills w    │\n└────────────────────────────────────────────────┘\n```"
+  },
+  {
+    "name": "L12 pass — dot-leader list, no frame to score",
+    "rule": "L12",
+    "expected": "pass",
+    "input": "```\nalpha ............ ok\nbeta  ............ wait\ngamma ............ done\n```"
+  },
+  {
+    "name": "L12 pass — frame with substantial content per row",
+    "rule": "L12",
+    "expected": "pass",
+    "input": "```\n┌──────────────────────────────────┐\n│ deploy production rollout step a │\n│ deploy production rollout step b │\n│ deploy production rollout step c │\n└──────────────────────────────────┘\n```"
+  },
+  {
+    "name": "L12 fail — wide frame, tiny labels (padding dominates)",
+    "rule": "L12",
+    "expected": "fail",
+    "input": "```\n┌────────────────────────────────────────┐\n│ a                                      │\n│ b                                      │\n│ c                                      │\n└────────────────────────────────────────┘\n```",
+    "expected_issues": [{ "rule": "L12" }]
+  },
+  {
+    "name": "L12 fail — frame with 2-char states padded to 30",
+    "rule": "L12",
+    "expected": "fail",
+    "input": "```\n┌──────────────────────────────────┐\n│ ok                               │\n│ no                               │\n│ ok                               │\n└──────────────────────────────────┘\n```",
+    "expected_issues": [{ "rule": "L12" }]
+  },
+  {
+    "name": "L12 fail — frame with single-glyph status, padding dominates",
+    "rule": "L12",
+    "expected": "fail",
+    "input": "```\n┌─────────────────────────────┐\n│ ✓                           │\n│ ✗                           │\n│ ◐                           │\n└─────────────────────────────┘\n```",
+    "expected_issues": [{ "rule": "L12" }]
+  },
+  {
+    "name": "L13 pass — bare tree, no frame",
+    "rule": "L13",
+    "expected": "pass",
+    "input": "```\nproject\n├── src\n│   ├── index.js\n│   └── utils.js\n└── package.json\n```"
+  },
+  {
+    "name": "L13 pass — frame without tree chars",
+    "rule": "L13",
+    "expected": "pass",
+    "input": "```\n┌────────────┐\n│ a          │\n│ b          │\n│ c          │\n│ d          │\n│ e          │\n│ f          │\n└────────────┘\n```"
+  },
+  {
+    "name": "L13 pass — tree sibling-adjacent to frame, not nested",
+    "rule": "L13",
+    "expected": "pass",
+    "input": "```\nroot\n├── alpha\n└── beta\n```\n\n```\n┌────────────┐\n│ standalone │\n└────────────┘\n```"
+  },
+  {
+    "name": "L13 fail — tree fully nested inside frame",
+    "rule": "L13",
+    "expected": "fail",
+    "input": "```\n┌──────────────────┐\n│ root             │\n│ ├── child-a      │\n│ ├── child-b      │\n│ └── child-c      │\n└──────────────────┘\n```",
+    "expected_issues": [{ "rule": "L13" }]
+  },
+  {
+    "name": "L13 fail — single-child tree inside frame",
+    "rule": "L13",
+    "expected": "fail",
+    "input": "```\n┌──────────────────┐\n│ parent           │\n│ └── only-leaf    │\n└──────────────────┘\n```",
+    "expected_issues": [{ "rule": "L13" }]
+  },
+  {
+    "name": "L13 fail — deeply nested tree inside frame",
+    "rule": "L13",
+    "expected": "fail",
+    "input": "```\n┌────────────────────┐\n│ root               │\n│ ├── a              │\n│ │   ├── a-1       │\n│ │   └── a-2       │\n│ └── b              │\n└────────────────────┘\n```",
+    "expected_issues": [{ "rule": "L13" }]
+  },
+  {
+    "name": "L14 pass — diagram with blank lines on both sides",
+    "rule": "L14",
+    "expected": "pass",
+    "input": "prose before\n\n```\n[A] → [B] → [C]\n```\n\nprose after"
+  },
+  {
+    "name": "L14 pass — diagram at start of file (no before line)",
+    "rule": "L14",
+    "expected": "pass",
+    "input": "```\n[A] → [B]\n```\n\nprose after"
+  },
+  {
+    "name": "L14 pass — diagram at end of file (no after line)",
+    "rule": "L14",
+    "expected": "pass",
+    "input": "prose before\n\n```\n[A] → [B]\n```"
+  },
+  {
+    "name": "L14 fail — prose line directly before opening fence",
+    "rule": "L14",
+    "expected": "fail",
+    "input": "prose before\n```\n[A] → [B] → [C]\n```\n\nprose after",
+    "expected_issues": [{ "rule": "L14" }]
+  },
+  {
+    "name": "L14 fail — prose line directly after closing fence",
+    "rule": "L14",
+    "expected": "fail",
+    "input": "prose before\n\n```\n[A] → [B] → [C]\n```\nprose after",
+    "expected_issues": [{ "rule": "L14" }]
+  },
+  {
+    "name": "L03 pass — sequence diagram uses both ->> and -->> (same seq-msg family)",
+    "rule": "L03",
+    "expected": "pass",
+    "input": "```\nClient ->> API : POST /login\nAPI    ->> DB  : SELECT user\nDB   -->> API  : user row\nAPI -->> Client : 200 OK\n```"
+  },
+  {
+    "name": "L03 fail — mixing flow --> with seq ->> is mixed styles",
+    "rule": "L03",
+    "expected": "fail",
+    "input": "```\n[A] --> [B]\nClient ->> API : call\n```",
+    "expected_issues": [{ "rule": "L03" }]
+  },
+  {
+    "name": "L05 pass — two boxes connected with ->> (seq arrow recognized)",
+    "rule": "L05",
+    "expected": "pass",
+    "input": "```\n[Client] ->> [API]\n```"
+  },
+  {
+    "name": "L05 pass — two boxes connected with -->> (return arrow recognized)",
+    "rule": "L05",
+    "expected": "pass",
+    "input": "```\n[API] -->> [Client]\n```"
+  },
+  {
+    "name": "L15 pass — frame with arrow inside (complex, not homogeneous)",
+    "rule": "L15",
+    "expected": "pass",
+    "input": "```\n┌───────────────────┐\n│ [A] → [B]         │\n│ request → process │\n└───────────────────┘\n```"
+  },
+  {
+    "name": "L15 pass — frame with only 1 inner line (below minimum threshold)",
+    "rule": "L15",
+    "expected": "pass",
+    "input": "```\n┌────────────────┐\n│ name: Alice    │\n└────────────────┘\n```"
+  },
+  {
+    "name": "L15 fail — frame wrapping homogeneous kv pairs",
+    "rule": "L15",
+    "expected": "fail",
+    "input": "```\n┌──────────────────┐\n│ name: Alice      │\n│ role: engineer   │\n│ team: backend    │\n└──────────────────┘\n```",
+    "expected_issues": [{ "rule": "L15" }]
+  },
+  {
+    "name": "L15 fail — frame wrapping homogeneous bullet list",
+    "rule": "L15",
+    "expected": "fail",
+    "input": "```\n┌────────────────┐\n│ - alpha        │\n│ - beta         │\n│ - gamma        │\n└────────────────┘\n```",
+    "expected_issues": [{ "rule": "L15" }]
+  }
+]

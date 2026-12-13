@@ -38,6 +38,7 @@ export const COMPARISON_FREEZE_INPUTS = [
   'scripts/ascii-delivery-snapshots.ts',
   'scripts/ascii-delivery.ts',
   'scripts/ascii-evidence.ts',
+  'scripts/ascii-execution.ts',
   'scripts/ascii-evaluation-options.ts',
   'scripts/ascii-width.ts',
   'scripts/evaluate-ascii.ts',

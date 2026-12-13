@@ -9,7 +9,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const LCOV_PATH = path.join(ROOT, 'coverage', 'lcov.info');
 export const MINIMUM_LINE_COVERAGE = 95;
 const PRODUCTION_SOURCE_DIRECTORIES = ['bin', 'hooks', 'lib', 'scripts'] as const;
-const EXECUTABLE_ROOT_SOURCES = ['eslint.config.mjs'] as const;
+const EXECUTABLE_ROOT_SOURCES = ['eslint.config.ts'] as const;
 
 export interface LineCoverage {
   readonly hit: number;

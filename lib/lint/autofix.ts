@@ -247,7 +247,7 @@ function soleCrEnding(text: string): string | undefined {
 /* eslint-disable feynman/no-local-mutation -- A cursor and one frame iterator per fence-free
    segment advance in source order; one immutable fence state value, replaced at each fence line,
    keeps language-tagged fences untouched; an owned output buffer retains untouched lines and
-   converted payloads. Test: tests/autofix.test.ts. */
+   converted payloads. Test: tests/autofix-conversion.test.ts. */
 /* eslint-disable-next-line max-lines-per-function -- Public autofix entry keeps frame
    transformation priority after row alignment moved to align-rows.ts; it first turns a CRLF or CR
    file into LF and gives the ending back. Test: tests/autofix-golden.test.ts. */

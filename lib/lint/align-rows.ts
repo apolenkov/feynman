@@ -115,7 +115,7 @@ function arrowRows(
 
 /* eslint-disable feynman/no-local-mutation -- A cursor steps over arrow-row regions and splices
    aligned rows into a copied output array; avoids repeated whole-document copies. Test:
-   tests/autofix.test.ts. */
+   tests/autofix-patterns.test.ts. */
 export function detectAndFixArrows(text: string, processFenced: boolean): string {
   if (!hasFlowArrow(text)) return text;
   const lines = text.split('\n');
@@ -320,7 +320,7 @@ function keepsArrowGroups(
 
 /* eslint-disable feynman/no-local-mutation -- Indexed lookahead advances across detected junction
    regions and writes only to a copied output array; preserves unrelated content. Test:
-   tests/autofix.test.ts. */
+   tests/autofix-patterns.test.ts. */
 export function detectAndFixJunctions(text: string, processFenced: boolean): string {
   if (!JUNCTION_RE.test(text)) return text;
   const lines = text.split('\n');
@@ -361,7 +361,7 @@ function isSeparatorLine(line: string): boolean {
 
 /* eslint-disable feynman/no-local-mutation -- A private copy receives indexed separator
    replacements; caller lines are never written and repeated document copying is avoided. Test:
-   tests/autofix.test.ts. */
+   tests/autofix-patterns.test.ts. */
 export function detectAndFixSeparators(text: string, processFenced: boolean): string {
   if (!text.includes('─')) return text;
   const lines = text.split('\n');

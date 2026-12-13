@@ -71,7 +71,7 @@ export function isWide(code: number): boolean {
  */
 /* eslint-disable feynman/no-local-mutation -- Owned UTF-16/display cursors and result buffer
    process ANSI sequences and code points once; source coordinates remain separate from display
-   columns. Test: tests/lint.test.ts. */
+   columns. Test: tests/lint-document.test.ts. */
 export function visualCharacters(line: string): readonly VisualCharacter[] {
   const characters: VisualCharacter[] = [];
   let column = 0;

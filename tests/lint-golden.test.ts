@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { lint } from '../lib/lint/index.ts';
 import { L02_tree_chars, L08_frame_width, L11_overdecoration } from '../lib/lint/rules.ts';
-import cases from './lint-cases.json' with { type: 'json' };
+import { cases } from './helpers/lint-cases.ts';
 
 describe('ordered lint diagnostics', () => {
   // Group inputs by their named rule. Each expected list keeps diagnostics from *all* rules.
