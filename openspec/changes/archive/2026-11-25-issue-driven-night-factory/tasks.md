@@ -13,7 +13,7 @@ The maintainer’s tracker records progress on the open acceptance tasks below.
 ## 1. Publication and presence
 
 - [ ] 1.1 Implement `scripts/factory-publication.ts` and `.github/workflows/night-review.yml` with complete presence, confidence separation and bounded paginated issue reconciliation; verify AC01–05 in `tests/night-factory-publication.test.ts` with real production decisions and failure transport.
-- [ ] 1.2 Document the issue/presence interface in `design.md`, preserve the accepted `factory-protocol-v1.md` digest, and verify completeness/absence-closure scenarios through native tests and OpenSpec validation.
+- [ ] 1.2 Document the issue/presence interface in `design.md`, preserve the accepted `factory-protocol.md` digest, and verify completeness/absence-closure scenarios through native tests and OpenSpec validation.
 
 ## 2. Durable controller
 

@@ -16,7 +16,7 @@ Coordinator 008 assigned three readiness targets on 2026-10-16: `coredev`, `core
 
 See [proposal](proposal.md) for the motivation. The existing product is Codex-only and has no factory entrypoints. This repository is the sole authorized public target; its current main uses squash merges, strict Node 22 Ubuntu/macOS checks with null app IDs, conversation resolution and linear history. Additional targets are unassigned. The source package is disabled; unknown provider transport, budgets and approved deployment identities deny effects.
 
-The accepted [protocol v1](factory-protocol-v1.md) is imported byte-for-byte, SHA256 `fc2cb373232d3693de2da29d9b179d99aa547d78bd2ce047abb2d15b0f51d28f`, complete sections 1–9. Historical host observations in that file are replaced only by the explicit binding below; they grant no authority to this repository. No reduced duplicate protocol is created.
+The accepted [protocol v1](factory-protocol.md) is imported byte-for-byte, SHA256 `fc2cb373232d3693de2da29d9b179d99aa547d78bd2ce047abb2d15b0f51d28f`, complete sections 1–9. Historical host observations in that file are replaced only by the explicit binding below; they grant no authority to this repository. No reduced duplicate protocol is created.
 
 ## Goals / Non-Goals
 
