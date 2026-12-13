@@ -69,6 +69,7 @@ export default [
       'eval/**',
       'evals/**',
       'commitlint.config.ts',
+      'eslint.config.ts',
       '.worktrees/**',
     ],
   },

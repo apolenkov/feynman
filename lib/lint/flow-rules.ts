@@ -343,7 +343,7 @@ export function L06_priority_scale(ast: ASTNode): Issue[] {
 // must be on one line. A nested opening can also start the right label.
 /* eslint-disable feynman/no-local-mutation -- A local label iterator and same-line match state
    advance once through the input, including multiline labels. Test:
-   tests/lint.test.ts. */
+   tests/lint-flow.test.ts. */
 function hasAsciiFlow(text: string): boolean {
   const labels = boxes(text);
   let next = labels.next();

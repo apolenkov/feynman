@@ -169,7 +169,7 @@ function endsStandaloneBlock(line: string): boolean {
    tests/lint-bounded-work.test.ts. */
 /* eslint-disable-next-line max-lines-per-function -- One pass over the lines finds fenced blocks,
    standalone blocks and diagram suffixes and keeps their line numbers; fence boundaries come from
-   fences.ts. Test: tests/lint.test.ts. */
+   fences.ts. Test: tests/lint-document.test.ts. */
 export function parse(markdown: string): readonly DiagramNode[] {
   // Normalise CRLF/CR to LF first: a trailing \r left on each line inflates
   // visualWidth, skewing the width-sensitive rules (L08/L11/L12). Splitting on
