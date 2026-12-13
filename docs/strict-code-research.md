@@ -44,7 +44,7 @@ the observations below refer to committed source unless a command is named.
   parameter checks, `noImplicitOverride`, `noFallthroughCasesInSwitch`, exact
   optional properties, unchecked indexed access, index-signature property
   checks, verbatim module syntax, and isolated modules.
-* [`eslint.config.mjs`](../eslint.config.mjs) uses `flat/recommended` and
+* [`eslint.config.ts`](../eslint.config.ts) uses `flat/recommended` and
   `flat/recommended-type-checked`, with `projectService: true` and several
   useful local rules. It does not yet use the strict or stylistic type-checked
   presets. `no-param-reassign` is scoped to `lib/`, and the non-null rule is

@@ -18,7 +18,7 @@ The existing architecture already puts Codex and filesystem I/O outside the pure
 
 ## Concrete moves
 
-Paths without a directory on the right are siblings of the old path. Signatures and overload-independent return types for the named declarations are in [functions.jsonl](functions.jsonl). **Copy each listed signature unchanged** for the first move. Export from new files only to their existing callers or old facade. Keep command invocation guards, package entry points and externally imported names at their original paths. The producer/consumer map for updating imports is [evidence/modules.jsonl](evidence/modules.jsonl); type-only edges are included.
+Paths without a directory on the right are siblings of the old path. Signatures and overload-independent return types for the named declarations are in [functions.jsonl](https://github.com/apolenkov/feynman/releases/download/task-1338-media/audit-functions.jsonl). **Copy each listed signature unchanged** for the first move. Export from new files only to their existing callers or old facade. Keep command invocation guards, package entry points and externally imported names at their original paths. The producer/consumer map for updating imports is [evidence/modules.jsonl](https://github.com/apolenkov/feynman/releases/download/task-1338-media/audit-modules.jsonl); type-only edges are included.
 
 | Old path (physical / significant estimate) | First independent group → target or retained exception | Consumer, proof and simpler alternative |
 |---|---|---|
