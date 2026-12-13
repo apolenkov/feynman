@@ -74,7 +74,7 @@ judge generates answers. The frozen judge identifiers are `claude-sonnet-5-5`
 
 | Set | Tasks | Role |
 |---|---:|---|
-| U01–U12, new file `evals/unseen-2026-12.json` | 12 | Primary |
+| U01–U12, new file `evals/unseen-tasks.json` | 12 | Primary |
 | A01–A14, [`ascii-transformation.json`](ascii-transformation.json) | 14 | Seen; regression check |
 | R13–R20, the suppression cases in [`evals.json`](evals.json) | 8 | Suppression gate, `skill` arm only |
 

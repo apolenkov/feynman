@@ -138,7 +138,7 @@ function taskReading(
 
 function allTaskIds(root: string): readonly string[] {
   const unseen = parseUnseenFixture(
-    fs.readFileSync(path.join(root, 'evals/unseen-2026-12.json'), 'utf8'),
+    fs.readFileSync(path.join(root, 'evals/unseen-tasks.json'), 'utf8'),
   );
   const ascii = parseAsciiFixture(
     fs.readFileSync(path.join(root, 'evals/ascii-transformation.json'), 'utf8'),
@@ -202,7 +202,7 @@ function scoreTask(
   mapping: Record<string, unknown>,
 ): EvaluatedTask {
   const unseen = taskId.startsWith('U');
-  const fixturePath = unseen ? 'evals/unseen-2026-12.json' : 'evals/ascii-transformation.json';
+  const fixturePath = unseen ? 'evals/unseen-tasks.json' : 'evals/ascii-transformation.json';
   const fixture = read(path.join(root, fixturePath));
   if (!isRecord(fixture) || !Array.isArray(fixture['tasks']))
     throw new Error(`Invalid task fixture ${fixturePath}`);

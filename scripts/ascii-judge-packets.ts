@@ -185,7 +185,7 @@ function makeSuppression(
 }
 
 function loadTaskSet(root: string): readonly PreparedTask[] {
-  const unseenJson = read(path.join(root, 'evals/unseen-2026-12.json'));
+  const unseenJson = read(path.join(root, 'evals/unseen-tasks.json'));
   const asciiJson = read(path.join(root, 'evals/ascii-transformation.json'));
   const unseen = parseUnseenFixture(JSON.stringify(unseenJson));
   const ascii = parseAsciiFixture(JSON.stringify(asciiJson));
