@@ -2,7 +2,7 @@
 
 The active whole-text-to-ASCII objective uses the
 [ASCII transformation protocol](ascii-transformation-protocol.md) and
-[`ascii-transformation.json`](ascii-transformation.json). It checks complete
+the task set in [`ascii-transformation/`](ascii-transformation/). It checks complete
 source-fact preservation and actual installed delivery paths. The comparisons
 below remain historical evidence, including their failures; they are not
 retroactively passed by the new protocol.

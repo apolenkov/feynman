@@ -3,6 +3,7 @@ import path from 'node:path';
 import { hash } from 'node:crypto';
 import { parseAsciiFixture, parseSuppressionFixture } from './ascii-call-plan.ts';
 import { parseUnseenFixture } from './ascii-comparison-plan.ts';
+import { ASCII_FIXTURE_DIR, UNSEEN_FIXTURE_DIR, renderFixture } from './eval-fixtures.ts';
 import {
   isRecord,
   outcome,
@@ -137,12 +138,8 @@ function taskReading(
 }
 
 function allTaskIds(root: string): readonly string[] {
-  const unseen = parseUnseenFixture(
-    fs.readFileSync(path.join(root, 'evals/unseen-tasks.json'), 'utf8'),
-  );
-  const ascii = parseAsciiFixture(
-    fs.readFileSync(path.join(root, 'evals/ascii-transformation.json'), 'utf8'),
-  );
+  const unseen = parseUnseenFixture(renderFixture(root, UNSEEN_FIXTURE_DIR));
+  const ascii = parseAsciiFixture(renderFixture(root, ASCII_FIXTURE_DIR));
   return [...unseen, ...ascii].map((task) => task.id);
 }
 
@@ -202,8 +199,8 @@ function scoreTask(
   mapping: Record<string, unknown>,
 ): EvaluatedTask {
   const unseen = taskId.startsWith('U');
-  const fixturePath = unseen ? 'evals/unseen-tasks.json' : 'evals/ascii-transformation.json';
-  const fixture = read(path.join(root, fixturePath));
+  const fixturePath = unseen ? UNSEEN_FIXTURE_DIR : ASCII_FIXTURE_DIR;
+  const fixture: unknown = JSON.parse(renderFixture(root, fixturePath));
   if (!isRecord(fixture) || !Array.isArray(fixture['tasks']))
     throw new Error(`Invalid task fixture ${fixturePath}`);
   const rows = fixture['tasks'].filter(isRecord);

@@ -36,6 +36,7 @@ import {
   failedExecution,
 } from './ascii-execution.ts';
 import { readComparisonFreeze, verifyComparisonFreeze } from './ascii-comparison-freeze.ts';
+import { readAsciiFixture, readUnseenFixture } from './eval-fixtures.ts';
 import {
   parseAsciiEvaluationArguments,
   validateArmSelection,
@@ -118,23 +119,15 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
     path.join(environment['CODEX_HOME'] ?? path.join(os.homedir(), '.codex'), 'auth.json');
 
   assertOutputAvailable(output);
-  const asciiFixturePath = path.join(root, 'evals', 'ascii-transformation.json');
-  if (!fs.existsSync(asciiFixturePath)) {
-    throw new Error(`Missing frozen ASCII evaluation fixture: ${asciiFixturePath}`);
-  }
   const suppressionFixturePath = path.join(root, 'evals', 'evals.json');
-  const asciiFixtureText = fs.readFileSync(asciiFixturePath, 'utf8');
+  const asciiFixtureText = readAsciiFixture(root);
   const suppressionFixtureText = fs.readFileSync(suppressionFixturePath, 'utf8');
   const asciiTasks = parseAsciiFixture(asciiFixtureText);
   const suppressionTasks = parseSuppressionFixture(suppressionFixtureText);
   let unseenFixtureText: string | null = null;
   let fullPlan: readonly GenerationCall[];
   if (comparison) {
-    const unseenFixturePath = path.join(root, 'evals', 'unseen-tasks.json');
-    if (!fs.existsSync(unseenFixturePath)) {
-      throw new Error(`Missing paired-comparison fixture: ${unseenFixturePath}`);
-    }
-    unseenFixtureText = fs.readFileSync(unseenFixturePath, 'utf8');
+    unseenFixtureText = readUnseenFixture(root);
     const unseenTasks = parseUnseenFixture(unseenFixtureText);
     fullPlan = buildComparisonCallPlan(unseenTasks, asciiTasks, suppressionTasks);
   } else {
@@ -223,6 +216,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
         'ascii-evaluation-options.ts',
         'ascii-evidence.ts',
         'ascii-execution.ts',
+        'eval-fixtures.ts',
         'evaluate-ascii.ts',
         'evaluate.ts',
         'evaluation-tasks.ts',

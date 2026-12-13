@@ -14,7 +14,7 @@ The fixture has 12 sources, 120 sentences, 1,826 words and 166 scored facts. The
 
 Shared prerequisites occur in U01–U06. Those same six include conjunctions, explicit absences and local setting overrides. U01–U03, U05 and U06 contain loops.
 
-The three source files under `evals/unseen-tasks/` hold four tasks each. Run `node scripts/build-unseen-december.ts` to reproduce the full fixture. The fixture test compares the entire generated file and its SHA-256.
+The three source files under `evals/unseen-tasks/` hold four tasks each. Readers render them into one task set; `node scripts/build-unseen-december.ts` checks the rendered bytes against the frozen SHA-256 in `unseen-tasks.json.sha256`, and the fixture test does the same.
 
 ## Sentence coverage
 

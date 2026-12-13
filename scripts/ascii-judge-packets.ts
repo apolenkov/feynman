@@ -11,6 +11,7 @@ import { parseUnseenFixture } from './ascii-comparison-plan.ts';
 import { checkTaskAnswer } from './ascii-width.ts';
 import { isRecord } from './ascii-judge-core.ts';
 import { readComparisonFreeze, verifyComparisonFreeze } from './ascii-comparison-freeze.ts';
+import { readAsciiFixture, readUnseenFixture } from './eval-fixtures.ts';
 
 type Arm = 'baseline' | 'skill';
 interface PreparedTask extends AsciiTask {
@@ -185,8 +186,8 @@ function makeSuppression(
 }
 
 function loadTaskSet(root: string): readonly PreparedTask[] {
-  const unseenJson = read(path.join(root, 'evals/unseen-tasks.json'));
-  const asciiJson = read(path.join(root, 'evals/ascii-transformation.json'));
+  const unseenJson: unknown = JSON.parse(readUnseenFixture(root));
+  const asciiJson: unknown = JSON.parse(readAsciiFixture(root));
   const unseen = parseUnseenFixture(JSON.stringify(unseenJson));
   const ascii = parseAsciiFixture(JSON.stringify(asciiJson));
   const metadata = new Map(

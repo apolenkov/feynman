@@ -1,20 +1,24 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { renderUnseenFixture } from '../scripts/build-unseen-december.ts';
+import { checkUnseenChecksum, renderUnseenFixture } from '../scripts/build-unseen-december.ts';
+import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
 import { parseAsciiFixture } from '../scripts/ascii-call-plan.ts';
 import { parseUnseenFixture } from '../scripts/ascii-comparison-plan.ts';
 
 test('December primary tasks reproduce their checksum and author brief', () => {
   const read = (name: string) => readFileSync(new URL(`../evals/${name}`, import.meta.url), 'utf8');
   const filename = 'unseen-tasks.json';
-  const fixture = read(filename);
-  assert.equal(renderUnseenFixture(), fixture);
+  const fixture = renderUnseenFixture();
   const digest = createHash('sha256').update(fixture).digest('hex');
   assert.equal(read(`${filename}.sha256`), `${digest}  ${filename}\n`);
+  assert.equal(checkUnseenChecksum(), true);
   const tasks = parseUnseenFixture(fixture);
-  const fullSourcePrompt = parseAsciiFixture(read('ascii-transformation.json'))[0]?.prompt;
+  const fullSourcePrompt = parseAsciiFixture(
+    readAsciiFixture(fileURLToPath(new URL('..', import.meta.url))),
+  )[0]?.prompt;
   assert.equal(tasks.filter((task) => task.prompt === fullSourcePrompt).length, 6);
   assert.equal(tasks.filter((task) => task.maxColumns === 60).length, 2);
   for (const task of tasks) {

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
@@ -20,6 +19,7 @@ import {
   type UnseenFact,
 } from '../scripts/ascii-comparison-plan.ts';
 import { parseAsciiEvaluationArguments } from '../scripts/evaluate-ascii.ts';
+import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
 
 interface FixtureTask {
   readonly id: string;
@@ -114,8 +114,7 @@ function firstTwelveTasks(value: unknown): readonly unknown[] {
 }
 
 function realAsciiTasksAsUnseen(): readonly FixtureTask[] {
-  const fixturePath = path.join(import.meta.dirname, '..', 'evals', 'ascii-transformation.json');
-  const parsed: unknown = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+  const parsed: unknown = JSON.parse(readAsciiFixture(path.join(import.meta.dirname, '..')));
   return firstTwelveTasks(parsed).map((task, index) => {
     if (!isFixtureTask(task)) throw new Error('Invalid real ASCII fixture task');
     return { ...task, id: `U${String(index + 1).padStart(2, '0')}` };

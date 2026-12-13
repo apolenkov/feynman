@@ -122,8 +122,11 @@ function sourceFiles(): Readonly<Record<string, string>> {
     required_facts: [`Synthetic suppression fact R${index + 1}.`],
   }));
   return {
-    'evals/unseen-tasks.json': JSON.stringify({ version: 1, tasks: unseen }),
-    'evals/ascii-transformation.json': JSON.stringify({ version: 1, tasks: ascii }),
+    'evals/unseen-tasks/U01-U04.json': JSON.stringify(unseen.slice(0, 4)),
+    'evals/unseen-tasks/U05-U08.json': JSON.stringify(unseen.slice(4, 8)),
+    'evals/unseen-tasks/U09-U12.json': JSON.stringify(unseen.slice(8)),
+    'evals/ascii-transformation/A01-A07.json': JSON.stringify(ascii.slice(0, 7)),
+    'evals/ascii-transformation/A08-A14.json': JSON.stringify(ascii.slice(7)),
     'evals/evals.json': JSON.stringify({ evals: suppressions }),
   };
 }

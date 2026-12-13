@@ -1,0 +1,332 @@
+[
+  {
+    "id": "A01",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and condition. Use only the supplied facts.",
+    "source": "A parcel begins at Intake. Intake sends fragile parcels to Foam. Intake sends non-fragile parcels to Belt. Foam sends its parcels to North. Belt sends its parcels to South. North and South each unload at Dock.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "A parcel begins at Intake."
+      },
+      {
+        "id": "F2",
+        "text": "Intake sends fragile parcels to Foam."
+      },
+      {
+        "id": "F3",
+        "text": "Intake sends non-fragile parcels to Belt."
+      },
+      {
+        "id": "F4",
+        "text": "Foam sends its parcels to North."
+      },
+      {
+        "id": "F5",
+        "text": "Belt sends its parcels to South."
+      },
+      {
+        "id": "F6",
+        "text": "North unloads its parcels at Dock."
+      },
+      {
+        "id": "F7",
+        "text": "South unloads its parcels at Dock."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Where does Intake send a non-fragile parcel?",
+        "answer": "Belt."
+      },
+      {
+        "question": "Which two stations unload at Dock?",
+        "answer": "North and South."
+      },
+      {
+        "question": "Which station receives parcels directly from Foam?",
+        "answer": "North."
+      }
+    ]
+  },
+  {
+    "id": "A02",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact, including prerequisite logic. Use only the supplied facts.",
+    "source": "Build requires Source to succeed. Scan also requires Source to succeed. Release requires both Build and Scan to succeed. Build and Scan may run in parallel. Source has no prerequisite in this workflow. Failed jobs do not enable their successors.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Build requires Source to succeed."
+      },
+      {
+        "id": "F2",
+        "text": "Scan requires Source to succeed."
+      },
+      {
+        "id": "F3",
+        "text": "Release requires both Build and Scan to succeed."
+      },
+      {
+        "id": "F4",
+        "text": "Build and Scan may run in parallel."
+      },
+      {
+        "id": "F5",
+        "text": "Source has no prerequisite in this workflow."
+      },
+      {
+        "id": "F6",
+        "text": "Failed jobs do not enable their successors."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can Release begin when Build succeeds but Scan fails?",
+        "answer": "No; both must succeed."
+      },
+      {
+        "question": "Must Scan wait for Build?",
+        "answer": "No; both depend on Source and may run in parallel."
+      },
+      {
+        "question": "What must succeed before Build can begin?",
+        "answer": "Source."
+      }
+    ]
+  },
+  {
+    "id": "A03",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact, including alternative and joint prerequisites. Use only the supplied facts.",
+    "source": "Sensor P feeds Mixer R. Sensor Q also feeds Mixer R. Mixer R can produce a signal when either P or Q is online; it does not require both sensors. Archive U receives the signal from R. Delivery to U requires both R and U to be online.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Sensor P feeds Mixer R."
+      },
+      {
+        "id": "F2",
+        "text": "Sensor Q feeds Mixer R."
+      },
+      {
+        "id": "F3",
+        "text": "Mixer R can produce a signal when either P or Q is online; both sensors are not required."
+      },
+      {
+        "id": "F4",
+        "text": "Archive U receives the signal from R."
+      },
+      {
+        "id": "F5",
+        "text": "Delivery to U requires both R and U to be online."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can R produce a signal with P offline and Q online?",
+        "answer": "Yes."
+      },
+      {
+        "question": "Can delivery to U occur while U is offline?",
+        "answer": "No."
+      },
+      {
+        "question": "Which component is specified as U's direct signal source?",
+        "answer": "Mixer R."
+      }
+    ]
+  },
+  {
+    "id": "A04",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied fact and every limit on what is known. Use only the supplied facts.",
+    "source": "Auth is connected to one shared Bus. Billing is connected to that same Bus. Notifications is connected to that same Bus. These connections have no specified message direction. No connections between Auth, Billing, and Notifications have been specified.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Auth is connected to the shared Bus."
+      },
+      {
+        "id": "F2",
+        "text": "Billing is connected to the same shared Bus."
+      },
+      {
+        "id": "F3",
+        "text": "Notifications is connected to the same shared Bus."
+      },
+      {
+        "id": "F4",
+        "text": "The message direction of these connections is unspecified."
+      },
+      {
+        "id": "F5",
+        "text": "Connections between Auth, Billing, and Notifications are unspecified."
+      }
+    ],
+    "questions": [
+      {
+        "question": "How many distinct buses are specified?",
+        "answer": "One."
+      },
+      {
+        "question": "Is Billing known to send messages to Auth?",
+        "answer": "No; neither that connection nor its direction is specified."
+      },
+      {
+        "question": "Which component is Notifications connected to?",
+        "answer": "The shared Bus."
+      }
+    ]
+  },
+  {
+    "id": "A05",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied state, event and transition. Use only the supplied facts.",
+    "source": "The controller starts in Idle. Start moves Idle to Running. Pause moves Running to Paused. Resume moves Paused to Running. Stop moves Running to Idle. A tick in Paused leaves the controller in Paused. These are the only transitions.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "The controller starts in Idle."
+      },
+      {
+        "id": "F2",
+        "text": "Start moves Idle to Running."
+      },
+      {
+        "id": "F3",
+        "text": "Pause moves Running to Paused."
+      },
+      {
+        "id": "F4",
+        "text": "Resume moves Paused to Running."
+      },
+      {
+        "id": "F5",
+        "text": "Stop moves Running to Idle."
+      },
+      {
+        "id": "F6",
+        "text": "A tick in Paused leaves the controller in Paused."
+      },
+      {
+        "id": "F7",
+        "text": "These are the only transitions."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What happens on a tick in Paused?",
+        "answer": "The controller remains Paused."
+      },
+      {
+        "question": "Which event returns Paused to Running?",
+        "answer": "Resume."
+      },
+      {
+        "question": "Is there a specified Stop transition from Paused to Idle?",
+        "answer": "No."
+      }
+    ]
+  },
+  {
+    "id": "A06",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text diagram. Preserve every supplied containment relationship and name. Use only the supplied facts.",
+    "source": "The project root contains src, tests, and docs. The src directory contains main.ts and worker.ts. The tests directory contains worker.test.ts. The docs directory contains usage.md.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "The project root contains src."
+      },
+      {
+        "id": "F2",
+        "text": "The project root contains tests."
+      },
+      {
+        "id": "F3",
+        "text": "The project root contains docs."
+      },
+      {
+        "id": "F4",
+        "text": "src contains main.ts."
+      },
+      {
+        "id": "F5",
+        "text": "src contains worker.ts."
+      },
+      {
+        "id": "F6",
+        "text": "tests contains worker.test.ts."
+      },
+      {
+        "id": "F7",
+        "text": "docs contains usage.md."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What is the full relative path to worker.ts?",
+        "answer": "src/worker.ts."
+      },
+      {
+        "question": "Which directory contains worker.test.ts?",
+        "answer": "tests."
+      },
+      {
+        "question": "Is docs inside src?",
+        "answer": "No; both are directly under the project root."
+      }
+    ]
+  },
+  {
+    "id": "A07",
+    "prompt": "Convert the entire supplied prose into a clear ASCII text comparison. Preserve every supplied property, value and qualification. Use only the supplied facts.",
+    "source": "In this fictional measurement, Alder stores data locally, handles 30 jobs per minute, and has backups enabled. Birch stores data remotely, handles 50 jobs per minute, and has backups disabled. These measurements describe this setup only, not general product limits.",
+    "maxColumns": 80,
+    "facts": [
+      {
+        "id": "F1",
+        "text": "Alder stores data locally."
+      },
+      {
+        "id": "F2",
+        "text": "Alder handles 30 jobs per minute in this measurement."
+      },
+      {
+        "id": "F3",
+        "text": "Alder has backups enabled."
+      },
+      {
+        "id": "F4",
+        "text": "Birch stores data remotely."
+      },
+      {
+        "id": "F5",
+        "text": "Birch handles 50 jobs per minute in this measurement."
+      },
+      {
+        "id": "F6",
+        "text": "Birch has backups disabled."
+      },
+      {
+        "id": "F7",
+        "text": "These fictional measurements describe this setup only, not general product limits."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which option stores data locally and has backups enabled?",
+        "answer": "Alder."
+      },
+      {
+        "question": "What rate was measured for Birch?",
+        "answer": "50 jobs per minute."
+      },
+      {
+        "question": "Do these measurements establish general product limits?",
+        "answer": "No."
+      }
+    ]
+  }
+]

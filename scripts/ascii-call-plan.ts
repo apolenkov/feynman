@@ -50,10 +50,10 @@ export interface GenerationCall {
 export function parseAsciiFixture(text: string): readonly AsciiTask[] {
   const parsed: unknown = JSON.parse(text);
   if (!isRecord(parsed) || parsed['version'] !== 1 || !Array.isArray(parsed['tasks'])) {
-    throw new Error('Invalid evals/ascii-transformation.json: expected version 1 and tasks');
+    throw new Error('Invalid evals/ascii-transformation task set: expected version 1 and tasks');
   }
   if (parsed['tasks'].length !== 14) {
-    throw new Error('Invalid evals/ascii-transformation.json: expected exactly 14 tasks');
+    throw new Error('Invalid evals/ascii-transformation task set: expected exactly 14 tasks');
   }
   return parsed['tasks'].map((value: unknown, index): AsciiTask => {
     const expectedId = `A${String(index + 1).padStart(2, '0')}`;
