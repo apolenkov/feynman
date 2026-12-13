@@ -29,6 +29,7 @@ export const FORBIDDEN_PHRASES: readonly string[] = [
 export const DRIFT_EXCLUDED_PATHS: readonly string[] = [
   'docs/adr/',
   'CHANGELOG.md',
+  'docs/changelog-earlier.md',
   'openspec/changes/',
   'scripts/check-docs.ts',
   'openspec/specs/doc-drift-guard/spec.md',
