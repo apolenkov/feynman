@@ -6,7 +6,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/apolenkov/feynman/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/apolenkov/feynman/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/@albinocrabs/feynman"><img alt="npm" src="https://img.shields.io/npm/v/@albinocrabs/feynman?color=2563EB"></a>
   <a href="https://www.npmjs.com/package/@albinocrabs/feynman"><img alt="npm downloads, last 18 months" src="https://img.shields.io/npm/d18m/@albinocrabs/feynman?color=2563EB"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/apolenkov/feynman?color=2563EB"></a>
