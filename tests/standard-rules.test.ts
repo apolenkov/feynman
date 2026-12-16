@@ -40,7 +40,7 @@ async function ruleErrors(
 const COMMENT_PATHS = [LIB_SAMPLE_PATH, TEST_SAMPLE_PATH] as const;
 
 describe('comment language rule', () => {
-  it('rejects a Cyrillic comment without an exception and accepts English text on lib and test paths', async () => {
+  it('rejects a Cyrillic comment and accepts English text on lib and test paths', async () => {
     for (const filePath of COMMENT_PATHS) {
       const bad = await ruleErrors(
         COMMENT_RULE,
@@ -57,33 +57,23 @@ describe('comment language rule', () => {
     }
   });
 
-  it('rejects empty, unquoted or reasonless allow-cyrillic markers on lib and test paths', async () => {
-    const badMarkers = [
-      '// "← готов" allow-cyrillic:',
-      '// "← готов" allow-cyrillic: x',
-      '// "← готов" allow-cyrillic: "← готов"',
-      '// "← готов" allow-cyrillic: "← готов" --',
-      '// "← готов" allow-cyrillic: "" -- reason',
-      '// "← готов" allow-cyrillic: -- reason',
+  it('rejects Cyrillic in every comment form, with or without an exception marker', async () => {
+    const badComments = [
+      '// extra текст',
+      '/* extra текст */',
+      '// extra текст allow-cyrillic: "ASCII" -- ok',
     ];
     for (const filePath of COMMENT_PATHS) {
-      for (const line of badMarkers) {
-        const errors = await ruleErrors(
-          COMMENT_RULE,
-          `${line}\nexport const sample = 1;\n`,
-          filePath,
-        );
-        assert.ok(
-          errors.length > 0 && errors.every((message) => message.severity === 2),
-          `${line} must fail on ${filePath}`,
-        );
+      for (const comment of badComments) {
+        const source = `${comment}\nexport const sample = 1;\n`;
+        const errors = await ruleErrors(COMMENT_RULE, source, filePath);
+        assert.ok(errors.length > 0, `${comment} must fail on ${filePath}`);
       }
     }
   });
 
-  it('accepts quoted Cyrillic text with an explicit quote and reason', async () => {
-    const source =
-      '// A marker: "← готов" allow-cyrillic: "← готов" -- quoted Russian status text.\nexport const sample = 1;\n';
+  it('accepts Russian text in strings and regular expressions', async () => {
+    const source = "export const label = 'готов';\nexport const pattern = /готов/u;\n";
     for (const filePath of COMMENT_PATHS) {
       assert.deepEqual(await ruleErrors(COMMENT_RULE, source, filePath), [], filePath);
     }

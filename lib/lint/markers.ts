@@ -3,7 +3,7 @@
 // drift. A byte-identical copy previously lived in rules.ts and autofix.ts.
 // Zero runtime dependencies. ESM + TypeScript (Node.js v22.18+ strips types by default).
 
-// A frame line that carries a status/state marker: a "← готов/решение/…" allow-cyrillic: "← готов/решение/…" -- quoted Russian status markers
+// A frame line that carries a status/state marker: an arrow with a Russian status
 // annotation, a leading status glyph (✓ ✗ ◐ ⌛ →), or a trailing English status
 // word. Used by L15_homogeneous_frame (detection) and the autofix frame
 // classifier (transformation). Non-global so callers may .test() it directly;
