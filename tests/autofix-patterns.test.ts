@@ -7,10 +7,10 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { autofixFrame, autofix } from '../lib/lint/autofix.ts';
 import type { FrameNodeFull } from '../lib/lint/autofix.ts';
-import { rawCases } from './helpers/lint-cases.ts';
+import { cases as allCases } from './helpers/lint-cases.ts';
 
-if (!rawCases.every(isAutofixCase)) throw new TypeError('lint cases must contain autofix cases');
-const cases: readonly AutofixCase[] = rawCases;
+if (!allCases.every(isAutofixCase)) throw new TypeError('lint cases must contain autofix cases');
+const cases: readonly AutofixCase[] = allCases.filter(isAutofixCase);
 
 interface AutofixCase {
   name: string;

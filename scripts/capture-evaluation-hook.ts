@@ -134,7 +134,7 @@ export async function captureHook(options: Readonly<HookCaptureOptions>): Promis
 
 /* eslint-disable feynman/no-local-mutation -- Outer CLI boundary exposes the child and relay
    outcome through process status. Test: tests/capture-evaluation-hook.test.ts. */
-export async function hookCaptureMain(args: readonly string[]): Promise<void> {
+async function hookCaptureMain(args: readonly string[]): Promise<void> {
   try {
     const [encodedCommand] = args;
     const capturePath = process.env['FEYNMAN_EVAL_CAPTURE'];

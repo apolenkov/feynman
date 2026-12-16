@@ -29,7 +29,7 @@ function isLintCaseArray(value: unknown): value is readonly LintCase[] {
   );
 }
 
-export const rawCases: readonly unknown[] = [...lintCases, ...frameCases];
+const rawCases: readonly unknown[] = [...lintCases, ...frameCases];
 if (!isLintCaseArray(rawCases)) throw new TypeError('invalid lint-cases JSON');
 
 export const cases: readonly LintCase[] = rawCases;

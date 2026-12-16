@@ -58,9 +58,7 @@ import {
   writeGenerationInputs,
 } from './ascii-evidence.ts';
 
-export type { SkillDiscoveryResult } from './ascii-app-server.ts';
 export type { SkillDiscoveryRunner } from './ascii-app-server.ts';
-export type { HookTrustResult } from './ascii-app-server.ts';
 export type { HookTrustRunner } from './ascii-app-server.ts';
 export { discoverInstalledSkills } from './ascii-app-server.ts';
 export { trustInstalledHooks } from './ascii-app-server.ts';

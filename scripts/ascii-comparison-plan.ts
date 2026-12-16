@@ -22,9 +22,9 @@ export const UNSEEN_TASK_IDS = Object.freeze(
 );
 
 /** The paired comparison exposes only these two user-facing arm names. */
-export type ComparisonArm = 'baseline' | 'skill';
+type ComparisonArm = 'baseline' | 'skill';
 
-export const COMPARISON_ARMS: readonly ComparisonArm[] = Object.freeze(['baseline', 'skill']);
+const COMPARISON_ARMS: readonly ComparisonArm[] = Object.freeze(['baseline', 'skill']);
 
 /** Bind the verified plugin location before hashing and sending comparison inputs. */
 export function bindSkillRead(calls: readonly GenerationCall[], file: string): GenerationCall[] {

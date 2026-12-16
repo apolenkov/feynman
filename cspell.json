@@ -1,0 +1,14 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "minWordLength": 3,
+  "ignoreRegExpList": ["string", "/[\\u0400-\\u04FF]+/gu"],
+  "dictionaryDefinitions": [
+    {
+      "name": "project-words",
+      "path": "./cspell-words.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": ["project-words"]
+}

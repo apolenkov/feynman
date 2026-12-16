@@ -351,7 +351,7 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
 
 /* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after the
    evaluation runner has cleaned its isolated home. Test: tests/evaluation-runner.test.ts. */
-export function evaluateMain(argv: readonly string[] = process.argv.slice(2)): void {
+function evaluateMain(argv: readonly string[] = process.argv.slice(2)): void {
   const [model, outputDirectory, ...extra] = argv;
   try {
     if (model === undefined || outputDirectory === undefined || extra.length > 0)

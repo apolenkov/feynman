@@ -3,7 +3,7 @@ import { MAX_BUFFER_BYTES, errorMessage } from './ascii-evidence.ts';
 import { isRecord } from './ascii-call-plan.ts';
 import { spawn } from 'node:child_process';
 
-export interface SkillDiscoveryResult {
+interface SkillDiscoveryResult {
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string;
@@ -16,7 +16,7 @@ export type SkillDiscoveryRunner = (
   cwd: string,
 ) => Promise<SkillDiscoveryResult>;
 
-export interface HookTrustResult {
+interface HookTrustResult {
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string;

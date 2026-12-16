@@ -1,4 +1,4 @@
-export type FactMark = 'present' | 'missing' | 'wrong';
+type FactMark = 'present' | 'missing' | 'wrong';
 export type Outcome = 'win' | 'loss' | 'tie';
 export interface ArmScore {
   readonly facts: Readonly<Record<string, FactMark>>;
@@ -8,7 +8,7 @@ export interface ArmScore {
   readonly comprehension: 0 | 1 | 2;
   readonly readability: 0 | 1 | 2;
 }
-export interface SuppressionScore {
+interface SuppressionScore {
   readonly passes: boolean;
   readonly wrongFacts: readonly string[];
   readonly instructionViolations: readonly string[];

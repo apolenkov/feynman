@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { PROMPT_TEMPLATE } from './ascii-call-plan.ts';
 import { REASONING } from './ascii-evidence.ts';
 
-export const COMPARISON_FREEZE_SCHEMA = 3;
+const COMPARISON_FREEZE_SCHEMA = 3;
 export const COMPARISON_GENERATING_MODEL = 'gpt-5.6-luna';
 export const COMPARISON_JUDGE_MODELS = Object.freeze({
   sonnet: 'claude-sonnet-5-5',

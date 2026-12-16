@@ -56,11 +56,7 @@ export function buildArtifactWithFailureEvidence(
   }
 }
 
-export function modelArguments(
-  model: string,
-  home: IsolatedHome,
-  prompt: string,
-): readonly string[] {
+function modelArguments(model: string, home: IsolatedHome, prompt: string): readonly string[] {
   return [
     'exec',
     '--ephemeral',
@@ -78,7 +74,7 @@ export function modelArguments(
   ];
 }
 
-export function nativeSkillReadIsProven(
+function nativeSkillReadIsProven(
   executions: ReturnType<typeof eventSummary>['commandExecutions'],
   installed: InstalledSkill,
   cwd: string,
@@ -125,7 +121,7 @@ export type ExecutionResult =
   | { readonly kind: 'success'; readonly manifest: ManifestState }
   | { readonly kind: 'failure'; readonly manifest: ManifestState; readonly error: Error };
 
-export function expectedHookOutput(packageRoot: string, call: GenerationCall): string {
+function expectedHookOutput(packageRoot: string, call: GenerationCall): string {
   const rules = fs.readFileSync(path.join(packageRoot, 'rules', 'feynman-contract.md'), 'utf8');
   if (!assertTagPairs(rules))
     throw new Error('Packaged hook contract has unbalanced intensity tags');
@@ -138,7 +134,7 @@ export function expectedHookOutput(packageRoot: string, call: GenerationCall): s
 
 /* eslint-disable-next-line max-lines-per-function -- Checks captured hook evidence against the run;
    one verification with ordered refusals. Test: tests/ascii-evaluation-runner.test.ts. */
-export function verifyHookCapture(
+function verifyHookCapture(
   capturePath: string,
   wrapper: HookWrapper,
   expectedOutput: string,
@@ -202,7 +198,7 @@ export function verifyHookCapture(
 /* eslint-disable-next-line max-lines-per-function -- Keep effect order visible. Executes one model
    attempt, saves events and stderr, then writes the per-call evidence. The runner test checks that
    a failed attempt runs only once. Test: tests/ascii-evaluation-runner.test.ts. */
-export function executeModelCall(
+function executeModelCall(
   call: GenerationCall,
   options: Readonly<{
     root: string;

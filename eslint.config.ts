@@ -76,13 +76,18 @@ export default [
 
   // These opinionated presets are part of the recorded project contract.
   // Lockfile updates must review changes to the effective rule set.
-  ...['flat/strict-type-checked', 'flat/stylistic-type-checked'].flatMap((name) =>
-    tsPlugin.configs[name].map((config) => ({ ...config, files: ['**/*.ts'] })),
-  ),
+  ...['flat/strict-type-checked', 'flat/stylistic-type-checked'].flatMap((name) => {
+    const preset = tsPlugin.configs[name];
+    const configs = Array.isArray(preset) ? preset : [preset];
+    return configs.map((config) => ({
+      ...config,
+      files: ['**/*.ts', '.dependency-cruiser.ts'],
+    }));
+  }),
 
   // Override: restrict linting to project source globs only
   {
-    files: ['hooks/**/*.ts', 'lib/**/*.ts', 'bin/**/*.ts', 'tests/**/*.ts', 'scripts/**/*.ts'],
+    files: ['**/*.ts', '.dependency-cruiser.ts'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { visualWidth } from '../lib/lint/width.ts';
 
-export interface FencedLine {
+interface FencedLine {
   readonly lineNumber: number;
   readonly text: string;
   readonly width: number;
@@ -18,7 +18,7 @@ export interface FencedCodeBlock {
   readonly lines: readonly FencedLine[];
 }
 
-export interface WidthViolation {
+interface WidthViolation {
   readonly lineNumber: number;
   readonly blockStartLine: number;
   readonly text: string;
@@ -239,7 +239,7 @@ export function checkTaskAnswer(
   return checkFencedWidths(answer, task.maxColumns, task.id);
 }
 
-export function formatWidthViolations(violations: readonly WidthViolation[]): string {
+function formatWidthViolations(violations: readonly WidthViolation[]): string {
   return violations
     .map(
       (violation) =>
@@ -249,12 +249,7 @@ export function formatWidthViolations(violations: readonly WidthViolation[]): st
     .join('\n');
 }
 
-export function assertFencedWidths(markdown: string, maxColumns: number): void {
-  const { violations } = checkFencedWidths(markdown, maxColumns);
-  if (violations.length > 0) throw new Error(formatWidthViolations(violations));
-}
-
-export interface WidthCliArguments {
+interface WidthCliArguments {
   readonly file: string;
   readonly maxColumns: number;
   readonly json: boolean;
@@ -307,7 +302,7 @@ function parseWidthArguments(args: readonly string[]): WidthCliArguments {
 }
 
 /** CLI entry used by the freeze script; returns a process exit code. */
-export function runWidthCheckCli(args: readonly string[]): number {
+function runWidthCheckCli(args: readonly string[]): number {
   try {
     const parsed = parseWidthArguments(args);
     const markdown = fs.readFileSync(parsed.file, 'utf8');

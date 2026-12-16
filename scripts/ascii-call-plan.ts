@@ -17,8 +17,7 @@ export const PROMPT_TEMPLATE =
 
 export type Arm = 'baseline' | 'native' | 'hook' | 'skill';
 
-export type Suite =
-  'ascii-transformation' | 'original-suppression' | 'settings-matrix' | 'unseen-2026-12';
+type Suite = 'ascii-transformation' | 'original-suppression' | 'settings-matrix' | 'unseen-2026-12';
 
 type Intensity = 'lite' | 'full' | 'ultra';
 

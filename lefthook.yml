@@ -6,10 +6,12 @@ pre-commit:
       run: npx prettier --check {staged_files}
     - name: eslint
       glob: '*.ts'
-      run: npm run -s eslint
+      run: npx --no-install eslint --max-warnings 0 --no-warn-ignored {staged_files}
     - name: typecheck
       glob: '*.ts'
       run: npm run -s typecheck
+    - name: ls-lint
+      run: npm run -s ls-lint
 commit-msg:
   jobs:
     - name: commitlint

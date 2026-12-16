@@ -25,6 +25,6 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false
   },
-  "include": ["hooks/**/*.ts", "lib/**/*.ts", "bin/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": ["**/*.ts", ".dependency-cruiser.ts"],
+  "exclude": ["node_modules", "dist", "coverage", ".build", "eval", "feynman-rules-workspace"]
 }
