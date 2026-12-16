@@ -81,21 +81,21 @@ overall avg      436     197   −55%
 
 · Any "write a plan for X" prompt in a session where the `SessionStart` hook is active
 · The rules are injected into the session context; they do not depend on a
-  file name or a planning tool
+file name or a planning tool
 
 ## Anti-patterns to avoid
 
 Narration wrapper (removes itself):
 · "Here is the plan for the migration. As you can see from the diagram below, ..."
-  → start at the diagram
+→ start at the diagram
 
 Prose echo (restates what the visual already shows):
-· `[A] → [B] → [C]`  then: "So first A happens, which leads to B, then C."
-  → drop the prose
+· `[A] → [B] → [C]` then: "So first A happens, which leads to B, then C."
+→ drop the prose
 
 Over-decorated single item (use a dot-leader instead):
 · A full ASCII frame (`┌ … ┐`) for one status bullet
-  → `· status: ready` is enough
+→ `· status: ready` is enough
 
 ## Checklist for plan writers
 

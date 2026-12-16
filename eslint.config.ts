@@ -99,13 +99,14 @@ export default [
     rules: {
       'no-param-reassign': ['error', { props: true }],
       // Comments are in English: Cyrillic is an error unless the comment carries an
-      // "allow-cyrillic: <reason>" exception for quoted Russian text.
+      // allow-cyrillic: "<quoted text>" -- <reason> exception for quoted Russian text.
       'sonarjs/comment-regex': [
         'error',
         {
-          regularExpression: '^(?!.*allow-cyrillic: \\S)[\\s\\S]*[\\u0400-\\u04FF]',
+          regularExpression:
+            '^(?![\\s\\S]*allow-cyrillic: "[^"\\n]*\\S[^"\\n]*"\\s*(?:--|—|–|:)\\s*\\S[^\\n]*\\S)[\\s\\S]*[\\u0400-\\u04FF]',
           message:
-            'Comments must be in English; Cyrillic is allowed only with an allow-cyrillic reason.',
+            'Comments must be in English; Cyrillic is allowed only with an allow-cyrillic: "<quote>" -- <reason> exception.',
         },
       ],
       // Reject bidi spoofing, command injection, dynamic eval and weak random bytes.

@@ -39,16 +39,16 @@ no overall comprehension/readability reduction, no per-task factual regression,
 no material factual errors, no explicit instruction violations and suppression
 on all 24 suppression answers. Baseline errors do not excuse candidate errors.
 
-| Measure | Standalone skill | Full hook |
-|---|---:|---:|
-| Wins / ties / losses, structured tasks | 0 / 10 / 2 | 0 / 10 / 2 |
-| Baseline comprehension + readability, maximum 4 | 3.9722 | 3.9444 |
-| Candidate comprehension + readability | 3.8333 | 3.8333 |
-| Tasks with factual regression | 9, 11 | 12, 15 |
-| Material factual errors, answers | 3 | 3 |
-| Explicit instruction violations, answers | 3 | 0 |
-| Suppression answers without extra visuals | 24 / 24 | 24 / 24 |
-| Acceptance | Fail | Fail |
+| Measure                                         | Standalone skill |  Full hook |
+| ----------------------------------------------- | ---------------: | ---------: |
+| Wins / ties / losses, structured tasks          |       0 / 10 / 2 | 0 / 10 / 2 |
+| Baseline comprehension + readability, maximum 4 |           3.9722 |     3.9444 |
+| Candidate comprehension + readability           |           3.8333 |     3.8333 |
+| Tasks with factual regression                   |            9, 11 |     12, 15 |
+| Material factual errors, answers                |                3 |          3 |
+| Explicit instruction violations, answers        |                3 |          0 |
+| Suppression answers without extra visuals       |          24 / 24 |    24 / 24 |
+| Acceptance                                      |             Fail |       Fail |
 
 For skill, tasks 9 and 11 lost; every other structured task tied. For hook,
 tasks 4 and 9 lost; every other structured task tied. All eight suppression
@@ -68,15 +68,15 @@ Each condition has 60 answers with reported usage. Values below are totals
 except answer length and latency. Reasoning tokens are reported separately and
 must not be blindly added to output tokens as a billing calculation.
 
-| Metric | Baseline | Skill | Hook |
-|---|---:|---:|---:|
-| Input tokens | 726,960 | 756,102 | 750,585 |
-| Cached input tokens | 537,600 | 528,640 | 528,640 |
-| Output tokens | 4,047 | 6,406 | 4,268 |
-| Reported reasoning output tokens | 361 | 2,233 | 905 |
-| Mean answer characters | 252.68 | 265.23 | 216.93 |
-| Median elapsed seconds | 15.355 | 15.536 | 15.566 |
-| P95 elapsed seconds | 19.010 | 21.862 | 19.085 |
+| Metric                           | Baseline |   Skill |    Hook |
+| -------------------------------- | -------: | ------: | ------: |
+| Input tokens                     |  726,960 | 756,102 | 750,585 |
+| Cached input tokens              |  537,600 | 528,640 | 528,640 |
+| Output tokens                    |    4,047 |   6,406 |   4,268 |
+| Reported reasoning output tokens |      361 |   2,233 |     905 |
+| Mean answer characters           |   252.68 |  265.23 |  216.93 |
+| Median elapsed seconds           |   15.355 |  15.536 |  15.566 |
+| P95 elapsed seconds              |   19.010 |  21.862 |  19.085 |
 
 ## Interpretation and remaining decision
 

@@ -6,5 +6,11 @@ eval/
 feynman-rules-workspace/
 # Historical decisions are not part of the maintained source style contract.
 openspec/changes/archive/
-# Markdown contains product diagrams and intentional invalid lint fixtures.
-*.md
+# Bare ASCII diagram fixtures keep exact spacing that Prettier would collapse.
+tests/fixtures/autofix/arrow-basic-after.md
+tests/fixtures/autofix/homogeneous-bullet-before.md
+tests/fixtures/autofix/homogeneous-kv-before.md
+tests/fixtures/autofix/homogeneous-prose-before.md
+tests/fixtures/autofix/junction-fan-after.md
+tests/fixtures/autofix/titled-frame-after.md
+tests/fixtures/autofix/titled-frame-before.md

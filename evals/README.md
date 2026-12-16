@@ -49,12 +49,12 @@ question answerable; it need not literally repeat the answer key.
 
 Score each dimension independently:
 
-| Dimension | 0 | 1 | 2 |
-|---|---|---|---|
-| Factual preservation | Contradicts or invents a material fact | Omits a required fact without contradiction | Preserves all required facts and uncertainty |
-| Comprehension | Cannot answer the task question correctly | Answer requires inference from scattered information | Answer is directly recoverable from the explanation |
-| Readability | Structure obscures relationships or is broken | Understandable with avoidable effort | Relationships are clear and easy to locate |
-| Unnecessary content | Violates explicit format or adds substantial irrelevant content | Minor repetition or decoration | Concise, relevant, and follows the requested format |
+| Dimension            | 0                                                               | 1                                                    | 2                                                   |
+| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| Factual preservation | Contradicts or invents a material fact                          | Omits a required fact without contradiction          | Preserves all required facts and uncertainty        |
+| Comprehension        | Cannot answer the task question correctly                       | Answer requires inference from scattered information | Answer is directly recoverable from the explanation |
+| Readability          | Structure obscures relationships or is broken                   | Understandable with avoidable effort                 | Relationships are clear and easy to locate          |
+| Unnecessary content  | Violates explicit format or adds substantial irrelevant content | Minor repetition or decoration                       | Concise, relevant, and follows the requested format |
 
 A diagram receives no automatic credit. Record explicit instruction violations
 and suppression violations separately from scores. On suppression tasks,

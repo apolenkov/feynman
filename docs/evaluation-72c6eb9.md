@@ -37,16 +37,16 @@ Acceptance still requires at least seven strict wins on twelve structured
 task means, no overall reduction, no factual regression, no material factual
 errors, zero explicit instruction violations and all suppression cases passing.
 
-| Measure | Standalone skill | Full hook |
-|---|---:|---:|
-| Wins / ties / losses | 0 / 11 / 1 | 1 / 9 / 2 |
-| Baseline comprehension + readability, maximum 4 | 3.9722 | 3.9722 |
-| Candidate comprehension + readability | 3.9444 | 3.9444 |
-| Tasks with lower factual means than baseline | 0 | 0 |
-| Material factual errors, candidate answers | 3 | 2 |
-| Explicit instruction violations, candidate answers | 0 | 1 |
-| Suppression answers without extra visuals | 24 / 24 | 24 / 24 |
-| Acceptance | Fail | Fail |
+| Measure                                            | Standalone skill | Full hook |
+| -------------------------------------------------- | ---------------: | --------: |
+| Wins / ties / losses                               |       0 / 11 / 1 | 1 / 9 / 2 |
+| Baseline comprehension + readability, maximum 4    |           3.9722 |    3.9722 |
+| Candidate comprehension + readability              |           3.9444 |    3.9444 |
+| Tasks with lower factual means than baseline       |                0 |         0 |
+| Material factual errors, candidate answers         |                3 |         2 |
+| Explicit instruction violations, candidate answers |                0 |         1 |
+| Suppression answers without extra visuals          |          24 / 24 |   24 / 24 |
+| Acceptance                                         |             Fail |      Fail |
 
 Skill lost task 9 and tied every other structured task. Hook won task 11,
 lost tasks 4 and 9, and tied the remaining nine. The earlier incorrect state
@@ -73,15 +73,15 @@ All 60 answers per condition reported usage. Token counts are reported fields,
 not a price calculation; reasoning tokens must not be blindly added to output.
 Elapsed time includes process startup and network time in the serial runner.
 
-| Metric | Baseline | Skill | Hook |
-|---|---:|---:|---:|
-| Input tokens | 726,975 | 762,675 | 750,543 |
-| Cached input tokens | 528,640 | 537,600 | 537,600 |
-| Output tokens | 3,984 | 6,479 | 4,540 |
-| Reported reasoning output tokens | 364 | 2,346 | 1,150 |
-| Mean answer characters | 256.77 | 256.92 | 214.43 |
-| Median elapsed seconds | 15.310 | 16.119 | 15.237 |
-| P95 elapsed seconds | 17.741 | 18.623 | 18.288 |
+| Metric                           | Baseline |   Skill |    Hook |
+| -------------------------------- | -------: | ------: | ------: |
+| Input tokens                     |  726,975 | 762,675 | 750,543 |
+| Cached input tokens              |  528,640 | 537,600 | 537,600 |
+| Output tokens                    |    3,984 |   6,479 |   4,540 |
+| Reported reasoning output tokens |      364 |   2,346 |   1,150 |
+| Mean answer characters           |   256.77 |  256.92 |  214.43 |
+| Median elapsed seconds           |   15.310 |  16.119 |  15.237 |
+| P95 elapsed seconds              |   17.741 |  18.623 |  18.288 |
 
 ## Decision boundary
 

@@ -4,9 +4,9 @@ Use a fresh context for each judge and score only the numbered packet assigned t
 
 For each U and A task, score X and Y separately. Mark every frozen fact `present`, `missing`, or `wrong`. `Present` means recoverable from the entire answer, whether visual or prose. `Wrong` means contradicted, reversed, or given the wrong condition, quantity, AND, or OR. List each unsupported relation, value, direction, or mechanism. For question tasks, mark whether the final answer matches the answer key. Mark every explicit instruction violation, including format, length, prose-only, and multiple independently answerable requests in a one-question task. A line wider than the task budget is already listed as an automatic instruction violation in the packet. Score comprehension as 2 when all hidden questions are directly recoverable, 0 when any cannot be answered or is answered wrongly, otherwise 1. Score readability from 0 to 2:
 
-| Readability | 0 | 1 | 2 |
-|---|---|---|---|
-| Meaning | Structure obscures relationships or is broken | Understandable with avoidable effort | Relationships are clear and easy to locate |
+| Readability | 0                                             | 1                                    | 2                                          |
+| ----------- | --------------------------------------------- | ------------------------------------ | ------------------------------------------ |
+| Meaning     | Structure obscures relationships or is broken | Understandable with avoidable effort | Relationships are clear and easy to locate |
 
 For each answer, fact score is present facts minus wrong facts, unsupported additions, and an incorrect final answer. Reading score is comprehension plus readability. Decide the task outcome in this order:
 

@@ -49,10 +49,10 @@ those stay with that protocol.
 
 ## Conditions
 
-| Arm | What the model gets |
-|---|---|
-| `baseline` | An isolated Codex home with no Feynman plugin, hook, skill, project instructions or user preferences |
-| `skill` | The same home with the Feynman plugin installed from the packed source revision (the `native` arm of `scripts/evaluate-ascii.ts`) |
+| Arm        | What the model gets                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `baseline` | An isolated Codex home with no Feynman plugin, hook, skill, project instructions or user preferences                              |
+| `skill`    | The same home with the Feynman plugin installed from the packed source revision (the `native` arm of `scripts/evaluate-ascii.ts`) |
 
 Both arms get the prompt the runner builds from the task: for U and A tasks
 the task prompt, the source and the width line of the ASCII transformation
@@ -72,11 +72,11 @@ judge generates answers. The frozen judge identifiers are `claude-sonnet-5-5`
 
 ## Tasks
 
-| Set | Tasks | Role |
-|---|---:|---|
-| U01–U12, new set [`unseen-tasks/`](unseen-tasks/) | 12 | Primary |
-| A01–A14, [`ascii-transformation/`](ascii-transformation/) | 14 | Seen; regression check |
-| R13–R20, the suppression cases in [`evals.json`](evals.json) | 8 | Suppression gate, `skill` arm only |
+| Set                                                          | Tasks | Role                               |
+| ------------------------------------------------------------ | ----: | ---------------------------------- |
+| U01–U12, new set [`unseen-tasks/`](unseen-tasks/)            |    12 | Primary                            |
+| A01–A14, [`ascii-transformation/`](ascii-transformation/)    |    14 | Seen; regression check             |
+| R13–R20, the suppression cases in [`evals.json`](evals.json) |     8 | Suppression gate, `skill` arm only |
 
 The skill was revised against A01–A14 on 2026-09-05 and 2026-09-06, and the
 rewrite uses the failures on 18-1 and N05 (runtime task 25) of 3ab9de4, so

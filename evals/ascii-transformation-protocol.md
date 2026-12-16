@@ -42,12 +42,12 @@ explicitly reported run, not a silent score-driven retry or selected replacement
 
 ## Final-run denominator: at most 67 answers
 
-| Group | Native plugin | Actual hook | Baseline | Total |
-|---|---:|---:|---:|---:|
-| All 14 transformation tasks | 14 | 14 | 14 optional | 28 or 42 |
-| All 8 original suppression tasks | 8 | 8 | 0 | 16 |
-| A02 across 3 intensity x 3 style settings | 0 | 9 | 0 | 9 |
-| Total | 22 | 31 | 0 or 14 | 53 or 67 |
+| Group                                     | Native plugin | Actual hook |    Baseline |    Total |
+| ----------------------------------------- | ------------: | ----------: | ----------: | -------: |
+| All 14 transformation tasks               |            14 |          14 | 14 optional | 28 or 42 |
+| All 8 original suppression tasks          |             8 |           8 |           0 |       16 |
+| A02 across 3 intensity x 3 style settings |             0 |           9 |           0 |        9 |
+| Total                                     |            22 |          31 |     0 or 14 | 53 or 67 |
 
 Decide whether to include all 14 baseline answers before generation. Do not
 select baseline cases after viewing outputs. The 9 setting cases include a

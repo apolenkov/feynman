@@ -1,6 +1,7 @@
 # rules-injection Specification
 
 ## Purpose
+
 Specify the fail-safe SessionStart hook that selects and emits the active
 feynman rule block as plain text.
 

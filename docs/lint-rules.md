@@ -64,6 +64,7 @@ Rules L01-L10 and the `language: text` convention are described in
 - [`language: text` Convention](lint-rules-structure.md#language-text-convention)
 
 ---
+
 ## L11: Overdecoration (severity: warn)
 
 **What:** A frame block (`┌─...─┐ ... └─...─┘`) used to wrap ≤5 inner content
@@ -104,6 +105,7 @@ epsilon .......... done
 ```
 
 Output:
+
 ```text
 file:1:1: L11 warn frame used for 5 items; consider dot-leader list (saves ~150 chars)
 ```
@@ -111,7 +113,7 @@ file:1:1: L11 warn frame used for 5 items; consider dot-leader list (saves ~150 
 Token-cost comparison:
 
 | form                  | ~chars | when uses              |
-|-----------------------|--------|------------------------|
+| --------------------- | ------ | ---------------------- |
 | inline pipe-separated | ~50    | context already set    |
 | dot-leader list       | ~120   | default for ≤5 items   |
 | frame block           | ~280   | ≥6 items, group needed |
@@ -156,6 +158,7 @@ token tax explicitly.
 ```
 
 Output:
+
 ```text
 file:1:1: L12 warn frame is padding-dominated (padding=120 > content=6); consider lighter visual
 ```
@@ -209,6 +212,7 @@ project
 ```
 
 Output:
+
 ```text
 file:1:1: L13 warn tree inside frame block — the tree already conveys hierarchy; drop the frame
 ```
@@ -242,6 +246,7 @@ follows or precedes prose can be swallowed into the paragraph, losing its
 monospace rendering and breaking copy-paste fidelity.
 
 **Whitelist (no warning):**
+
 - The neighbouring line is blank, another code fence, a list item, or a heading.
 - The block starts at the top of the file or ends at the end of the file.
 - The block is indented (list-adjacent blocks).
@@ -278,6 +283,7 @@ Here is the result of the build step.
 
 Output (line of the opening fence; the same message is reported on the closing
 fence line when prose follows it directly):
+
 ```text
 file:2:1: L14 warn diagram block should be separated from surrounding text by a blank line
 ```
@@ -288,6 +294,7 @@ file:2:1: L14 warn diagram block should be separated from surrounding text by a 
 
 **What:** A frame block (`┌─...─┐ ... └─...─┘`) with at least two inner lines
 that carry no structure. The rule classifies the inner lines as one of:
+
 - bullets: every line starts with a bullet mark (`-`, `•`, `*`, `◦`, `▸`, `▹`, `·`);
 - k:v: every line is `key: value` or `term — value`;
 - prose: every line has at least two characters and no junction characters
@@ -302,6 +309,7 @@ the box borders and padding are token waste. Converting to plain text saves
 ambiguous to auto-convert.
 
 **Whitelist (frame is kept as-is):**
+
 - Any inner line contains tree connectors (`├──` / `└──`).
 - A table of three or more columns: an inner line has two or more `│`
   between the frame borders. A two-column table in a frame is not excluded
@@ -342,6 +350,7 @@ items`); see [L11](#l11-overdecoration-severity-warn).
 ```
 
 Output (the savings figure depends on the frame):
+
 ```text
 file:1:1: L15 warn frame wraps homogeneous kv content; consider plain format (saves ~91 chars)
 ```

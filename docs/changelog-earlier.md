@@ -137,7 +137,7 @@ consecutive-lines requirement prevent false positives on unrelated prose.
 - +12 characterization tests close the line-coverage gap; CI coverage gate
   restored from temporary 94% back to 95% (all-files now 96.75%)
 - eslint flat config (`eslint.config.mjs`) added for eslint 10; `npm run
-  eslint` (0 findings) is now a CI gate (ubuntu, Node 22)
+eslint` (0 findings) is now a CI gate (ubuntu, Node 22)
 - `FEYNMAN_RULES_PATH` env override added as a test seam — lets the hook tests
   drive the real source instead of patched copies (feynman-activate.ts 87.83%
   → 98.41%). Production behaviour unchanged when the var is unset
@@ -179,7 +179,7 @@ ladder still allows frame as a last resort when lighter forms lose information.
   Dot-leader lists and markdown tables convey the same status structure
   with lower visual noise
 - Mutex semantics preserved: the `Mutex: at most one primary visual per
-  response.` rule moved from `<patterns>` into the `<contract>` block
+response.` rule moved from `<patterns>` into the `<contract>` block
   of full intensity
 
 ### Maintenance

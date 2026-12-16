@@ -41,20 +41,20 @@ initial scores and the immutable aggregate are in `eval/blind-3ab9de4-v2/`.
 
 ## Results
 
-| Measure | Standalone skill | Full hook |
-|---|---:|---:|
-| New-task wins / ties / losses | 0 / 12 / 0 | 0 / 10 / 2 |
-| Required strict wins | 7 / 12 | 7 / 12 for hook usefulness |
-| New-task baseline comprehension + readability, maximum 4 | 4.0000 | 4.0000 |
-| New-task candidate comprehension + readability | 4.0000 | 3.8333 |
-| Original-task baseline comprehension + readability | 3.9500 | 3.9500 |
-| Original-task candidate comprehension + readability | 4.0000 | 3.9500 |
-| Tasks with lower factual scores than paired baseline | 1 | 3 |
-| Candidate material factual errors | 0 | 1 |
-| Baseline material factual errors in the same cohort | 4 | 5 |
-| Candidate explicit instruction / intent violations | 1 / 1 | 0 / 0 |
-| Suppression cases passing | 8 / 8 | 8 / 8 |
-| Overall acceptance | Fail | Fail |
+| Measure                                                  | Standalone skill |                  Full hook |
+| -------------------------------------------------------- | ---------------: | -------------------------: |
+| New-task wins / ties / losses                            |       0 / 12 / 0 |                 0 / 10 / 2 |
+| Required strict wins                                     |           7 / 12 | 7 / 12 for hook usefulness |
+| New-task baseline comprehension + readability, maximum 4 |           4.0000 |                     4.0000 |
+| New-task candidate comprehension + readability           |           4.0000 |                     3.8333 |
+| Original-task baseline comprehension + readability       |           3.9500 |                     3.9500 |
+| Original-task candidate comprehension + readability      |           4.0000 |                     3.9500 |
+| Tasks with lower factual scores than paired baseline     |                1 |                          3 |
+| Candidate material factual errors                        |                0 |                          1 |
+| Baseline material factual errors in the same cohort      |                4 |                          5 |
+| Candidate explicit instruction / intent violations       |            1 / 1 |                      0 / 0 |
+| Suppression cases passing                                |            8 / 8 |                      8 / 8 |
+| Overall acceptance                                       |             Fail |                       Fail |
 
 The skill's single explicit-instruction and intent flags refer to the same
 answer, not two different incidents. Baseline factual-error counts differ
@@ -108,15 +108,15 @@ All 32 answers per condition reported usage. These are reported token fields,
 not prices. Reasoning tokens must not be blindly added to output-token counts.
 Elapsed time includes CLI startup and network time.
 
-| Metric | Baseline | Skill | Hook |
-|---|---:|---:|---:|
-| Input tokens | 389,326 | 410,790 | 402,299 |
-| Cached input tokens | 286,720 | 283,648 | 286,720 |
-| Output tokens | 2,733 | 4,047 | 3,328 |
-| Reported reasoning output tokens | 688 | 1,754 | 1,260 |
-| Mean answer characters | 252.00 | 243.16 | 226.59 |
-| Median elapsed seconds | 17.0905 | 17.8340 | 17.0720 |
-| P95 elapsed seconds | 22.722 | 23.376 | 21.631 |
+| Metric                           | Baseline |   Skill |    Hook |
+| -------------------------------- | -------: | ------: | ------: |
+| Input tokens                     |  389,326 | 410,790 | 402,299 |
+| Cached input tokens              |  286,720 | 283,648 | 286,720 |
+| Output tokens                    |    2,733 |   4,047 |   3,328 |
+| Reported reasoning output tokens |      688 |   1,754 |   1,260 |
+| Mean answer characters           |   252.00 |  243.16 |  226.59 |
+| Median elapsed seconds           |  17.0905 | 17.8340 | 17.0720 |
+| P95 elapsed seconds              |   22.722 |  23.376 |  21.631 |
 
 ## Decision and technical boundary
 

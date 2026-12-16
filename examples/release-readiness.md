@@ -31,7 +31,7 @@ critical latency regressions.
       pass ----+---- fail
        |              |
        v              v
-[Done + announce] 
+[Done + announce]
 [Rollback + incident]
 ```
 

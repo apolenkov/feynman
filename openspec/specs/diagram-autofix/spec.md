@@ -1,6 +1,7 @@
 # diagram-autofix Specification
 
 ## Purpose
+
 Define how `feynman lint --fix` rewrites diagram rows outside frames, so that
 the fix lines rows up without splitting what the author drew.
 
@@ -240,7 +241,7 @@ Autofix SHALL leave every line of a fence opened with a language tag unchanged, 
 
 #### Scenario: code fence under --fix
 
-- **WHEN** `feynman lint --fix file.md` runs on a file with a ```ts or ```bash fence containing box-drawing characters or arrows
+- **WHEN** `feynman lint --fix file.md` runs on a file with a `ts or `bash fence containing box-drawing characters or arrows
 - **THEN** the fence content is byte-identical after the run
 
 #### Scenario: plain fence under --fix

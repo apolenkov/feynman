@@ -16,7 +16,7 @@ status: accepted
 `lib/feynman-state.ts` grows from a schema-and-extraction module into the single
 owner of `state.json` + `.feynman-active` flag I/O. Before this change the module
 exported only the `FeynmanState` type, `DEFAULT_STATE`, and `readRulesForIntensity`;
-the actual *policy* — path resolution, first-run bootstrap, flag/`enabled`
+the actual _policy_ — path resolution, first-run bootstrap, flag/`enabled`
 reconciliation, and corrupt-JSON fail-safe — was open-coded across seven sites
 (both hooks plus four reads and a bootstrap in `bin/feynman.ts`).
 
@@ -53,8 +53,8 @@ The mutating entry point is named `reconcileState`, not `loadState`, so the
 interface honestly signals that it writes and deletes files (an interface
 includes its side effects, not just its return type).
 
-`reconcileState` implements **one canonical rule** for both hooks: *not active +
-flag present → unlink the flag*. It preserves #35713 (flag **absent** +
+`reconcileState` implements **one canonical rule** for both hooks: _not active +
+flag present → unlink the flag_. It preserves #35713 (flag **absent** +
 `enabled=false` → flag is not recreated, `active=false` — both hooks already
 agreed here). It changes the legacy `activate` hook in the two cases where it
 previously left a present flag dangling — both instances of the canonical rule:
@@ -77,7 +77,7 @@ opposite direction (no-injection → bootstrap + inject):
    on `!flagExists`, so with the flag present it skipped bootstrap and the step-3
    `JSON.parse` threw `ENOENT → exit(0)` (no state, no injection). `reconcileState`
    gates first-run on `!stateExists` alone, so it now bootstraps default state and
-   activates. This is *not* an instance of the canonical unlink rule — it is
+   activates. This is _not_ an instance of the canonical unlink rule — it is
    `activate` adopting `session-start`'s first-run self-heal (which already
    bootstrapped here). It is the most user-visible of the three, so it is pinned
    by its own test.
@@ -95,7 +95,7 @@ what the metric means; see ADR-0003), but its write now routes through
   complexity it was meant to hide.
 - **Superset with parameters** (`reconcileState(rootDir, { unlinkFlagOnCorrupt })`)
   — keeps each hook byte-for-byte, zero behaviour change, no test churn. Rejected:
-  the incidental divergence moves *inside* the seam as flag baggage instead of
+  the incidental divergence moves _inside_ the seam as flag baggage instead of
   disappearing; depth is lower.
 - **Hooks only, CLI keeps its own state I/O** — smaller blast radius (no
   `cli.test.ts` churn), but the four duplicated CLI reads remain. Rejected: less

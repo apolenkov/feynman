@@ -40,6 +40,7 @@ it doesn't deliver, and the unclosed edge is often invisible at a glance.
 ```
 
 Output:
+
 ```text
 file:2:1: L01 Unclosed box: '┌' at line 2, col 1 has no matching '└' at same column
 ```
@@ -77,6 +78,7 @@ project
 ```
 
 Output:
+
 ```text
 file:6:1: L02 Last tree child uses '├──' but should use '└──'
 ```
@@ -114,6 +116,7 @@ equivalent rather than distinct, adding cognitive overhead without information.
 ```
 
 Output:
+
 ```text
 file:1:1: L03 Mixed arrow styles: diagram uses '-->' and '→' — pick one style
 ```
@@ -148,6 +151,7 @@ fast        | slow        | medium
 ```
 
 Output:
+
 ```text
 file:2:1: L04 Table separator has 3 columns but header has 2 columns
 ```
@@ -196,6 +200,7 @@ column; it is not an edge from the preceding box.
 ```
 
 Output:
+
 ```text
 file:1:1: L05 2 boxes on same line with no connection between them: [Auth], [Handler]
 ```
@@ -232,6 +237,7 @@ the full range.
 ```
 
 Output:
+
 ```text
 file:1:1: L06 Priority scale has '▲' but missing '▼' — scales require both ends
 ```
@@ -272,6 +278,7 @@ graph TD
 ```
 
 Output:
+
 ```text
 file:4:1: L07 Response mixes Mermaid (line 4) and ASCII diagrams — use one format only
 ```
@@ -313,6 +320,7 @@ double-width. L08 checks the closed frames that L09 checks.
 ```
 
 Output:
+
 ```text
 file:3:1: L08 Frame row width 68 differs from frame header width 16 (line 1)
 ```
@@ -381,6 +389,7 @@ ends a diagram written without a fence.
 ```
 
 Output:
+
 ```text
 file:3:11: L09 Frame inner row '│' at col 17 does not align with top '┐' at col 11 (line 1)
 ```
@@ -426,6 +435,7 @@ worktree-agent-abc123
 ```
 
 Output:
+
 ```text
 file:1:11: L10 warn mixed-script token: zaфикшено
 ```
