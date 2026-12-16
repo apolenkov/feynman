@@ -46,7 +46,7 @@ rankings without a separate submission.
 ## Release checklist
 
 - `npm run ci` passes locally.
-- CI is green on `main`.
+- CI is green on `main` (run the full set manually with `gh workflow run ci.yml --ref main`).
 - The top `[Unreleased]` section of `CHANGELOG.md` is curated.
 - `npm run build` and `npm publish --dry-run --access public` pass.
 - A GitHub Release is created from the matching `v<version>` tag.
