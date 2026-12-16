@@ -7,6 +7,9 @@ pre-commit:
     - name: eslint
       glob: '*.ts'
       run: npx --no-install eslint --max-warnings 0 --no-warn-ignored {staged_files}
+    - name: markdownlint
+      glob: '*.md'
+      run: npx --no-install markdownlint-cli2 {staged_files}
     - name: typecheck
       glob: '*.ts'
       run: npm run -s typecheck
@@ -25,5 +28,7 @@ pre-push:
       run: npm run -s eslint
     - name: test
       run: npm test
+    - name: markdownlint
+      run: npm run -s lint:md
     - name: docs
       run: npm run -s test:docs

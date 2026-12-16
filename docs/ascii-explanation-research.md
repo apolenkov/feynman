@@ -24,12 +24,12 @@ fixed before generation, in a
 
 ## Basis for the visual decisions
 
-| Source | What it established | Decision and limit of transfer |
-|---|---|---|
-| [Ware et al., 2002](https://vislab-ccom.unh.edu/pdfs/GraphAesthetics.pdf) | In shortest-path search on abstract graphs, after path length the significant factors were continuity and crossings; branches off the path also matter. | Make the main path continuous and avoid ambiguous crossings. A study of spring layout does not set a universal cost of a bend for ASCII. |
-| [Huang, 2008](https://arxiv.org/html/0810.4431) | In a small eye-tracking study, sharp crossings hindered path finding; the effect depended on the task. | Do not turn "fewer crossings" into an unconditional law. For a text grid, choose a form in which a connection can be traced with confidence. |
-| [Saket et al., 2014](https://arxiv.org/abs/1404.1911) | Explicit groups helped group tasks in the graphical representations studied. | Use indents and group labels where the source really defines a group. Proximity must not create an invented link. |
-| [Hayatpur et al., CHI 2024](https://hci.ucsd.edu/papers/ascii.pdf) | Nine interviews and a corpus of 2,156 ASCII diagrams show how varied their uses are. Monospace alignment is useful, but laborious and sensitive to display tools. | Prefer simple lines and compact labels; check the width in screen columns. This is a study of practice, not proof that ASCII beats prose. |
+| Source                                                                    | What it established                                                                                                                                               | Decision and limit of transfer                                                                                                               |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Ware et al., 2002](https://vislab-ccom.unh.edu/pdfs/GraphAesthetics.pdf) | In shortest-path search on abstract graphs, after path length the significant factors were continuity and crossings; branches off the path also matter.           | Make the main path continuous and avoid ambiguous crossings. A study of spring layout does not set a universal cost of a bend for ASCII.     |
+| [Huang, 2008](https://arxiv.org/html/0810.4431)                           | In a small eye-tracking study, sharp crossings hindered path finding; the effect depended on the task.                                                            | Do not turn "fewer crossings" into an unconditional law. For a text grid, choose a form in which a connection can be traced with confidence. |
+| [Saket et al., 2014](https://arxiv.org/abs/1404.1911)                     | Explicit groups helped group tasks in the graphical representations studied.                                                                                      | Use indents and group labels where the source really defines a group. Proximity must not create an invented link.                            |
+| [Hayatpur et al., CHI 2024](https://hci.ucsd.edu/papers/ascii.pdf)        | Nine interviews and a corpus of 2,156 ASCII diagrams show how varied their uses are. Monospace alignment is useful, but laborious and sensitive to display tools. | Prefer simple lines and compact labels; check the width in screen columns. This is a study of practice, not proof that ASCII beats prose.    |
 
 These works support design hypotheses. They do not test how reliably a language
 model extracts relations, and they do not confirm that any user will read the
@@ -84,12 +84,12 @@ of facts, absence of additions, unambiguous topology and the given width are
 mandatory. Distorted control drawings test the sensitivity of the grader itself.
 Settings and scenarios without diagrams are checked separately.
 
-| Question | What can be established now | What stays unproven |
-|---|---|---|
+| Question                  | What can be established now                                                | What stays unproven                           |
+| ------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
 | Is the meaning preserved? | Recovery of facts from the final diagram and comparison with the reference | Freedom from errors on arbitrary future prose |
-| Can the links be traced? | Several hidden questions and a check of ambiguous connections | Speed and effort of real people |
-| Does delivery work? | Installation and real calls of the native plugin and hook in isolation | All Codex versions and all user settings |
-| Will the layout hold? | Screen width, Unicode examples, viewing the monospace result | All fonts and line-wrapping modes |
+| Can the links be traced?  | Several hidden questions and a check of ambiguous connections              | Speed and effort of real people               |
+| Does delivery work?       | Installation and real calls of the native plugin and hook in isolation     | All Codex versions and all user settings      |
+| Will the layout hold?     | Screen width, Unicode examples, viewing the monospace result               | All fonts and line-wrapping modes             |
 
 A claim about a speed-up needs a separate experiment with people: the same
 meaning in the compared forms, balanced order, several questions, accuracy

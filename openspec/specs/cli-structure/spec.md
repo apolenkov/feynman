@@ -1,6 +1,7 @@
 # cli-structure Specification
 
 ## Purpose
+
 Keep the feynman CLI entrypoint as a small dispatcher while command behavior
 remains implemented and tested in focused modules.
 

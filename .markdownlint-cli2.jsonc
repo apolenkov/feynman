@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.24.2/schema/markdownlint-cli2-config-schema.json",
+  "config": {
+    // Prettier checks Markdown formatting, so the official style disables overlapping markdownlint rules.
+    "extends": "markdownlint/style/prettier",
+    // Changelog sections repeat headings such as "Fixed" under different version headings.
+    "MD024": { "siblings_only": true },
+    // README badges and the rule contract use these HTML/XML elements for rendering and parsing.
+    "MD033": {
+      "allowed_elements": [
+        "a",
+        "img",
+        "p",
+        "picture",
+        "source",
+        "intensity",
+        "triggers",
+        "contract",
+        "verbosity",
+      ],
+    },
+    // Specs quote Markdown markers and aligned diagram fragments with significant padding.
+    "MD038": false,
+    // Plain code fences hold ASCII diagrams; tagged fences hold code and skip the product linter.
+    "MD040": false,
+    // GitHub templates, the shared skill, the rule contract, OpenSpec fragments and the
+    // README badge banner intentionally start without an h1.
+    "MD041": false,
+  },
+  "ignores": [
+    // Product linter fixtures intentionally contain invalid Markdown diagrams.
+    "tests/fixtures/",
+    // Archived OpenSpec change records are historical and not maintained as live Markdown.
+    "openspec/changes/archive/",
+  ],
+}

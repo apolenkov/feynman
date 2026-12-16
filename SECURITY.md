@@ -7,7 +7,7 @@ supported runtime is Node.js 22.18 or newer.
 
 Open a private GitHub security advisory:
 
-https://github.com/apolenkov/feynman/security/advisories/new
+<https://github.com/apolenkov/feynman/security/advisories/new>
 
 Do not disclose vulnerabilities in a public issue. Include the affected
 version, reproduction steps, impact, and a suggested fix when available. We

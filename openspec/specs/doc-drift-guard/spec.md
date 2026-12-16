@@ -1,6 +1,7 @@
 # doc-drift-guard Specification
 
 ## Purpose
+
 Keep live documentation aligned with the supported Node.js and packaging
 contract by rejecting superseded toolchain statements.
 

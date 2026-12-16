@@ -1,6 +1,7 @@
 # diagram-lint Specification
 
 ## Purpose
+
 Define the diagnostics and layout rules that keep feynman's text diagrams
 consistent, readable, and economical.
 

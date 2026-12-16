@@ -13,10 +13,10 @@ download, install, or update packages. Optional CLI setup is a separate action.
 
 The Codex hook reads its packaged rules and the following user-owned files:
 
-| Path | Purpose |
-|---|---|
+| Path                           | Purpose                                        |
+| ------------------------------ | ---------------------------------------------- |
 | `~/.codex/.feynman/state.json` | enabled state, Intensity, style, local counter |
-| `~/.codex/.feynman-active` | active flag and current Intensity |
+| `~/.codex/.feynman-active`     | active flag and current Intensity              |
 
 The `injections` counter never leaves the machine. `feynman lint <file>` reads
 only the file explicitly passed to it.

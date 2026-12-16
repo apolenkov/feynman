@@ -13,7 +13,7 @@ consequence — corrupt state now self-heals.
 ## Context
 
 The fail-safe never rewrites the file. Because `reconcileState` keys first-run
-bootstrap on `!stateExists`, a *present but corrupt* `state.json` is read as
+bootstrap on `!stateExists`, a _present but corrupt_ `state.json` is read as
 `null` on every run, returns not-active every run, and never gets repaired. The
 plugin goes silently dead forever — until the user notices feynman stopped
 injecting and manually deletes the file. A missing file self-heals (bootstrap);
@@ -42,7 +42,7 @@ assistant context.
   recoverable data, and silent death is the worse failure mode.
 - **Visible-only (doctor warns, file untouched)** — preserves the file, but the
   user must fix it by hand and the plugin stays dead until they do. Rejected:
-  self-heal with a `.bak` keeps the bytes *and* recovers automatically.
+  self-heal with a `.bak` keeps the bytes _and_ recovers automatically.
 
 ## Consequences
 

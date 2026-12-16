@@ -17,14 +17,14 @@ TypeScript code linter.
 
 ## Canonical sources
 
-| Topic | Source |
-|---|---|
-| Domain terms | [CONTEXT.md](CONTEXT.md) |
+| Topic                      | Source                                       |
+| -------------------------- | -------------------------------------------- |
+| Domain terms               | [CONTEXT.md](CONTEXT.md)                     |
 | Architecture and ownership | [docs/architecture.md](docs/architecture.md) |
-| Decisions | [docs/adr/](docs/adr/) |
-| Active requirements | [openspec/specs/](openspec/specs/) |
-| Contribution workflow | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Release workflow | [docs/release.md](docs/release.md) |
+| Decisions                  | [docs/adr/](docs/adr/)                       |
+| Active requirements        | [openspec/specs/](openspec/specs/)           |
+| Contribution workflow      | [CONTRIBUTING.md](CONTRIBUTING.md)           |
+| Release workflow           | [docs/release.md](docs/release.md)           |
 
 ## Scope
 

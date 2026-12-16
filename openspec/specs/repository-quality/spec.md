@@ -166,23 +166,23 @@ If a comparison does not meet the pass rule of its plan, the README SHALL descri
 
 ## Acceptance matrix
 
-| ID | Required outcome | Acceptance evidence |
-|---|---|---|
-| Q01 | Delivery form follows the use case | Document skill-only, plugin, and hook/CLI tradeoffs; independently install and exercise the chosen delivery paths |
-| Q02 | Skill performs visual explanation without setup side effects | A clean plugin-only installation can answer an explanation request without downloading a CLI or changing user state |
-| Q03 | Contract accurately transforms text into readable diagrams | Complete source-fact preservation and unambiguous rendered relationships under the ASCII transformation protocol; baseline comparison is reported separately |
-| Q04 | Contract respects user intent | Explicit prose-only requests and suppression cases pass; all intensity blocks have checked size budgets |
-| Q05 | Types and style are enforced | Strict TypeScript, type-aware ESLint and formatter checks pass with zero warnings across first-party code and tests |
-| Q06 | Core is pure and inputs immutable | Readonly public core data contracts; tests with frozen inputs; automated dependency rules exclude I/O and outer layers |
-| Q07 | Complexity remains justified | Review core and CLI ownership; no dead compatibility scaffolding, circular dependencies, or unexplained rule suppressions |
-| Q08 | State transitions are safe | Invalid commands do not write; corrupt/missing state, disabled state, repeated install/uninstall and unrelated configuration preservation are tested |
-| Q09 | Tests cover real behavior | CLI, hook, parser, lint, autofix, state and packaging positive/negative tests pass; autofix preserves valid input and converges |
-| Q10 | Coverage is honest | At least 95% line coverage; explicitly enumerate production files and uncovered files; inspect critical negative branches, not only totals |
-| Q11 | Package is reproducible | Two clean builds from the same source/dependencies produce identical package bytes; package content and isolated lifecycle smoke tests pass |
-| Q12 | CI matches local gates | npm ci and npm run ci pass on supported runtimes; workflow runs the same required gates; unavailable platform runs are not claimed |
-| Q13 | Supply chain is controlled | Lockfile install, dependency audit, least-privilege workflows, immutable action references, reviewed update policy, no runtime npm dependencies |
-| Q14 | Documentation reflects behavior | Requirements, architecture, CLI help, skill, README and release instructions agree; links and examples are checked |
-| Q15 | Release and maintenance are operable | Version consistency, artifact verification, release rehearsal, recovery instructions, security reporting and contribution workflow are verified |
+| ID  | Required outcome                                             | Acceptance evidence                                                                                                                                          |
+| --- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q01 | Delivery form follows the use case                           | Document skill-only, plugin, and hook/CLI tradeoffs; independently install and exercise the chosen delivery paths                                            |
+| Q02 | Skill performs visual explanation without setup side effects | A clean plugin-only installation can answer an explanation request without downloading a CLI or changing user state                                          |
+| Q03 | Contract accurately transforms text into readable diagrams   | Complete source-fact preservation and unambiguous rendered relationships under the ASCII transformation protocol; baseline comparison is reported separately |
+| Q04 | Contract respects user intent                                | Explicit prose-only requests and suppression cases pass; all intensity blocks have checked size budgets                                                      |
+| Q05 | Types and style are enforced                                 | Strict TypeScript, type-aware ESLint and formatter checks pass with zero warnings across first-party code and tests                                          |
+| Q06 | Core is pure and inputs immutable                            | Readonly public core data contracts; tests with frozen inputs; automated dependency rules exclude I/O and outer layers                                       |
+| Q07 | Complexity remains justified                                 | Review core and CLI ownership; no dead compatibility scaffolding, circular dependencies, or unexplained rule suppressions                                    |
+| Q08 | State transitions are safe                                   | Invalid commands do not write; corrupt/missing state, disabled state, repeated install/uninstall and unrelated configuration preservation are tested         |
+| Q09 | Tests cover real behavior                                    | CLI, hook, parser, lint, autofix, state and packaging positive/negative tests pass; autofix preserves valid input and converges                              |
+| Q10 | Coverage is honest                                           | At least 95% line coverage; explicitly enumerate production files and uncovered files; inspect critical negative branches, not only totals                   |
+| Q11 | Package is reproducible                                      | Two clean builds from the same source/dependencies produce identical package bytes; package content and isolated lifecycle smoke tests pass                  |
+| Q12 | CI matches local gates                                       | npm ci and npm run ci pass on supported runtimes; workflow runs the same required gates; unavailable platform runs are not claimed                           |
+| Q13 | Supply chain is controlled                                   | Lockfile install, dependency audit, least-privilege workflows, immutable action references, reviewed update policy, no runtime npm dependencies              |
+| Q14 | Documentation reflects behavior                              | Requirements, architecture, CLI help, skill, README and release instructions agree; links and examples are checked                                           |
+| Q15 | Release and maintenance are operable                         | Version consistency, artifact verification, release rehearsal, recovery instructions, security reporting and contribution workflow are verified              |
 
 ## Historical requirement: Useful explanations
 

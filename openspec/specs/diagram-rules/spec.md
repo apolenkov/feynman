@@ -1,6 +1,7 @@
 # diagram-rules Specification
 
 ## Purpose
+
 Define how feynman turns supplied relationships into a clear, source-faithful
 ASCII diagram while preserving direct prose for requests that do not benefit
 from a visual.

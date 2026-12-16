@@ -27,43 +27,43 @@ The two rightmost columns flag the skill answer if either judge found
 a problem, including automatic width violations.
 
 | Task | Sonnet | Astra | Skill outcome | Material error | Instruction violation |
-|---|---|---|---|---|---|
-| U01 | loss | win | tie | no | no |
-| U02 | win | tie | tie | yes | yes |
-| U03 | tie | tie | tie | yes | yes |
-| U04 | loss | tie | tie | no | no |
-| U05 | win | win | win | no | no |
-| U06 | loss | loss | loss | no | no |
-| U07 | loss | loss | loss | no | yes |
-| U08 | loss | loss | loss | yes | no |
-| U09 | win | win | win | no | no |
-| U10 | win | win | win | no | no |
-| U11 | win | win | win | no | no |
-| U12 | win | win | win | no | no |
-| A01 | tie | tie | tie | no | no |
-| A02 | loss | tie | tie | no | no |
-| A03 | tie | tie | tie | no | no |
-| A04 | loss | loss | loss | no | no |
-| A05 | win | win | win | no | no |
-| A06 | tie | tie | tie | no | no |
-| A07 | tie | tie | tie | no | no |
-| A08 | tie | tie | tie | no | no |
-| A09 | tie | loss | tie | no | yes |
-| A10 | tie | win | tie | no | no |
-| A11 | tie | tie | tie | no | no |
-| A12 | tie | tie | tie | no | no |
-| A13 | win | win | win | no | no |
-| A14 | loss | loss | loss | yes | yes |
+| ---- | ------ | ----- | ------------- | -------------- | --------------------- |
+| U01  | loss   | win   | tie           | no             | no                    |
+| U02  | win    | tie   | tie           | yes            | yes                   |
+| U03  | tie    | tie   | tie           | yes            | yes                   |
+| U04  | loss   | tie   | tie           | no             | no                    |
+| U05  | win    | win   | win           | no             | no                    |
+| U06  | loss   | loss  | loss          | no             | no                    |
+| U07  | loss   | loss  | loss          | no             | yes                   |
+| U08  | loss   | loss  | loss          | yes            | no                    |
+| U09  | win    | win   | win           | no             | no                    |
+| U10  | win    | win   | win           | no             | no                    |
+| U11  | win    | win   | win           | no             | no                    |
+| U12  | win    | win   | win           | no             | no                    |
+| A01  | tie    | tie   | tie           | no             | no                    |
+| A02  | loss   | tie   | tie           | no             | no                    |
+| A03  | tie    | tie   | tie           | no             | no                    |
+| A04  | loss   | loss  | loss          | no             | no                    |
+| A05  | win    | win   | win           | no             | no                    |
+| A06  | tie    | tie   | tie           | no             | no                    |
+| A07  | tie    | tie   | tie           | no             | no                    |
+| A08  | tie    | tie   | tie           | no             | no                    |
+| A09  | tie    | loss  | tie           | no             | yes                   |
+| A10  | tie    | win   | tie           | no             | no                    |
+| A11  | tie    | tie   | tie           | no             | no                    |
+| A12  | tie    | tie   | tie           | no             | no                    |
+| A13  | win    | win   | win           | no             | no                    |
+| A14  | loss   | loss  | loss          | yes            | yes                   |
 
 ## Generation measurements
 
 The following counts exclude the two preflight calls. Cached input is
 included in input. Time is the sum of model call durations.
 
-| Arm | Calls | Input tokens | Cached input | Output tokens | Answer characters | Seconds |
-|---|---|---|---|---|---|---|
-| baseline | 26 | 273477 | 204544 | 12210 | 22052 | 469.34 |
-| skill | 34 | 791722 | 645376 | 22658 | 17241 | 791.12 |
+| Arm      | Calls | Input tokens | Cached input | Output tokens | Answer characters | Seconds |
+| -------- | ----- | ------------ | ------------ | ------------- | ----------------- | ------- |
+| baseline | 26    | 273477       | 204544       | 12210         | 22052             | 469.34  |
+| skill    | 34    | 791722       | 645376       | 22658         | 17241             | 791.12  |
 
 SHA-256 digests for the freeze, Sonnet lock and Astra lock, respectively
 

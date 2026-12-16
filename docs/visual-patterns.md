@@ -19,7 +19,7 @@ in [lint-rules.md](lint-rules.md).
 
 ## Tufte: Data-Ink Ratio
 
-**Source:** Edward R. Tufte, *The Visual Display of Quantitative Information*, 2nd ed.
+**Source:** Edward R. Tufte, _The Visual Display of Quantitative Information_, 2nd ed.
 Graphics Press, 2001.
 
 Tufte's central rule: maximize the ratio of data ink to total ink. Remove
@@ -32,7 +32,7 @@ high ratio  -->  dense, clear
 low ratio   -->  cluttered, noisy
 ```
 
-**Small multiples** (Tufte, *Envisioning Information*, 1990) — repeat the same
+**Small multiples** (Tufte, _Envisioning Information_, 1990) — repeat the same
 graphic structure across multiple instances to enable comparison. The same
 visual encoding applied consistently lets the eye detect differences without
 re-learning the encoding.
@@ -69,8 +69,8 @@ but does not deliver it.
 
 ## Few: Pre-Attentive Attributes
 
-**Source:** Stephen Few, *Show Me the Numbers*, 2nd ed. Analytics Press, 2012.
-Stephen Few, *Now You See It*. Analytics Press, 2009.
+**Source:** Stephen Few, _Show Me the Numbers_, 2nd ed. Analytics Press, 2012.
+Stephen Few, _Now You See It_. Analytics Press, 2009.
 
 Pre-attentive processing happens in under 250 ms, before conscious attention.
 Attributes processed pre-attentively include: position, length, size, color,
@@ -127,12 +127,12 @@ ambiguous — parallel? sequential? unrelated?
 
 ## Bertin: Visual Variables
 
-**Source:** Jacques Bertin, *Semiology of Graphics*, trans. William J. Berg.
+**Source:** Jacques Bertin, _Semiology of Graphics_, trans. William J. Berg.
 University of Wisconsin Press, 1983 (orig. 1967).
 
 Bertin identified seven visual variables: position, size, value (lightness),
 texture, color, orientation, and shape. Each variable has different
-*retinal properties* — they vary in whether they communicate order, quantity,
+_retinal properties_ — they vary in whether they communicate order, quantity,
 or mere difference.
 
 For monochrome ASCII (no color, no size variation), the available variables are:
@@ -203,7 +203,7 @@ structure.
 
 ## Knaflic: Annotation and Focus
 
-**Source:** Cole Nussbaumer Knaflic, *Storytelling with Data*. Wiley, 2015.
+**Source:** Cole Nussbaumer Knaflic, _Storytelling with Data_. Wiley, 2015.
 
 Knaflic emphasizes that every visual element should serve a purpose, and that
 annotation should guide attention to what matters. Unlabeled structures leave
@@ -235,21 +235,20 @@ Knaflic: single vocabulary    | L07  | no mermaid + ASCII mix in same document
 
 ## Bibliography
 
-- Tufte, Edward R. *The Visual Display of Quantitative Information*, 2nd ed.
+- Tufte, Edward R. _The Visual Display of Quantitative Information_, 2nd ed.
   Cheshire, CT: Graphics Press, 2001.
 
-- Tufte, Edward R. *Envisioning Information*. Cheshire, CT: Graphics Press,
-  1990.
+- Tufte, Edward R. _Envisioning Information_. Cheshire, CT: Graphics Press, 1990.
 
-- Few, Stephen. *Show Me the Numbers: Designing Tables and Graphs to Enlighten*,
+- Few, Stephen. _Show Me the Numbers: Designing Tables and Graphs to Enlighten_,
   2nd ed. Burlingame, CA: Analytics Press, 2012.
 
-- Few, Stephen. *Now You See It: Simple Visualization Techniques for Quantitative
-  Analysis*. Burlingame, CA: Analytics Press, 2009.
+- Few, Stephen. _Now You See It: Simple Visualization Techniques for Quantitative
+  Analysis_. Burlingame, CA: Analytics Press, 2009.
 
-- Bertin, Jacques. *Semiology of Graphics: Diagrams, Networks, Maps*. Trans.
+- Bertin, Jacques. _Semiology of Graphics: Diagrams, Networks, Maps_. Trans.
   William J. Berg. Madison, WI: University of Wisconsin Press, 1983.
-  (Original: *Semiologie graphique*, Gauthier-Villars, 1967.)
+  (Original: _Semiologie graphique_, Gauthier-Villars, 1967.)
 
-- Nussbaumer Knaflic, Cole. *Storytelling with Data: A Data Visualization
-  Guide for Business Professionals*. Hoboken, NJ: Wiley, 2015.
+- Nussbaumer Knaflic, Cole. _Storytelling with Data: A Data Visualization
+  Guide for Business Professionals_. Hoboken, NJ: Wiley, 2015.

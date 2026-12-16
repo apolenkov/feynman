@@ -27,9 +27,9 @@ workflow, decision points, output requirements, examples, and templates
 ([Build skills](https://developers.openai.com/plugins/build/skills)). Therefore
 the minimum sufficient product for Feynman is:
 
-* one plugin manifest;
-* one focused `SKILL.md` for selecting a useful visual explanation;
-* only the references or deterministic resources that the skill actually needs.
+- one plugin manifest;
+- one focused `SKILL.md` for selecting a useful visual explanation;
+- only the references or deterministic resources that the skill actually needs.
 
 An MCP server is not applicable: this repository has no external data,
 authentication, or controlled remote action. OpenAI's guidance assigns those

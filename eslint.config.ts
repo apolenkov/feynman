@@ -1,5 +1,7 @@
 import tsPlugin from '@typescript-eslint/eslint-plugin';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import security from 'eslint-plugin-security';
+import sonarjs from 'eslint-plugin-sonarjs';
 import { builtinRules } from 'eslint/use-at-your-own-risk';
 
 // Size gate for implementation code. Tests and generated files stay outside.
@@ -93,8 +95,22 @@ export default [
       sourceType: 'module',
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
+    plugins: { security, sonarjs },
     rules: {
       'no-param-reassign': ['error', { props: true }],
+      // Comments are in English. Russian data belongs in strings and regular expressions.
+      'sonarjs/comment-regex': [
+        'error',
+        {
+          regularExpression: '[\\u0400-\\u04FF]',
+          message: 'Comments must be in English: move Russian text out of the comment.',
+        },
+      ],
+      // Reject bidi spoofing, command injection, dynamic eval and weak random bytes.
+      'security/detect-bidi-characters': 'error',
+      'security/detect-child-process': 'error',
+      'security/detect-eval-with-expression': 'error',
+      'security/detect-pseudoRandomBytes': 'error',
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
