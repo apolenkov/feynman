@@ -58,7 +58,7 @@
     "check:coverage": "node scripts/check-coverage.ts",
     "lint": "node bin/feynman-lint.ts",
     "eslint": "eslint . --max-warnings=0",
-    "lint:md": "markdownlint-cli2 \"**/*.md\" \"#node_modules\"",
+    "lint:md": "markdownlint-cli2 \"**/*.md\" \"#**/node_modules\"",
     "format": "prettier --write \"**/*.{ts,mjs,md,json,jsonc,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,mjs,md,json,jsonc,yml,yaml}\"",
     "audit": "npm audit --audit-level=moderate",
