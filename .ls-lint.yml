@@ -22,6 +22,7 @@ ignore:
   - .git
   # Installed packages are not repository files.
   - node_modules
+  - tools/codex/node_modules
   # Generated build, coverage and local tool directories are not tracked.
   - dist
   - coverage
