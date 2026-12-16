@@ -1,16 +1,10 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - REVIEW.md
   pull_request:
     branches: [main]
-  # The full set, macOS included, runs once per batch of accepted pull requests and nightly.
+  # The full set, macOS included, runs once per batch of accepted pull requests on manual dispatch.
   workflow_dispatch:
-  schedule:
-    - cron: '0 1 * * *'
 
 permissions:
   contents: read
@@ -68,11 +62,11 @@ jobs:
 
   # A separate job with a literal name: it shows up as skipped on pull requests, so the
   # required check stays satisfied there. Hosted macOS runners are scarce, so it runs on
-  # workflow_dispatch and nightly. Branch protection does not enforce that run: before
+  # manual workflow_dispatch only. Branch protection does not enforce that run: before
   # merging, the maintainer dispatches CI on the batch branch and waits for it to pass.
   test-macos:
     name: Test (Node 22 on macos-latest)
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
 
     steps:
