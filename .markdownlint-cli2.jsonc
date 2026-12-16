@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.24.2/schema/markdownlint-cli2-config-schema.json",
+  "config": {
+    // Prettier owns whitespace and layout, so the official style disables overlapping markdownlint rules.
+    "extends": "markdownlint/style/prettier",
+    // Repeated "Fixed" headings in changelog sections are scoped by their parent version heading.
+    "MD024": { "siblings_only": true },
+    // README badges and the rule contract use inline HTML and XML-like blocks.
+    "MD033": false,
+    // Code spans quote Markdown markers and diagram text verbatim.
+    "MD038": false,
+    // Plain code fences hold ASCII diagrams; tagged fences hold code.
+    "MD040": false,
+    // Templates, the shared skill and the rule contract do not start with an h1.
+    "MD041": false,
+    // Markdown is not run through Prettier; compact and aligned table styles both appear.
+    "MD060": false
+  },
+  "ignores": [
+    // Product linter fixtures intentionally contain invalid Markdown diagrams.
+    "tests/fixtures/",
+    // Archived OpenSpec change records are historical and not maintained as live Markdown.
+    "openspec/changes/archive/"
+  ]
+}

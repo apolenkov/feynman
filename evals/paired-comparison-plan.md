@@ -8,7 +8,7 @@ Amendment 2026-12-12, before the new freeze: Sonnet replaces Gemini for
 the scored comparison. A later Gemini reading is exploratory only and
 cannot change the two-judge result. The December 10 run remains unscored.
 
-### V3 amendment (2026-12-12)
+## V3 amendment (2026-12-12)
 
 V2 stopped twice and has no scores. V3 supersedes the restrictions below
 only for these changes. Astra at medium effort replaces Sol. The generator,
@@ -23,7 +23,7 @@ a separate unfiltered run starts. Neither check enters scoring or uses
 a formal attempt. U01 is therefore previously exercised, not unseen at
 generation time. Report this limitation alongside any result.
 
-### Original restrictions
+## Original restrictions
 
 Before the freeze described below, only two additions are allowed, each by its
 own commit: a replacement generating model if `gpt-5.6-luna` is not offered,
