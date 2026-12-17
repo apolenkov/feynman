@@ -1,8 +1,9 @@
 // tests/feynman-state.test.ts — unit tests for the shared FeynmanState helpers.
 // Covers state normalization and the SessionStart output-style suffix.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import {
   applyOutputStyle,
   DEFAULT_STATE,

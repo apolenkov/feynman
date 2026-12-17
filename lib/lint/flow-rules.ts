@@ -1,6 +1,6 @@
-import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { boxes } from './boxes.ts';
-import { OUTSIDE_FENCE, fenceOpening, nextFenceLine, splitLines } from './fences.ts';
+import { fenceOpening, nextFenceLine, OUTSIDE_FENCE, splitLines } from './fences.ts';
+import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 
 // ---------------------------------------------------------------------------
 // L02 — Tree chars

@@ -4,13 +4,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+
 import {
   buildPackage,
+  type CommandRunner,
   declarationImports,
   packageManifest,
   runCommand,
   stageCompiled,
-  type CommandRunner,
 } from '../scripts/build-package.ts';
 import { isRecord } from '../scripts/package-inspection.ts';
 

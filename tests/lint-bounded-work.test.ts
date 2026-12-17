@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import fc from 'fast-check';
+
 import { autofix } from '../lib/lint/autofix.ts';
 import { iterateFrames } from '../lib/lint/frames.ts';
 import { lint } from '../lib/lint/index.ts';
@@ -361,7 +363,7 @@ describe('scan work counters', () => {
     it(`counts the characters inspected by a rejecting ${method}`, () => {
       const scan = (text: string, pattern: RegExp) => {
         if (method === 'split') {
-          text.split(pattern);
+          assert.ok(text.split(pattern).length > 0);
           return;
         }
         const sticky = new RegExp(pattern, 'y');

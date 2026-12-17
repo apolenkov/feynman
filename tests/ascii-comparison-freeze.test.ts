@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
+
 import ts from 'typescript';
+
 import {
   COMPARISON_FREEZE_INPUTS,
   COMPARISON_GENERATING_MODEL,

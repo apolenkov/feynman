@@ -1,14 +1,15 @@
 // tests/autofix-conversion.test.ts — L11 and L15 frame conversion and the --fix CLI
 // Uses node:test + node:assert/strict. Zero deps.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
-import { autofix, autofixFrameToDotLeader, autofixFrameToPlain } from '../lib/lint/autofix.ts';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import type { FrameNodeFull } from '../lib/lint/autofix.ts';
+import { autofix, autofixFrameToDotLeader, autofixFrameToPlain } from '../lib/lint/autofix.ts';
 
 function lineAt(lines: readonly string[], index: number): string {
   const line = lines[index];

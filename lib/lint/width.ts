@@ -1,8 +1,9 @@
 // lib/lint/width.ts — single source of truth for visual-width calculations.
 // Used by rules.ts (L01, L08, L09) and autofix.ts. Zero deps. ESM only.
 
-const ANSI_AT_START_RE = /^\x1b\[[0-9;]*m/;
-const ZERO_WIDTH_RE = /[\u0300-\u036f\u200b-\u200f\u20d0-\u20ff\ufe00-\ufe0f\ufeff]/u;
+const ESC = String.fromCodePoint(0x1b);
+const ANSI_AT_START_RE = new RegExp(`^${ESC}\\[[0-9;]*m`);
+const ZERO_WIDTH_RE = /[\u0300-\u036f]|[\u200b-\u200f]|[\u20d0-\u20ff]|[\ufe00-\ufe0f]|\ufeff/u;
 
 export interface VisualCharacter {
   readonly character: string;

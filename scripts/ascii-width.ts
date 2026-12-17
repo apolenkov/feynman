@@ -2,6 +2,7 @@
 /* eslint-disable feynman/no-local-mutation -- The line walker and CLI accumulate local state
    before returning an immutable result. Test: tests/ascii-width.test.ts. */
 import fs from 'node:fs';
+
 import { visualWidth } from '../lib/lint/width.ts';
 
 interface FencedLine {

@@ -1,35 +1,36 @@
 // feynman-bump release script.
 
-import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it, mock } from 'node:test';
+
 import {
+  type BumpEnvironment,
+  bumpExitCode,
+  bumpMain,
   bumpSemver,
   createBumpEnvironment,
   executeBump,
-  bumpExitCode,
-  bumpMain,
   parseBumpArguments,
   readManifestVersion,
   resolveTarget,
   runSystemCommand,
   updateManifestVersion,
   updatePackageLock,
-  type BumpEnvironment,
 } from '../scripts/feynman-bump.ts';
-import { gitFixtureEnvironment } from './helpers/git-environment.ts';
 import {
-  commandResult,
-  writeBumpFixtures,
+  assertReleaseBytes,
   bumpEnvironment,
+  commandResult,
   RELEASE_OPTIONS,
   RELEASE_PATHS,
   releaseBytes,
-  assertReleaseBytes,
+  writeBumpFixtures,
 } from './helpers/bump-fixture.ts';
+import { gitFixtureEnvironment } from './helpers/git-environment.ts';
 
 function tempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-maintenance-'));

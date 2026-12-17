@@ -1,21 +1,22 @@
+import { hash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { hash } from 'node:crypto';
+
 import { parseAsciiFixture, parseSuppressionFixture } from './ascii-call-plan.ts';
 import { parseUnseenFixture } from './ascii-comparison-plan.ts';
-import { ASCII_FIXTURE_DIR, UNSEEN_FIXTURE_DIR, renderFixture } from './eval-fixtures.ts';
 import {
+  type ArmScore,
   isRecord,
+  type Outcome,
   outcome,
   parseLockFile,
   reportGates,
+  type ReportTotals,
   validateArmScore,
   validateCompleteLocks,
-  type ArmScore,
-  type Outcome,
-  type ReportTotals,
 } from './ascii-judge-core.ts';
 import { deterministicOrder, verifyStoredFreeze } from './ascii-judge-packets.ts';
+import { ASCII_FIXTURE_DIR, renderFixture, UNSEEN_FIXTURE_DIR } from './eval-fixtures.ts';
 
 type Arm = 'baseline' | 'skill';
 type Label = 'X' | 'Y';

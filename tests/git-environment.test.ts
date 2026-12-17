@@ -1,9 +1,10 @@
-import { it } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { it } from 'node:test';
+
 import { gitFixtureEnvironment, withGitFixtureEnvironment } from './helpers/git-environment.ts';
 
 it('keeps Git fixture writes out of a repository named by inherited environment', (t) => {

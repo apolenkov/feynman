@@ -2,12 +2,13 @@
 // Stubs HOME to os.tmpdir() — never touches real ~/.codex/
 // Uses node:test + node:assert/strict.
 
-import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { after, before, describe, it } from 'node:test';
+
 import {
   assertDefined,
   assertRecord,
@@ -29,7 +30,9 @@ function makeTempHome(): string {
 function rmrf(dir: string): void {
   try {
     fs.rmSync(dir, { recursive: true, force: true });
-  } catch (_) {}
+  } catch (_) {
+    // Best-effort cleanup of a temporary directory.
+  }
 }
 
 /**

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { eventSummary } from '../scripts/ascii-evidence.ts';
 
 const agentMessage = (text?: unknown) => ({

@@ -3,14 +3,14 @@
 export {
   applyOutputStyle,
   DEFAULT_STATE,
+  type FeynmanState,
   INTENSITIES,
+  type Intensity,
   isIntensity,
   isOutputStyle,
   normalizeState,
-  OUTPUT_STYLES,
   OUTPUT_STYLE_SUFFIX,
-  type FeynmanState,
-  type Intensity,
+  OUTPUT_STYLES,
   type OutputStyle,
 } from './model.ts';
 export { assertTagPairs, readRulesForIntensity } from './rules.ts';

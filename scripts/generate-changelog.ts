@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Conventional-commit release notes with lossless preservation of older sections.
-import fs from 'node:fs';
-import { createHash } from 'node:crypto';
-import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { atomicWrite } from '../bin/adapters/fs.ts';
 import { readPackageMetadata } from '../bin/adapters/package-metadata.ts';
 

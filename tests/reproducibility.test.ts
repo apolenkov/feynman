@@ -3,13 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { withGitFixtureEnvironment } from './helpers/git-environment.ts';
+
 import {
   checkReproducibility,
-  runReproducibilityCommand,
   type ReproducibilityCommandResult,
   type ReproducibilityRunner,
+  runReproducibilityCommand,
 } from '../scripts/check-reproducibility.ts';
+import { withGitFixtureEnvironment } from './helpers/git-environment.ts';
 
 interface Fixture {
   readonly root: string;
@@ -125,7 +126,7 @@ describe('reproducibility check', () => {
     const parent = path.join(fx.root, 'scripts');
     const child = path.join(parent, 'build-package.ts');
     fs.unlinkSync(child);
-    checkReproducibility({
+    const output = checkReproducibility({
       root: fx.root,
       runCommand: runner((attempt) => {
         if (attempt === 1) fs.symlinkSync('missing', child);
@@ -137,6 +138,7 @@ describe('reproducibility check', () => {
         return result();
       }),
     });
+    assert.match(output, /^reproducible dist\/package\.tgz SHA256 /);
   });
 
   it('rejects a tracked symlink to an existing file with the source diagnostic', (test) => {

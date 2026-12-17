@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { type FrameCost, estimateFrameCost } from '../lib/lint/rules.ts';
-import { parseArguments, USAGE } from './cli/lint-arguments.ts';
+
 import { autofix } from '../lib/lint/autofix.ts';
-import { atomicWrite } from './adapters/fs.ts';
 import { iterateFrames } from '../lib/lint/frames.ts';
-import { lint, format } from '../lib/lint/index.ts';
+import { format, lint } from '../lib/lint/index.ts';
+import { estimateFrameCost, type FrameCost } from '../lib/lint/rules.ts';
+import { atomicWrite } from './adapters/fs.ts';
+import { parseArguments, USAGE } from './cli/lint-arguments.ts';
 export type { ArgumentParseResult } from './cli/lint-arguments.ts';
 export { parseArguments } from './cli/lint-arguments.ts';
 

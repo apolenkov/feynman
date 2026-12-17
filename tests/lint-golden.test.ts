@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+
 import { lint } from '../lib/lint/index.ts';
 import { L02_tree_chars, L08_frame_width, L11_overdecoration } from '../lib/lint/rules.ts';
 import { cases } from './helpers/lint-cases.ts';

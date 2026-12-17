@@ -3,8 +3,8 @@
 // Uses node:test + node:assert/strict. Imports assertTagPairs from the shared
 // core — no child-process spawn needed.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 
 import { assertTagPairs } from '../lib/state/index.ts';
 

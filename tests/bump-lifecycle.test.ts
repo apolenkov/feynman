@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { it, type TestContext } from 'node:test';
-import { createBumpEnvironment, executeBump, type BumpRunner } from '../scripts/feynman-bump.ts';
+
+import { type BumpRunner, createBumpEnvironment, executeBump } from '../scripts/feynman-bump.ts';
 
 const plugin = 'plugins/feynman/.codex-plugin/plugin.json';
 const originals = {

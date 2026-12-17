@@ -1,11 +1,12 @@
 // tests/lint-document.test.ts — parser, API, output, width and blank-line tests
 // Uses node:test + node:assert/strict. Zero deps.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { lint, format } from '../lib/lint/index.ts';
+import { describe, it } from 'node:test';
+
+import { format, lint } from '../lib/lint/index.ts';
 import { parse } from '../lib/lint/parser.ts';
-import { lastVisualColumnOf, firstVisualColumnOf } from '../lib/lint/width.ts';
+import { firstVisualColumnOf, lastVisualColumnOf } from '../lib/lint/width.ts';
 import { required } from './helpers/required.ts';
 
 // ---------------------------------------------------------------------------

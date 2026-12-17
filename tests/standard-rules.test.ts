@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+
 import { ESLint, type Linter } from 'eslint';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -128,6 +129,123 @@ describe('security rules', () => {
         await ruleErrors(ruleId, good, LIB_SAMPLE_PATH),
         [],
         `${ruleId} rejects safe code in lib: ${good}`,
+      );
+    }
+  });
+});
+
+describe('additional strict lint rules', () => {
+  const sample = 'tests/standard-rules.test.ts';
+  const cases = [
+    ['eqeqeq', 'export function same(a: number, b: number): boolean { return a == b; }'],
+    [
+      'no-labels',
+      'export function labeled(): void { outer: for (const value of [1]) { if (value > 0) break outer; } }',
+    ],
+    ['no-warning-comments', '// prettier-ignore\nexport const value = 1;'],
+    [
+      'sonarjs/no-ignored-return',
+      "export function ignored(text: string): void { text.split(','); }",
+    ],
+    ['sonarjs/anchor-precedence', 'export const pattern = /(a)|(b)|c$/;'],
+    ['sonarjs/duplicates-in-character-class', 'export const pattern = /[aa]/;'],
+    [
+      'sonarjs/stateful-regex',
+      'export function loop(input: string): boolean { while (/a/g.exec(input)) return true; return false; }',
+    ],
+    [
+      'sonarjs/no-inverted-boolean-check',
+      'export function negate(value: boolean): boolean { return !(value === true); }',
+    ],
+    ['@typescript-eslint/ban-ts-comment', '// @ts-ignore\nexport const value = 1;'],
+    [
+      '@typescript-eslint/consistent-type-imports',
+      "import { Issue } from './lint-diagnostics.ts';\nexport const found: Issue | null = null;",
+    ],
+    ['@typescript-eslint/explicit-module-boundary-types', 'export function value() { return 1; }'],
+    ['@typescript-eslint/naming-convention', 'export type bad_name = string;'],
+    ['id-match', 'export const привет = 1;'],
+    [
+      'simple-import-sort/imports',
+      "import path from 'node:path';\nimport fs from 'node:fs';\nexport const entries = [fs, path];",
+    ],
+    [
+      'simple-import-sort/exports',
+      "export { b } from './width.ts';\nexport { gap } from './arrows.ts';",
+    ],
+    [
+      'no-empty',
+      "export function empty(): void { try { throw new Error('x'); } catch (error) {} }",
+    ],
+    [
+      'preserve-caught-error',
+      "export function cause(): never { try { throw new Error('inner'); } catch (error) { throw new Error('outer'); } }",
+    ],
+    ['no-control-regex', 'export const pattern = /\\x1b/;'],
+    ['no-misleading-character-class', 'export const pattern = /[a\\u0301]/u;'],
+    [
+      'no-unsafe-finally',
+      "export function fin(): never { try { throw new Error('x'); } finally { throw new Error('y'); } }",
+    ],
+    ['no-useless-escape', 'export const pattern = /a\\-/;'],
+    ['no-regex-spaces', 'export const pattern = /a  b/;'],
+    [
+      'sonarjs/assertions-in-tests',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('no assertions', () => { (void 0); });",
+    ],
+    [
+      'sonarjs/no-exclusive-tests',
+      "import assert from 'node:assert/strict';\nimport { it } from 'node:test';\nit.only('focused', () => { assert.ok(true); });",
+    ],
+    [
+      'sonarjs/no-skipped-tests',
+      "import assert from 'node:assert/strict';\nimport test from 'node:test';\ntest('skipped', { skip: true }, () => { assert.strictEqual(1, 1); });",
+    ],
+    [
+      'sonarjs/no-duplicate-test-title',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('same', () => { assert.ok(true); });\ntest('same', () => { assert.ok(true); });",
+    ],
+    [
+      'sonarjs/no-empty-test-title',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('', () => { assert.ok(true); });",
+    ],
+    [
+      'sonarjs/no-trivial-assertions',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('trivial', () => { assert.ok(true, 'message'); });",
+    ],
+    [
+      'sonarjs/inverted-assertion-arguments',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('inverted', () => { const expected = 'a'; assert.strictEqual('a', expected); });",
+    ],
+    [
+      'sonarjs/no-incomplete-assertions',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('incomplete', () => { assert.equal; });",
+    ],
+    [
+      'sonarjs/assertions-in-test-cases',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nassert.ok(true);\ntest('outside', () => { assert.ok(true); });",
+    ],
+    [
+      'sonarjs/async-test-assertions',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('async', () => { assert.rejects(Promise.reject(new Error('x'))); });",
+    ],
+    [
+      'sonarjs/no-incompatible-assertion-types',
+      "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('types', () => { assert.strictEqual(1, '1'); });",
+    ],
+    [
+      'sonarjs/hooks-before-test-cases',
+      "import assert from 'node:assert/strict';\nimport { before, describe, test } from 'node:test';\ndescribe('suite', () => { test('case', () => { assert.ok(true); }); before(() => { assert.ok(true); }); });",
+    ],
+  ] as const;
+
+  it('rejects a bad example for every added lint rule', async () => {
+    for (const [ruleId, source] of cases) {
+      const errors = await ruleErrors(ruleId, source, sample);
+      assert.ok(errors.length > 0, `${ruleId} does not report its bad example`);
+      assert.ok(
+        errors.every((message) => message.severity === 2),
+        `${ruleId} must be an error`,
       );
     }
   });

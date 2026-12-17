@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+
 import { analyse } from 'scslre';
 
 function wrapMethod<T extends object, K extends keyof T>(

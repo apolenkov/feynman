@@ -1,8 +1,8 @@
-import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
-import { iterateFrames } from './frames.ts';
-import { visualWidth } from './width.ts';
 import { hasFlowArrow } from './arrows.ts';
+import { iterateFrames } from './frames.ts';
+import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { STATE_MARKER_RE } from './markers.ts';
+import { visualWidth } from './width.ts';
 
 // ---------------------------------------------------------------------------
 // L11 — Overdecoration (frame for ≤5 items)

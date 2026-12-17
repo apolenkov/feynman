@@ -2,39 +2,40 @@
 /* eslint-disable max-lines -- Moved unchanged from evaluate-ascii.ts, which holds the same reviewed
    exception; model-call processing is one ordered flow. Test:
    tests/ascii-evaluation-lifecycle.test.ts. */
-import path from 'node:path';
 import fs from 'node:fs';
-import { isRecord, type GenerationCall } from './ascii-call-plan.ts';
-import { type EvaluationCommandRunner } from './evaluate.ts';
+import path from 'node:path';
+
+import { applyOutputStyle, assertTagPairs, readRulesForIntensity } from '../lib/state/index.ts';
+import { type GenerationCall, isRecord } from './ascii-call-plan.ts';
 import {
-  type IsolatedHome,
-  type InstalledSkill,
-  type HookWrapper,
-  type DeliveryContext,
   applySetting,
+  type DeliveryContext,
+  type HookWrapper,
+  type InstalledSkill,
+  type IsolatedHome,
 } from './ascii-delivery.ts';
 import {
   hookPreferenceSnapshot,
-  sameSnapshot,
   nativeSnapshot,
+  sameSnapshot,
 } from './ascii-delivery-snapshots.ts';
 import {
-  type PackagedArtifact,
-  REASONING,
   buildAndVerifyArtifact,
-  writeJson,
+  combinedError,
+  commandFailed,
   errorMessage,
-  MAX_BUFFER_BYTES,
   eventSummary,
   type ManifestState,
-  sha256,
-  readInjectionCount,
+  MAX_BUFFER_BYTES,
+  type PackagedArtifact,
   parseJsonLines,
-  commandFailed,
+  readInjectionCount,
+  REASONING,
+  sha256,
   withManifestProgress,
-  combinedError,
+  writeJson,
 } from './ascii-evidence.ts';
-import { assertTagPairs, readRulesForIntensity, applyOutputStyle } from '../lib/state/index.ts';
+import { type EvaluationCommandRunner } from './evaluate.ts';
 
 const MODEL_TIMEOUT_MS = 240_000;
 

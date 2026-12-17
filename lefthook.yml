@@ -1,17 +1,20 @@
+glob_matcher: doublestar
 pre-commit:
   parallel: true
   jobs:
     - name: format
-      glob: '*.{ts,mjs,json,yml,yaml}'
-      run: npx prettier --check {staged_files}
+      glob: '**/*.{ts,mjs,md,json,jsonc,yml,yaml}'
+      run: npx --no-install prettier --check {staged_files}
     - name: eslint
-      glob: '*.ts'
+      glob: '**/*.ts'
       run: npx --no-install eslint --max-warnings 0 --no-warn-ignored {staged_files}
     - name: markdownlint
-      glob: '*.md'
+      glob: '**/*.md'
       run: npx --no-install markdownlint-cli2 {staged_files}
+    - name: spell
+      glob: '**/*.ts'
+      run: npx --no-install cspell --no-progress --no-summary {staged_files}
     - name: typecheck
-      glob: '*.ts'
       run: npm run -s typecheck
     - name: ls-lint
       run: npm run -s ls-lint
@@ -26,9 +29,21 @@ pre-push:
       run: npm run -s typecheck
     - name: eslint
       run: npm run -s eslint
-    - name: test
-      run: npm test
+    - name: format
+      run: npm run -s format:check
     - name: markdownlint
       run: npm run -s lint:md
+    - name: spell
+      run: npm run -s spell
+    - name: layers
+      run: npm run -s layers
+    - name: ls-lint
+      run: npm run -s ls-lint
+    - name: unused
+      run: npm run -s unused
+    - name: copies
+      run: npm run -s copies
     - name: docs
       run: npm run -s test:docs
+    - name: test
+      run: node --test tests/*.test.ts

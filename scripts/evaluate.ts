@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /* eslint-disable max-lines -- Target-architecture moved task parsing out and keeps the outer
    schedule and cleanup of runEvaluation intact. Test: tests/evaluation-runner.test.ts. */
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { readRulesForIntensity } from '../lib/state/rules.ts';
+import { errorFromUnknown, errorMessage, finishCleanup } from './cleanup-error.ts';
 import {
   parseOriginalTasks,
   parseUsefulnessTasks,
-  USEFULNESS_PREAMBLE,
   record,
+  USEFULNESS_PREAMBLE,
 } from './evaluation-tasks.ts';
-import { pathToFileURL } from 'node:url';
 
 const COMMON = 'Answer the user using only the supplied facts. Do not call tools.';
 
@@ -26,6 +28,7 @@ function runnerHash(): string {
   const modules = [
     path.resolve(import.meta.dirname, '../lib/state/model.ts'),
     path.resolve(import.meta.dirname, '../lib/state/rules.ts'),
+    path.resolve(import.meta.dirname, 'cleanup-error.ts'),
     import.meta.filename,
     path.resolve(import.meta.dirname, 'evaluation-tasks.ts'),
   ];
@@ -128,10 +131,6 @@ function parseEvents(stdout: string): readonly unknown[] {
     .split('\n')
     .filter((line) => line.length > 0)
     .map((line): unknown => JSON.parse(line));
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /* eslint-disable-next-line max-lines-per-function -- Outer schedule and cleanup kept intact per
@@ -239,7 +238,7 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
     const codexHome = path.join(home, '.codex');
     fs.mkdirSync(codexHome, { mode: 0o700 });
     const started = performance.now();
-    let primaryError: unknown;
+    let primaryError: Error | undefined;
     try {
       const temporaryAuth = path.join(codexHome, 'auth.json');
       fs.copyFileSync(authSource, temporaryAuth);
@@ -319,20 +318,17 @@ export function runEvaluation(options: Readonly<EvaluationOptions>): void {
       if (!success)
         throw new Error(`Evaluation stopped after failed attempt ${id}; evidence retained`);
     } catch (error) {
-      primaryError = error;
-      throw error;
-    } finally {
-      try {
-        removeTemporaryHome(home);
-      } catch (cleanupError) {
-        if (primaryError === undefined) throw cleanupError;
-        throw new AggregateError(
-          [primaryError, cleanupError],
-          `${errorMessage(primaryError)}; temporary-home cleanup also failed: ${errorMessage(cleanupError)}`,
-          { cause: primaryError },
-        );
-      }
+      primaryError = errorFromUnknown(error);
     }
+    finishCleanup(
+      primaryError,
+      () => {
+        removeTemporaryHome(home);
+      },
+      errorMessage,
+      'temporary-home cleanup also failed',
+      true,
+    );
   }
   /* eslint-enable feynman/no-local-mutation */
   for (const task of tasks) {

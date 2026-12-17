@@ -3,27 +3,27 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { gitFixtureEnvironment } from './helpers/git-environment.ts';
 
 import {
   buildPackage,
   buildPackageMain,
-  runCommand,
   type CommandResult,
   type CommandRunner,
+  runCommand,
 } from '../scripts/build-package.ts';
 import {
+  type ReleaseCommandRunner,
   releaseSmoke,
   releaseSmokeMain,
   runReleaseCommand,
-  type ReleaseCommandRunner,
 } from '../scripts/release-smoke.ts';
 import {
+  type PublishedCommandRunner,
   runPublishedCommand,
   verifyPublishedPackage,
   verifyPublishedPackageMain,
-  type PublishedCommandRunner,
 } from '../scripts/verify-published-package.ts';
+import { gitFixtureEnvironment } from './helpers/git-environment.ts';
 
 const OK: CommandResult = { status: 0, signal: null, stdout: '', stderr: '', error: undefined };
 function result(stdout = ''): CommandResult {

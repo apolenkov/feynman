@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Apply or remove the highlight convention in rules/feynman-contract.md.
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+
 import { atomicWrite } from '../bin/adapters/fs.ts';
 
 const DEFAULT_ROOT = path.resolve(import.meta.dirname, '..');
@@ -124,6 +125,7 @@ export function executeHighlight(
     } catch (restoreError) {
       throw new Error(
         `${errorMessage(testError)}; failed to restore ${rulesPath}: ${errorMessage(restoreError)}`,
+        { cause: restoreError },
       );
     }
     throw testError;

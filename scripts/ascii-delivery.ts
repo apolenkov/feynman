@@ -3,28 +3,29 @@
    and trust. Test: tests/ascii-evaluation-lifecycle.test.ts. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { type Arm, isRecord, type GenerationCall } from './ascii-call-plan.ts';
+
 import {
-  errorMessage,
-  combinedError,
-  fileHash,
-  MAX_BUFFER_BYTES,
-  saveCommandEvidence,
-  commandFailed,
-  commandDiagnostic,
-  writeJson,
-  sha256,
-  readInjectionCount,
-  type PackagedArtifact,
-  runRecordedCommand,
-} from './ascii-evidence.ts';
-import type { EvaluationCommandRunner } from './evaluate.ts';
-import { baselineSnapshot, nativeSnapshot } from './ascii-delivery-snapshots.ts';
-import {
-  type SkillDiscoveryRunner,
   type HookTrustRunner,
   listedHooks,
+  type SkillDiscoveryRunner,
 } from './ascii-app-server.ts';
+import { type Arm, type GenerationCall, isRecord } from './ascii-call-plan.ts';
+import { baselineSnapshot, nativeSnapshot } from './ascii-delivery-snapshots.ts';
+import {
+  combinedError,
+  commandDiagnostic,
+  commandFailed,
+  errorMessage,
+  fileHash,
+  MAX_BUFFER_BYTES,
+  type PackagedArtifact,
+  readInjectionCount,
+  runRecordedCommand,
+  saveCommandEvidence,
+  sha256,
+  writeJson,
+} from './ascii-evidence.ts';
+import type { EvaluationCommandRunner } from './evaluate.ts';
 
 const NATIVE_PLUGIN_ID = 'feynman@feynman';
 

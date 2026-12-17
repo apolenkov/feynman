@@ -1,7 +1,8 @@
-import { StringDecoder } from 'node:string_decoder';
-import { MAX_BUFFER_BYTES, errorMessage } from './ascii-evidence.ts';
-import { isRecord } from './ascii-call-plan.ts';
 import { spawn } from 'node:child_process';
+import { StringDecoder } from 'node:string_decoder';
+
+import { isRecord } from './ascii-call-plan.ts';
+import { errorMessage, MAX_BUFFER_BYTES } from './ascii-evidence.ts';
 
 interface SkillDiscoveryResult {
   readonly status: number;

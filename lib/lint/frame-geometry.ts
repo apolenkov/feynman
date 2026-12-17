@@ -1,6 +1,6 @@
-import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { pairFrames } from './frames.ts';
-import { visualWidth, firstVisualColumnOf, lastVisualColumnOf } from './width.ts';
+import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
+import { firstVisualColumnOf, lastVisualColumnOf, visualWidth } from './width.ts';
 
 // A row holding both corners opens or closes a frame, keyed by the visual
 // column of its first left corner, so a frame closes at the nearest later row

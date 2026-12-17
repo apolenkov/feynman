@@ -9,4 +9,4 @@
 // classifier (transformation). Non-global so callers may .test() it directly;
 // autofix clones it via new RegExp(src, flags) where it needs a fresh lastIndex.
 export const STATE_MARKER_RE =
-  /(← (?:готов|решение|заморожено|в работе|блок:[^│\n]+))|((?:✓|✗|◐|⌛|→) \S+)|\b(done|pending|wip|ok|fail|wait)\b\s*$/i;
+  /(?:(← (?:готов|решение|заморожено|в работе|блок:[^│\n]+))|((?:✓|✗|◐|⌛|→) \S+)|\b(done|pending|wip|ok|fail|wait)\b\s*$)/i;

@@ -1,5 +1,5 @@
-import { arrowStart, flowArrowSpan, hasFlowArrow, hasExactlyOneArrow } from './arrows.ts';
-import { OUTSIDE_FENCE, advanceFence, isProtectedFenceBody } from './fences.ts';
+import { arrowStart, flowArrowSpan, hasExactlyOneArrow, hasFlowArrow } from './arrows.ts';
+import { advanceFence, isProtectedFenceBody, OUTSIDE_FENCE } from './fences.ts';
 import { visualWidth } from './width.ts';
 
 // ---------------------------------------------------------------------------

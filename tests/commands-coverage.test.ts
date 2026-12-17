@@ -1,11 +1,12 @@
-import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { cmdExamples } from '../bin/commands/examples.ts';
+import { describe, it, mock } from 'node:test';
+
 import { cmdBootstrap } from '../bin/commands/bootstrap.ts';
+import { cmdExamples } from '../bin/commands/examples.ts';
 import { cmdLint } from '../bin/commands/lint.ts';
 import { main as feynmanMain } from '../bin/feynman.ts';
 import { main as lintMain } from '../bin/feynman-lint.ts';

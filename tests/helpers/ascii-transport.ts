@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+
 import { applyOutputStyle, readRulesForIntensity } from '../../lib/state/index.ts';
+import type { EvaluationCommandResult, EvaluationCommandRunner } from '../../scripts/evaluate.ts';
 import {
-  runAsciiEvaluation,
   type AsciiEvaluationOptions,
   type HookTrustRunner,
+  runAsciiEvaluation,
   type SkillDiscoveryRunner,
 } from '../../scripts/evaluate-ascii.ts';
-import type { EvaluationCommandResult, EvaluationCommandRunner } from '../../scripts/evaluate.ts';
-import { isRecord, write, type TestFixture } from './ascii-fixture.ts';
+import { isRecord, type TestFixture, write } from './ascii-fixture.ts';
 
 interface FakeTransport {
   readonly runner: EvaluationCommandRunner;

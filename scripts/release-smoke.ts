@@ -2,21 +2,23 @@
 /* eslint-disable max-lines -- Package inspection moved to package-inspection.ts; isolated
    installation, hook invocation and cleanup remain together by design. Test:
    tests/release-smoke-lifecycle.test.ts. */
-import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+
+import { extractHookScriptPath } from '../bin/adapters/codex-config.ts';
+import { errorFromUnknown, errorMessage, finishCleanup } from './cleanup-error.ts';
 import {
-  isRecord,
-  verifyTarballManifest,
-  verifyNativePlugin,
   type CommandOptions,
   type CommandResult,
+  isRecord,
   type ReleaseCommandRunner,
+  verifyNativePlugin,
+  verifyTarballManifest,
 } from './package-inspection.ts';
-import { spawnSync } from 'node:child_process';
-import { extractHookScriptPath } from '../bin/adapters/codex-config.ts';
-import { isDeepStrictEqual } from 'node:util';
-import { pathToFileURL } from 'node:url';
 
 export type { ReleaseCommandRunner } from './package-inspection.ts';
 
@@ -273,7 +275,7 @@ export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void 
     path.join(options.temporaryRoot ?? os.tmpdir(), 'feynman-release-smoke-'),
   );
 
-  let primaryError: unknown;
+  let primaryError: Error | undefined;
   try {
     const tarball = expectedTarball;
 
@@ -323,26 +325,19 @@ export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void 
 
     console.log(`release smoke OK (${path.basename(tarball)})`);
   } catch (error) {
-    primaryError = error;
-    throw error;
-  } finally {
-    try {
-      fs.rmSync(tmp, { recursive: true, force: true });
-    } catch (cleanupError) {
-      if (primaryError === undefined) throw cleanupError;
-      throw new AggregateError(
-        [primaryError, cleanupError],
-        `${errorMessage(primaryError)}; cleanup also failed`,
-        { cause: primaryError },
-      );
-    }
+    primaryError = errorFromUnknown(error);
   }
+  finishCleanup(
+    primaryError,
+    () => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    },
+    errorMessage,
+    'cleanup also failed',
+    false,
+  );
 }
 /* eslint-enable feynman/no-local-mutation */
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after isolated
    consumer cleanup has completed. Test: tests/packaging-behavior.test.ts. */

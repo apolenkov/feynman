@@ -7,6 +7,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it, type TestContext } from 'node:test';
+
 import { discoverInstalledSkills, trustInstalledHooks } from '../scripts/evaluate-ascii.ts';
 import { isRecord } from './helpers/ascii-fixture.ts';
 

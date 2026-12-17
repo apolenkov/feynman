@@ -4,8 +4,8 @@
 // Zero deps. ESM only.
 
 import { parse } from './parser.ts';
+import type { ASTNode, Issue } from './rules.ts';
 import * as rules from './rules.ts';
-import type { Issue, ASTNode } from './rules.ts';
 
 export type { Issue } from './rules.ts';
 

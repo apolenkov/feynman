@@ -56,7 +56,7 @@ async function readAndRelay(
       chunks.push(value);
       await new Promise<void>((resolve, reject) => {
         target.write(value, (error?: Error | null) => {
-          if (error != null) reject(error);
+          if (error !== null && error !== undefined) reject(error);
           else resolve();
         });
       });

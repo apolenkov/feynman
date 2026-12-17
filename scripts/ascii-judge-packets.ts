@@ -1,16 +1,17 @@
+import { hash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { hash } from 'node:crypto';
+
 import {
+  type AsciiTask,
   parseAsciiFixture,
   parseSuppressionFixture,
-  type AsciiTask,
   type SuppressionTask,
 } from './ascii-call-plan.ts';
-import { parseUnseenFixture } from './ascii-comparison-plan.ts';
-import { checkTaskAnswer } from './ascii-width.ts';
-import { isRecord } from './ascii-judge-core.ts';
 import { readComparisonFreeze, verifyComparisonFreeze } from './ascii-comparison-freeze.ts';
+import { parseUnseenFixture } from './ascii-comparison-plan.ts';
+import { isRecord } from './ascii-judge-core.ts';
+import { checkTaskAnswer } from './ascii-width.ts';
 import { readAsciiFixture, readUnseenFixture } from './eval-fixtures.ts';
 
 type Arm = 'baseline' | 'skill';

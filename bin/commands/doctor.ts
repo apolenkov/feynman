@@ -1,16 +1,17 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
+import path from 'node:path';
+
+import {
+  codexConfig,
+  extractHookScriptPath,
+  inspectJsonConfig,
+  isSessionStartHookCommand,
+  type ValidatedCodexConfig,
+} from '../adapters/codex-config.ts';
 import { readState } from '../adapters/state-store.ts';
 import { c } from '../cli/ansi.ts';
 import { printFrame } from '../cli/frame.ts';
-import {
-  inspectJsonConfig,
-  isSessionStartHookCommand,
-  extractHookScriptPath,
-  codexConfig,
-  type ValidatedCodexConfig,
-} from '../adapters/codex-config.ts';
 
 const HOME = os.homedir();
 const RULES_PATH = path.resolve(import.meta.dirname, '..', '..', 'rules', 'feynman-contract.md');

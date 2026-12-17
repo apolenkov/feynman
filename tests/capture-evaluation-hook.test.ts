@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { describe, it } from 'node:test';
+
 import { captureHook, decodeHookCommand } from '../scripts/capture-evaluation-hook.ts';
 import { assertRecord, assertString } from './helpers/assertions.ts';
 

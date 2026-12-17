@@ -1,6 +1,7 @@
 import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
 import { readUnseenFixture } from './eval-fixtures.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));

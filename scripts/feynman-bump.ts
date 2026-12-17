@@ -1,18 +1,19 @@
 #!/usr/bin/env node
-import path from 'node:path';
-import fs from 'node:fs';
-import {
-  type ReleaseSnapshot,
-  RELEASE_FILES,
-  type PlannedWrite,
-  snapshotContents,
-  readManifestVersion,
-  resolveTarget,
-  VERSION_MANIFESTS,
-  planReleaseWrites,
-} from './release-version-plan.ts';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { atomicWrite } from '../bin/adapters/fs.ts';
+import {
+  type PlannedWrite,
+  planReleaseWrites,
+  readManifestVersion,
+  RELEASE_FILES,
+  type ReleaseSnapshot,
+  resolveTarget,
+  snapshotContents,
+  VERSION_MANIFESTS,
+} from './release-version-plan.ts';
 export { readManifestVersion } from './release-version-plan.ts';
 export { bumpSemver } from './release-version-plan.ts';
 export { resolveTarget } from './release-version-plan.ts';
@@ -172,6 +173,7 @@ function prepareRelease(
     if (restoreFailures.length > 0) {
       throw new Error(
         `${errorMessage(preparationError)}; restoration failures: ${restoreFailures.join('; ')}`,
+        { cause: preparationError },
       );
     }
     throw preparationError;

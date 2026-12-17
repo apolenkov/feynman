@@ -3,9 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { it } from 'node:test';
 import { pathToFileURL } from 'node:url';
+
+import type * as EvaluateModule from '../scripts/evaluate.ts';
+import { isRecord, parseJsonObject } from './helpers/assertions.ts';
 import { events, fixture, ok, run, runnerForExec } from './helpers/evaluation-fixture.ts';
 import { assertManifestBytes } from './helpers/evaluation-manifest.ts';
-import { isRecord, parseJsonObject } from './helpers/assertions.ts';
 
 const preflight = [
   ['codex', '--version'],
@@ -20,9 +22,7 @@ const orders = [
   ['skill', 'hook', ''],
 ] as const;
 
-function copiedRunner(
-  value: unknown,
-): value is Pick<typeof import('../scripts/evaluate.ts'), 'runEvaluation'> {
+function copiedRunner(value: unknown): value is Pick<typeof EvaluateModule, 'runEvaluation'> {
   return isRecord(value) && typeof value['runEvaluation'] === 'function';
 }
 
@@ -30,6 +30,7 @@ function copyEvaluator(copyRoot: string, variant: string): void {
   const sourceRoot = path.resolve(import.meta.dirname, '..');
   const modules = [
     'scripts/evaluate.ts',
+    'scripts/cleanup-error.ts',
     'scripts/evaluation-tasks.ts',
     'lib/state/model.ts',
     'lib/state/rules.ts',

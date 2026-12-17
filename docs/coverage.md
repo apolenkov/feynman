@@ -1,9 +1,11 @@
 # Coverage
 
-`npm run coverage` emits `coverage/lcov.info`; `npm run check:coverage` is the
-single line-coverage gate used by local CI and GitHub Actions. The gate requires
-at least 95% of the aggregate LCOV `LH`/`LF` lines. Incomplete, duplicate,
-non-numeric and inconsistent line-total fields are rejected before calculation.
+`npm run coverage` emits `coverage/lcov.info` and enforces at least 86% branch
+coverage and 92% function coverage through Node's built-in coverage thresholds.
+`npm run check:coverage` is the line-coverage gate used by local CI and GitHub
+Actions: it requires at least 95% of the aggregate LCOV `LH`/`LF` lines.
+Incomplete, duplicate, non-numeric and inconsistent line-total fields are
+rejected before calculation.
 
 The gate also requires a coverage record for every first-party TypeScript file
 under `bin/`, `hooks/`, `lib/` and `scripts/`, plus the executable

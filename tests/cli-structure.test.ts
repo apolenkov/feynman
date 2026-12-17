@@ -4,10 +4,11 @@
 //   • no inline `function cmd…` declaration (command bodies must be imported)
 // Uses node:test + node:assert/strict.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import ts from 'typescript';
 
 const REPO_DIR = path.resolve(import.meta.dirname, '..');

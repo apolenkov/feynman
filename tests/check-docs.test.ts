@@ -6,19 +6,19 @@
 // array, never written as literals here — a literal would make this very test
 // file a "live surface" hit when the real guard scans the tracked tree.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it } from 'node:test';
 
 import {
-  detectDrift,
-  isDriftExcluded,
-  FORBIDDEN_PHRASES,
-  DRIFT_EXCLUDED_PATHS,
   checkDocs,
+  detectDrift,
+  DRIFT_EXCLUDED_PATHS,
+  FORBIDDEN_PHRASES,
+  isDriftExcluded,
   runDocsCheck,
 } from '../scripts/check-docs.ts';
 import { assertDefined } from './helpers/assertions.ts';
