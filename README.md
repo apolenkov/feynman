@@ -101,49 +101,104 @@ the Codex in-app installer, and the local hook and CLI.
 
 ## Installation options
 
-| Client          | Supported in repository                                                                                                                                   | Install                                                                                                                                                                                                                     | Update                                                                                                                                                        | Uninstall                                                                                                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Codex**       | Native skill plugin (`.agents/plugins/marketplace.json`, `plugins/feynman/.codex-plugin/plugin.json`) and optional `SessionStart` hook + CLI (`~/.codex`) | Plugin: `codex plugin marketplace add apolenkov/feynman --ref main` then `codex plugin add feynman@feynman`. Hook + CLI: `npm install --global --ignore-scripts @albinocrabs/feynman@2.1.1` then `feynman install`          | Plugin: `codex plugin marketplace upgrade feynman`. Hook + CLI: `npm install --global --ignore-scripts @albinocrabs/feynman@<version>` then `feynman install` | Plugin: `codex plugin remove feynman@feynman` and `codex plugin marketplace remove feynman`. Hook + CLI: `feynman uninstall` then `npm uninstall --global @albinocrabs/feynman` |
-| **Claude Code** | Native skill-only plugin (`.claude-plugin/marketplace.json`, `plugins/feynman/.claude-plugin/plugin.json`, `/feynman:feynman`); no hook or CLI settings   | `/plugin marketplace add apolenkov/feynman` then `/plugin install feynman@feynman` (or `claude plugin install feynman --marketplace apolenkov/feynman`)                                                                     | `claude plugin marketplace update feynman` then `claude plugin update feynman@feynman`                                                                        | `claude plugin uninstall feynman@feynman` and `claude plugin marketplace remove feynman`                                                                                        |
-| **OpenCode**    | Shared standalone skill (`plugins/feynman/skills/feynman/`); no OpenCode runtime plugin, hook, or CLI settings                                            | External unpinned `skills.sh` CLI: `npx skills add apolenkov/feynman --skill feynman --agent opencode`, or copy `plugins/feynman/skills/feynman` to `.opencode/skills/feynman` (or `.agents/skills/feynman`)                | Re-run `npx skills add apolenkov/feynman --skill feynman --agent opencode`, or replace the copied `feynman` skill folder from a newer Git revision            | `npx skills remove feynman`, or remove `.opencode/skills/feynman` (or `.agents/skills/feynman`)                                                                                 |
-| **Antigravity** | No built-in manifest or installer support; manual skill setup only (`plugins/feynman/skills/feynman/`), no hook or CLI settings                           | Copy `plugins/feynman/skills/feynman` to `.agents/skills/feynman` or `~/.gemini/config/skills/feynman` (or reference it in `.agents/skills.json`) per the [Antigravity skills docs](https://antigravity.google/docs/skills) | Replace the copied `feynman` skill folder from a newer Git revision                                                                                           | Remove `.agents/skills/feynman` or `~/.gemini/config/skills/feynman` (and any `.agents/skills.json` entry)                                                                      |
+| Client          | What works                                                       | Setup                                                  |
+| --------------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| **Codex**       | Native skill plugin, optional session hook, and settings CLI     | [Codex](#native-codex-plugin-via-the-in-app-installer) |
+| **Claude Code** | Native standalone skill plugin; no hook or settings CLI          | [Claude Code](#native-claude-code-plugin)              |
+| **OpenCode**    | Shared standalone skill only; no runtime plugin or hook          | [OpenCode](#other-agents-via-skillssh)                 |
+| **Antigravity** | Manual standalone skill setup only; no built-in manifest or hook | [Antigravity](#antigravity-manual-skill-setup)         |
 
 ### Native Codex plugin via the in-app installer
 
-After adding the marketplace, you can use the Codex UI in place of
-`codex plugin add`. Open `/plugins`, search for **Feynman**, install it, and
-start a new session. The skill is discoverable for visual architecture, ASCII diagrams,
-flows, trees, comparisons, priorities, and status summaries.
-Explanation requests work directly from the packaged skill; they do not need
-the CLI, a hook, network access, or local state setup.
+After adding the marketplace as shown in [Experimental skill](#experimental-skill),
+you can use the Codex UI in place of `codex plugin add`. Open `/plugins`, search
+for **Feynman**, install it, and start a new session. The skill is discoverable
+for visual architecture, ASCII diagrams, flows, trees, comparisons, priorities,
+and status summaries. Explanation requests work directly from the packaged
+skill; they do not need the CLI, a hook, network access, or local state setup.
+For the optional persistent hook and CLI, see [Local hook and CLI](#local-hook-and-cli).
+
+Refresh the marketplace snapshot or remove the native Codex plugin from your
+terminal:
+
+```bash
+codex plugin marketplace upgrade feynman
+```
+
+```bash
+codex plugin remove feynman@feynman
+codex plugin marketplace remove feynman
+```
 
 ### Native Claude Code plugin
 
-In Claude Code, run:
+In a Claude Code session, install the standalone skill plugin:
 
 ```text
 /plugin marketplace add apolenkov/feynman
 /plugin install feynman@feynman
 ```
 
-Start a new session and use `/feynman:feynman` followed by what you want to
-explain. The plugin includes the standalone visual explanation skill.
+Start a new session (or run `/reload-plugins`) and use `/feynman:feynman`
+followed by what you want to explain. From your shell, update or remove it:
+
+```bash
+claude plugin marketplace update feynman
+claude plugin update feynman@feynman
+```
+
+```bash
+claude plugin uninstall feynman@feynman
+claude plugin marketplace remove feynman
+```
 
 ### Other agents via skills.sh
 
-Run this from your project to install the same skill for OpenCode, or change
-`--agent opencode` to `--agent cursor` for Cursor:
+Run this from your project to install or update the same skill for OpenCode (or
+change `--agent opencode` to `--agent cursor` for Cursor), and remove it with
+`skills remove`:
 
 ```bash
 npx skills add apolenkov/feynman --skill feynman --agent opencode
 ```
 
+```bash
+npx skills remove feynman
+```
+
 The [skills CLI](https://www.skills.sh/docs/cli) (`npx skills`) is an external
 third-party tool not shipped in this repository; the command above runs without
 a pinned CLI or skill version, and its anonymous install counts feed the
-skills.sh leaderboard unless `DISABLE_TELEMETRY=1` is set. To install without
-`npx skills`, copy `plugins/feynman/skills/feynman` into your client's skills
-directory (such as `.opencode/skills/feynman` or `.agents/skills/feynman`).
+skills.sh leaderboard unless `DISABLE_TELEMETRY=1` is set.
+
+To install or update in OpenCode without `npx skills`, copy the skill folder
+from a local clone (or `.agents/skills/feynman`), and delete it to uninstall:
+
+```bash
+mkdir -p .opencode/skills
+cp -R ./feynman/plugins/feynman/skills/feynman .opencode/skills/feynman
+```
+
+```bash
+rm -rf .opencode/skills/feynman
+```
+
+### Antigravity manual skill setup
+
+This repository ships no Antigravity plugin manifest or installer. Copy the
+shared skill folder from a local clone into your workspace (or into
+`~/.gemini/config/skills/feynman` globally) per the
+[Antigravity skills documentation](https://antigravity.google/docs/skills),
+re-copy from a newer revision to update, and delete the folder to remove it:
+
+```bash
+mkdir -p .agents/skills
+cp -R ./feynman/plugins/feynman/skills/feynman .agents/skills/feynman
+```
+
+```bash
+rm -rf .agents/skills/feynman
+```
 
 ### Local hook and CLI
 
@@ -154,17 +209,23 @@ feynman doctor
 ```
 
 The installer supports Codex only and writes only to `~/.codex`. It accepts no
-target flag and is idempotent. Uninstall with:
+target flag and is idempotent. Update to a newer version explicitly or remove
+the hook registration and global CLI:
+
+```bash
+npm install --global --ignore-scripts @albinocrabs/feynman@<version>
+feynman install
+```
 
 ```bash
 feynman uninstall
+npm uninstall --global @albinocrabs/feynman
 ```
 
 This persistent CLI setup is optional. Feynman settings control the Codex
 hook. For a Codex settings request, the skill uses an existing `feynman`
-executable from `PATH` or an absolute executable path you provide. Upgrade by
-installing the intended version explicitly. The npm package
-`@albinocrabs/feynman` is built from `apolenkov/feynman`.
+executable from `PATH` or an absolute executable path you provide. The npm
+package `@albinocrabs/feynman` is built from `apolenkov/feynman`.
 Get the attestation URL with
 `npm view @albinocrabs/feynman@2.1.1 dist.attestations.url`. Open that URL and
 decode the SLSA attestation's base64 `bundle.dsseEnvelope.payload`; its
