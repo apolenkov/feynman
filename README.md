@@ -171,13 +171,16 @@ third-party tool not shipped in this repository; the command above runs without
 a pinned CLI or skill version, and its anonymous install counts feed the
 skills.sh leaderboard unless `DISABLE_TELEMETRY=1` is set.
 
-To install or update in OpenCode without `npx skills`, copy the skill folder
-from a local clone (or `.agents/skills/feynman`), and delete it to uninstall:
+To install or update in OpenCode without `npx skills`, copy the skill contents
+from a local clone into `.opencode/skills/feynman/` (or
+`.agents/skills/feynman/`):
 
 ```bash
-mkdir -p .opencode/skills
-cp -R ./feynman/plugins/feynman/skills/feynman .opencode/skills/feynman
+mkdir -p .opencode/skills/feynman
+cp -R ./feynman/plugins/feynman/skills/feynman/. .opencode/skills/feynman/
 ```
+
+To uninstall, remove only a directory that you installed manually yourself:
 
 ```bash
 rm -rf .opencode/skills/feynman
@@ -186,15 +189,17 @@ rm -rf .opencode/skills/feynman
 ### Antigravity manual skill setup
 
 This repository ships no Antigravity plugin manifest or installer. Copy the
-shared skill folder from a local clone into your workspace (or into
-`~/.gemini/config/skills/feynman` globally) per the
-[Antigravity skills documentation](https://antigravity.google/docs/skills),
-re-copy from a newer revision to update, and delete the folder to remove it:
+shared skill contents from a local clone into your workspace (or into
+`~/.gemini/config/skills/feynman/` globally) per the
+[Antigravity skills documentation](https://antigravity.google/docs/skills), and
+re-run the same commands from a newer revision to update:
 
 ```bash
-mkdir -p .agents/skills
-cp -R ./feynman/plugins/feynman/skills/feynman .agents/skills/feynman
+mkdir -p .agents/skills/feynman
+cp -R ./feynman/plugins/feynman/skills/feynman/. .agents/skills/feynman/
 ```
+
+To uninstall, remove only a directory that you installed manually yourself:
 
 ```bash
 rm -rf .agents/skills/feynman
