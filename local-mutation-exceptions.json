@@ -67,6 +67,18 @@
   },
   {
     "file": "lib/lint/autofix.ts",
+    "owner": "createFrameReader.reset",
+    "reason": "Clears the owned frame iterator so the next read starts a new fence-free segment.",
+    "test": "tests/autofix-conversion.test.ts"
+  },
+  {
+    "file": "lib/lint/autofix.ts",
+    "owner": "createFrameReader.next",
+    "reason": "Opens the owned frame iterator once per segment and then only advances it.",
+    "test": "tests/autofix-conversion.test.ts"
+  },
+  {
+    "file": "lib/lint/autofix.ts",
     "owner": "rewriteDocumentFrames",
     "reason": "A cursor and owned output buffer advance once in source order, retaining untouched lines and converted frame payloads.",
     "test": "tests/autofix-conversion.test.ts"
@@ -111,6 +123,12 @@
     "file": "lib/lint/frames.ts",
     "owner": "iterateFrames",
     "reason": "Each yielded frame memoizes its filtered inner rows once on demand so overlapping rows after unclosed openers are read only when requested.",
+    "test": "tests/lint-bounded-work.test.ts"
+  },
+  {
+    "file": "lib/lint/frames.ts",
+    "owner": "iterateFrames.inner",
+    "reason": "The getter stores its filtered rows once, so rows shared by overlapping openers are read only on request.",
     "test": "tests/lint-bounded-work.test.ts"
   },
   {
@@ -169,14 +187,32 @@
   },
   {
     "file": "scripts/ascii-app-server-io.ts",
+    "owner": "createAppServerStdout.pushChunk",
+    "reason": "A forward byte cursor splits one chunk at newlines and stops at the terminal reply or the byte cap.",
+    "test": "tests/ascii-evaluation-runner.test.ts"
+  },
+  {
+    "file": "scripts/ascii-app-server-io.ts",
     "owner": "createSettler",
     "reason": "Each invocation marks its app-server response settled once and terminates its owned child process.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "scripts/ascii-app-server-io.ts",
+    "owner": "createSettler.settle",
+    "reason": "Sets the settled flag before killing the child, so a second reply or the timeout cannot resolve twice.",
+    "test": "tests/ascii-evaluation-runner.test.ts"
+  },
+  {
+    "file": "scripts/ascii-app-server-io.ts",
     "owner": "createStderrCollector",
     "reason": "Each app-server invocation owns a local stderr buffer for process diagnostics.",
+    "test": "tests/ascii-evaluation-runner.test.ts"
+  },
+  {
+    "file": "scripts/ascii-app-server-io.ts",
+    "owner": "createStderrCollector.push",
+    "reason": "Appends one chunk to the owned stderr buffer after checking the byte cap.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
@@ -187,14 +223,26 @@
   },
   {
     "file": "scripts/ascii-app-server.ts",
+    "owner": "createDiscoveryLineHandler.sendSkillsRequest",
+    "reason": "Sets the sent flag before the request, so repeated initialize replies cannot send it twice.",
+    "test": "tests/ascii-evaluation-runner.test.ts"
+  },
+  {
+    "file": "scripts/ascii-app-server.ts",
     "owner": "discoverInstalledSkills",
     "reason": "Each discovery invocation retains the matched skills/list payload in a local slot until the session finishes.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "scripts/ascii-app-server.ts",
-    "owner": "trustInstalledHooks",
-    "reason": "The trust handshake retains the initial and verified hooks/list replies in invocation-local fields for evidence.",
+    "owner": "trustInstalledHooks.onLine.setInitial",
+    "reason": "Stores the first hooks/list reply of this invocation as evidence.",
+    "test": "tests/ascii-evaluation-runner.test.ts"
+  },
+  {
+    "file": "scripts/ascii-app-server.ts",
+    "owner": "trustInstalledHooks.onLine.setVerified",
+    "reason": "Stores the hooks/list reply read after trusting as evidence.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {

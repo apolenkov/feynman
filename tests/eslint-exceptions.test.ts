@@ -7,7 +7,8 @@ import tseslint from 'typescript-eslint';
 
 import {
   LOCAL_MUTATION_EXCEPTIONS,
-  localMutationRuleForOwners,
+  LOCAL_MUTATION_SELECTORS,
+  MUTATION_OWNERS_SETTING,
   NO_LOCAL_MUTATION_RULE,
 } from '../eslint.config.ts';
 
@@ -76,7 +77,8 @@ async function reportsMutationWithoutOwner(
         files: ['**/*.ts'],
         languageOptions: { parser: tseslint.parser },
         plugins: { feynman: { rules: { 'no-local-mutation': NO_LOCAL_MUTATION_RULE } } },
-        rules: { [MUTATION]: localMutationRuleForOwners(remainingOwners) },
+        rules: { [MUTATION]: ['error', ...LOCAL_MUTATION_SELECTORS] },
+        settings: { [MUTATION_OWNERS_SETTING]: remainingOwners },
       },
     ],
   });
@@ -124,6 +126,24 @@ test('scopes local mutation exceptions to the named function and keeps lib impor
   const nestedSameName =
     'export function outer(): number { function arrowStart(): number { let x = 1; return x; } return arrowStart(); }\n';
   assert.ok((await ruleIds(nestedSameName, 'lib/lint/arrows.ts')).includes(MUTATION));
+});
+
+test('a named function inside an excepted one needs its own entry; an anonymous callback does not', async () => {
+  const inside = (body: string): string => `export function arrowStart(): unknown { ${body} }\n`;
+  const named = [
+    'function child(): number { let i = 0; return i++; } return child();',
+    'const child = (): number => { let i = 0; return i++; }; return child();',
+    'return { child: (): number => { let i = 0; return i++; } };',
+    'return { child(): number { let i = 0; return i++; } };',
+  ];
+  for (const body of named) {
+    const found = (await ruleIds(inside(body), 'lib/lint/arrows.ts')).filter(
+      (id) => id === MUTATION,
+    );
+    assert.equal(found.length, 2, body);
+  }
+  const callback = 'return [1].map((n) => { let i = n; i++; return i; });';
+  assert.ok(!(await ruleIds(inside(callback), 'lib/lint/arrows.ts')).includes(MUTATION));
 });
 
 test('forbids inline eslint-disable comments and keeps underlying rules active', async () => {

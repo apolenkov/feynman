@@ -44,11 +44,13 @@ local-mutation exception is recorded in `local-mutation-exceptions.json` next to
 named `owner` function in `file`:
 
 - `file` — repository-relative path to the implementation file;
-- `owner` — exact name of one function in that file;
+- `owner` — exact name of one function in that file; a named function, method or
+  accessor declared inside another one is written with its full path, for example
+  `createSettler.settle`;
 - `reason` — concrete explanation of why local mutation is retained there;
 - `test` — path to the protecting test file in `tests/`.
 
-An entry covers only the named function, so a reviewer checks that new mutation
+An entry covers only the named function and its anonymous callbacks, so a reviewer checks that new mutation
 inside that function is intended and does not leak to sibling functions.
 
 Automated tests in `tests/eslint-exceptions.test.ts` reject duplicate entries,

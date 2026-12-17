@@ -40,7 +40,8 @@ const MUTATOR_METHODS =
 
 // Local mutation in implementation code is an exception reviewed in local-mutation-exceptions.json.
 // The rule is built-in no-restricted-syntax under its own name so exceptions cannot weaken lib rules.
-const LOCAL_MUTATION_SELECTORS: readonly SyntaxSelector[] = Object.freeze(
+export const MUTATION_OWNERS_SETTING = 'feynman/mutation-owners';
+export const LOCAL_MUTATION_SELECTORS: readonly SyntaxSelector[] = Object.freeze(
   [
     { selector: "VariableDeclaration[kind='let'] > VariableDeclarator", message: 'let' },
     { selector: "VariableDeclaration[kind='var'] > VariableDeclarator", message: 'var' },
@@ -118,39 +119,74 @@ function loadLocalMutationExceptions(): readonly LocalMutationException[] {
   return Object.freeze(parsed.map(parseExceptionEntry));
 }
 
-function escapeRegExp(value: string): string {
-  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function isFunctionNode(node: Rule.Node): boolean {
+  return /^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/.test(node.type);
 }
 
-function ownerDescendantFilter(owners: readonly string[]): string {
-  const pattern = `^(${owners.map(escapeRegExp).join('|')})$`;
-  return [
-    `Program > FunctionDeclaration[id.name=/${pattern}/] *`,
-    `Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/${pattern}/] *`,
-    `Program > VariableDeclaration > VariableDeclarator[id.name=/${pattern}/][init.type=/^(ArrowFunctionExpression|FunctionExpression)$/] *`,
-    `Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[id.name=/${pattern}/][init.type=/^(ArrowFunctionExpression|FunctionExpression)$/] *`,
-  ].join(', ');
+function readField(value: unknown, field: string): unknown {
+  return typeof value === 'object' && value !== null ? Reflect.get(value, field) : undefined;
 }
 
-function localMutationSelectorsForOwners(owners: readonly string[]): readonly SyntaxSelector[] {
-  if (owners.length === 0) return LOCAL_MUTATION_SELECTORS;
-  const filter = ownerDescendantFilter(owners);
-  return LOCAL_MUTATION_SELECTORS.map(({ selector, message }) => ({
-    selector: `${selector}:not(${filter})`,
-    message,
-  }));
+// Identifiers carry `name`; quoted and numeric keys carry `value`.
+function identifierName(key: unknown): string {
+  const name = readField(key, 'name') ?? readField(key, 'value');
+  return typeof name === 'string' || typeof name === 'number' ? String(name) : '';
 }
 
-export function localMutationRuleForOwners(
-  owners: readonly string[],
-): ['error', ...SyntaxSelector[]] {
-  return ['error', ...localMutationSelectorsForOwners(owners)];
+const NAME_FIELDS: ReadonlyMap<unknown, string> = new Map([
+  ['VariableDeclarator', 'id'],
+  ['MethodDefinition', 'key'],
+  ['Property', 'key'],
+  ['PropertyDefinition', 'key'],
+]);
+
+function isRuleNode(value: unknown): value is Rule.Node {
+  return typeof value === 'object' && value !== null && 'type' in value && 'parent' in value;
+}
+
+// The name a function is declared or stored under; anonymous callbacks have none.
+function functionName(node: Rule.Node): string {
+  const own = identifierName(readField(node, 'id'));
+  if (own !== '') return own;
+  const field = NAME_FIELDS.get(node.parent?.type);
+  return field === undefined ? '' : identifierName(readField(node.parent, field));
+}
+
+// Named functions around a node from the module level inwards, for example `createSettler.settle`.
+function ownerPath(node: Rule.Node): readonly string[] {
+  if (node.type === 'Program') return [];
+  const name = isFunctionNode(node) ? functionName(node) : '';
+  return [...ownerPath(node.parent), ...(name === '' ? [] : [name])];
+}
+
+function isRuleContext(value: unknown): value is Rule.RuleContext {
+  return typeof value === 'object' && value !== null && 'report' in value && 'options' in value;
+}
+
+// Runs no-restricted-syntax and drops a report only when its exact owner path is listed for the file.
+function loadLocalMutationRule(): Rule.RuleModule {
+  const rule = loadNoRestrictedSyntaxRule();
+  return {
+    ...rule,
+    create(context): Rule.RuleListener {
+      const owners: unknown = context.settings[MUTATION_OWNERS_SETTING];
+      const allowed = new Set<unknown>(Array.isArray(owners) ? owners : []);
+      const report = (descriptor: Rule.ReportDescriptor): void => {
+        const node: unknown = 'node' in descriptor ? descriptor.node : undefined;
+        if (!isRuleNode(node) || !allowed.has(ownerPath(node).join('.')))
+          context.report(descriptor);
+      };
+      const filtered: unknown = Object.create(context, { report: { value: report } });
+      if (!isRuleContext(filtered)) throw new Error('ESLint rule context is unavailable.');
+      return rule.create(filtered);
+    },
+  };
 }
 
 export const LOCAL_MUTATION_EXCEPTIONS: readonly LocalMutationException[] =
   loadLocalMutationExceptions();
 
-export const NO_LOCAL_MUTATION_RULE = loadNoRestrictedSyntaxRule();
+export const NO_LOCAL_MUTATION_RULE = loadLocalMutationRule();
 
 const LOCAL_MUTATION_FILE_OVERRIDES = Array.from(
   new Set(LOCAL_MUTATION_EXCEPTIONS.map((entry) => entry.file)),
@@ -160,10 +196,7 @@ const LOCAL_MUTATION_FILE_OVERRIDES = Array.from(
   );
   return {
     files: [file],
-    ignores: ['**/*.d.ts'],
-    rules: {
-      'feynman/no-local-mutation': localMutationRuleForOwners(owners),
-    },
+    settings: { [MUTATION_OWNERS_SETTING]: owners },
   };
 });
 
