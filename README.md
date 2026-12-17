@@ -227,6 +227,8 @@ feynman uninstall
 npm uninstall --global @albinocrabs/feynman
 ```
 
+`feynman uninstall` removes Feynman hook entries and the active flag while preserving other keys in `~/.codex/hooks.json` and `~/.codex/.feynman/state.json`, without guaranteeing an empty `hooks` key or original JSON formatting.
+
 This persistent CLI setup is optional. Feynman settings control the Codex
 hook. For a Codex settings request, the skill uses an existing `feynman`
 executable from `PATH` or an absolute executable path you provide. The npm
