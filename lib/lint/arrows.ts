@@ -2,13 +2,11 @@
 const FLOW_ARROWS = ['─→', '→', '──>', '-->'] as const;
 
 function firstArrow(line: string, from: number): { index: number; length: number } | undefined {
-  let first;
-  for (const token of FLOW_ARROWS) {
+  return FLOW_ARROWS.reduce<{ index: number; length: number } | undefined>((earliest, token) => {
     const index = line.indexOf(token, from);
-    if (index !== -1 && (first === undefined || index < first.index))
-      first = { index, length: token.length };
-  }
-  return first;
+    if (index === -1 || (earliest !== undefined && index >= earliest.index)) return earliest;
+    return { index, length: token.length };
+  }, undefined);
 }
 
 export function hasFlowArrow(text: string): boolean {

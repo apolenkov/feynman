@@ -110,11 +110,13 @@ function cleanupHomesAfterError(
   error: unknown,
   removeTemporaryHome: (home: string) => void,
 ): Error {
-  let activeError = error instanceof Error ? error : new Error(errorMessage(error));
-  for (const home of [...created].toReversed()) {
-    activeError = removeHomePreservingError(home.home, activeError, removeTemporaryHome);
-  }
-  return activeError;
+  const initialError = error instanceof Error ? error : new Error(errorMessage(error));
+  return [...created]
+    .toReversed()
+    .reduce(
+      (activeError, home) => removeHomePreservingError(home.home, activeError, removeTemporaryHome),
+      initialError,
+    );
 }
 
 export function createSelectedHomes(

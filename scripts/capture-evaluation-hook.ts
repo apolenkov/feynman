@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Evaluation-only observer: execute the installed hook and relay its real bytes.
 import { type ChildProcessByStdio, spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 import fs from 'node:fs';
 import type { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -141,7 +141,7 @@ function formatCaptureRecord(
     signal: exit.signal,
     stdout: streams.stdout.text,
     stderr: streams.stderr.text,
-    stdoutHash: createHash('sha256').update(streams.stdout.text).digest('hex'),
+    stdoutHash: hash('sha256', streams.stdout.text, 'hex'),
     relayError,
   };
   return { record: `${JSON.stringify(result, null, 2)}\n`, relayError };

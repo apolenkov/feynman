@@ -153,10 +153,9 @@ export function detectAndFixSeparators(text: string, processFenced: boolean): st
   );
   if (sepIndices.length < 2) return text;
   const maxLen = Math.max(...sepIndices.map((i) => visualWidth(lines[i]?.trim() ?? '')));
-  const result = [...lines];
-  for (const i of sepIndices) {
-    const indent = lines[i]?.match(/^(\s*)/)?.[1] ?? '';
-    result[i] = indent + '─'.repeat(maxLen);
-  }
-  return result.join('\n');
+  const sepSet = new Set(sepIndices);
+  const separator = '─'.repeat(maxLen);
+  return lines
+    .map((line, index) => (sepSet.has(index) ? (/^(\s*)/.exec(line)?.[1] ?? '') + separator : line))
+    .join('\n');
 }

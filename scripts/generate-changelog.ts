@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Conventional-commit release notes with lossless preservation of older sections.
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -124,7 +124,7 @@ export function render(
 }
 
 function sectionHash(text: string): string {
-  return createHash('sha256').update(text.trimEnd()).digest('hex');
+  return hash('sha256', text.trimEnd(), 'hex');
 }
 
 function sectionsOf(text: string): readonly { readonly title: string; readonly text: string }[] {

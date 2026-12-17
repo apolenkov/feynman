@@ -40,14 +40,15 @@ and configuration merges are not scanner buffers. Their construction must
 follow the default immutable policy. Effectful filesystem and process
 operations stay at their named adapters or script boundaries.
 
-Each exception is an `eslint-disable`/`eslint-enable` pair for
-`feynman/no-local-mutation` around one function, with the operation's reason and
-the owning test after `--`; the rule is its automated enforcement. New or
-widened exceptions need review, which also checks that a pair surrounds only the
-function its reason names. ESLint fails on an unused or undescribed directive and
-on a disable without its enable. Tests may deliberately mutate an owned mock or fixture
-when exercising a failure or preservation guarantee, and must restore shared
-runtime objects in cleanup.
+Each exception is a reviewed entry in `local-mutation-exceptions.json` for
+`feynman/no-local-mutation` scoped to one named function, recording `file`,
+`owner`, `reason`, and `test`; the rule is its automated enforcement and inline
+`eslint-disable` comments remain forbidden. New or widened exceptions need
+review, which also checks that an entry covers only the function its reason
+names. Automated checks fail on any stale, duplicate, or undescribed entry and
+on any missing protecting test. Tests may deliberately mutate an owned mock or
+fixture when exercising a failure or preservation guarantee, and must restore
+shared runtime objects in cleanup.
 
 ## Review disposition and non-regression
 

@@ -252,19 +252,22 @@ export interface LiteralShellCommand {
   readonly args: readonly string[];
 }
 
+function matchEnvAssignment(word: string): readonly [string, string] | null {
+  const match = ENV_ASSIGNMENT.exec(word);
+  return match?.[1] !== undefined && match[2] !== undefined ? [match[1], match[2]] : null;
+}
+
 function parseEnvPrefix(words: readonly string[]): {
   readonly env: Readonly<Record<string, string>>;
   readonly offset: number;
 } {
-  const env: Record<string, string> = {};
-  let offset = 0;
-  for (const word of words) {
-    const match = ENV_ASSIGNMENT.exec(word);
-    if (match?.[1] === undefined || match[2] === undefined) break;
-    env[match[1]] = match[2];
-    offset += 1;
-  }
-  return { env, offset };
+  const firstCommandIndex = words.findIndex((word) => matchEnvAssignment(word) === null);
+  const offset = firstCommandIndex === -1 ? words.length : firstCommandIndex;
+  const entries = words.slice(0, offset).flatMap((word) => {
+    const assignment = matchEnvAssignment(word);
+    return assignment === null ? [] : [assignment];
+  });
+  return { env: Object.fromEntries(entries), offset };
 }
 
 export function parseLiteralShellCommand(command: string): LiteralShellCommand | null {

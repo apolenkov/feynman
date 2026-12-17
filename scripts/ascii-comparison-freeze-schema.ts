@@ -155,17 +155,18 @@ export function isComparisonFreeze(
   );
 }
 
+const OPTION_PAIR_SIZE = 2;
+
 function parseOptionPairs(args: readonly string[]): readonly (readonly [string, string])[] {
-  const pairs: (readonly [string, string])[] = [];
-  for (let index = 0; index < args.length; index += 2) {
+  return Array.from({ length: Math.ceil(args.length / OPTION_PAIR_SIZE) }, (_, pairIndex) => {
+    const index = pairIndex * OPTION_PAIR_SIZE;
     const key = args[index];
     const value = args[index + 1];
     if (key === undefined || value === undefined || !key.startsWith('--')) {
       throw new Error('Expected option and value pairs for generating model, judges and seed');
     }
-    pairs.push([key, value]);
-  }
-  return pairs;
+    return [key, value] as const;
+  });
 }
 
 export function parseFreezeOptions(args: readonly string[]): FreezeOptions {

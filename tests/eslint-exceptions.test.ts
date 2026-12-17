@@ -1,9 +1,48 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 
 import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
 
+import {
+  LOCAL_MUTATION_EXCEPTIONS,
+  localMutationRuleForOwners,
+  NO_LOCAL_MUTATION_RULE,
+} from '../eslint.config.ts';
+
+const MUTATION = 'feynman/no-local-mutation';
+const OVER_LIMIT_LINES = 31;
 const eslint = new ESLint();
+
+const MUTATION_SAMPLES: readonly (readonly [string, string])[] = [
+  ['let', 'export function f(): number { let x = 1; return x; }'],
+  ['var', 'export function f(): number { var x = 1; return x; }'],
+  ['assignment', 'export function f(): number { const o = { a: 1 }; o.a = 2; return o.a; }'],
+  ['update', 'export function f(): number { const o = { a: 1 }; o.a++; return o.a; }'],
+  [
+    'delete',
+    "export function f(): number { const o: Record<string, number> = { a: 1 }; delete o['a']; return 0; }",
+  ],
+  [
+    'array mutator',
+    'export function f(): number[] { const a: number[] = []; a.push(1); return a; }',
+  ],
+  [
+    'computed array mutator',
+    "export function f(): number[] { const a: number[] = []; a['push'](1); return a; }",
+  ],
+  [
+    'map mutator',
+    "export function f(): number { new Map<string, number>().set('a', 1); return 0; }",
+  ],
+  ['set mutator', 'export function f(): number { new Set<number>().add(1); return 0; }'],
+  ['map or set mutator', 'export function f(): number { new Set<number>().clear(); return 0; }'],
+  [
+    'builder mutator',
+    "export function f(): string { return { update: (s: string): string => s }.update('x'); }",
+  ],
+];
 
 async function messages(
   source: string,
@@ -25,6 +64,68 @@ function longFunction(name: string, lines: number): string {
   return [`export function ${name}(): number {`, ...body, '  return 0;', '}', ''].join('\n');
 }
 
+async function reportsMutationWithoutOwner(
+  file: string,
+  source: string,
+  remainingOwners: readonly string[],
+): Promise<boolean> {
+  const checker = new ESLint({
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ['**/*.ts'],
+        languageOptions: { parser: tseslint.parser },
+        plugins: { feynman: { rules: { 'no-local-mutation': NO_LOCAL_MUTATION_RULE } } },
+        rules: { [MUTATION]: localMutationRuleForOwners(remainingOwners) },
+      },
+    ],
+  });
+  const results = await checker.lintText(source, { filePath: file });
+  return results.some((result) => result.messages.some((message) => message.ruleId === MUTATION));
+}
+
+test('reports every kind of local mutation in implementation code', async () => {
+  for (const [kind, source] of MUTATION_SAMPLES) {
+    assert.ok((await ruleIds(source)).includes(MUTATION), `${kind} must be reported`);
+  }
+});
+
+test('allows process.exitCode only in a main function outside lib and still requires a mutation exception', async () => {
+  const helper = await ruleIds(
+    'export function helper(): void { process.exitCode = 1; }',
+    'scripts/release-smoke.ts',
+  );
+  assert.ok(helper.includes('no-restricted-syntax'));
+  const main = await ruleIds(
+    'export function releaseMain(): void { process.exitCode = 1; }',
+    'scripts/release-smoke.ts',
+  );
+  assert.ok(!main.includes('no-restricted-syntax'));
+  assert.ok(main.includes(MUTATION), 'a main function still needs its mutation exception');
+});
+
+test('scopes local mutation exceptions to the named function and keeps lib import restrictions', async () => {
+  const excepted = [
+    'export async function arrowStart(): Promise<number> {',
+    '  let x = 1;',
+    '  x++;',
+    "  await import('./rules.ts');",
+    '  return x;',
+    '}',
+    '',
+  ].join('\n');
+  const exceptedIds = await ruleIds(excepted, 'lib/lint/arrows.ts');
+  assert.ok(!exceptedIds.includes(MUTATION));
+  assert.ok(exceptedIds.includes('no-restricted-syntax'), 'dynamic imports stay forbidden in lib');
+
+  const sibling = 'export function sibling(): number { let x = 1; x++; return x; }\n';
+  assert.ok((await ruleIds(sibling, 'lib/lint/arrows.ts')).includes(MUTATION));
+
+  const nestedSameName =
+    'export function outer(): number { function arrowStart(): number { let x = 1; return x; } return arrowStart(); }\n';
+  assert.ok((await ruleIds(nestedSameName, 'lib/lint/arrows.ts')).includes(MUTATION));
+});
+
 test('forbids inline eslint-disable comments and keeps underlying rules active', async () => {
   const source = [
     '/* eslint-disable no-restricted-syntax -- Attempted inline override. */',
@@ -44,22 +145,33 @@ test('forbids inline eslint-disable comments and keeps underlying rules active',
   assert.ok(found.some((message) => message.ruleId === 'no-restricted-syntax'));
 });
 
-test('allows process.exitCode only in a main function outside lib', async () => {
-  const helper = await ruleIds(
-    'export function helper(): void { process.exitCode = 1; }',
-    'scripts/release-smoke.ts',
-  );
-  assert.ok(helper.includes('no-restricted-syntax'));
-  const main = await ruleIds(
-    'export function releaseMain(): void { process.exitCode = 1; }',
-    'scripts/release-smoke.ts',
-  );
-  assert.ok(!main.includes('no-restricted-syntax'));
-});
-
 test('rejects module-level let and functions longer than the standard limit', async () => {
   const moduleLet = await ruleIds('export let count = 1;\n', 'scripts/release-smoke.ts');
   assert.ok(moduleLet.includes('functional/no-let'));
-  const longFn = await ruleIds(longFunction('tally', 31), 'scripts/release-smoke.ts');
+  const longFn = await ruleIds(longFunction('tally', OVER_LIMIT_LINES), 'scripts/release-smoke.ts');
   assert.ok(longFn.includes('max-lines-per-function'));
+});
+
+test('validates local-mutation-exceptions.json entries have valid metadata and no duplicates', () => {
+  assert.ok(LOCAL_MUTATION_EXCEPTIONS.length > 0);
+  const keys = LOCAL_MUTATION_EXCEPTIONS.map((entry) => `${entry.file}#${entry.owner}`);
+  assert.equal(new Set(keys).size, keys.length, 'exception table must not contain duplicates');
+  for (const entry of LOCAL_MUTATION_EXCEPTIONS) {
+    assert.ok(entry.reason.trim().length > 0, `${entry.file}#${entry.owner} must state a reason`);
+    assert.ok(fs.existsSync(entry.file), `excepted file must exist: ${entry.file}`);
+    assert.ok(fs.existsSync(entry.test), `protecting test must exist: ${entry.test}`);
+  }
+});
+
+test('verifies every local-mutation-exceptions.json entry is necessary', async () => {
+  const fileCache = new Map<string, string>();
+  for (const entry of LOCAL_MUTATION_EXCEPTIONS) {
+    const source = fileCache.get(entry.file) ?? fs.readFileSync(entry.file, 'utf8');
+    fileCache.set(entry.file, source);
+    const remainingOwners = LOCAL_MUTATION_EXCEPTIONS.filter(
+      (candidate) => candidate.file === entry.file && candidate.owner !== entry.owner,
+    ).map((candidate) => candidate.owner);
+    const triggered = await reportsMutationWithoutOwner(entry.file, source, remainingOwners);
+    assert.ok(triggered, `stale exception entry: ${entry.file}#${entry.owner}`);
+  }
 });

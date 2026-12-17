@@ -77,14 +77,18 @@ export function actionlintBinary(): Promise<string> {
   return verified.binary;
 }
 
-async function fetchArchiveOnce(url: string, isFinalAttempt: boolean): Promise<Buffer | undefined> {
-  let response: Response;
+async function requestArchive(url: string, isFinalAttempt: boolean): Promise<Response | undefined> {
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    return await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   } catch (error: unknown) {
     if (isFinalAttempt) throw error;
     return undefined;
   }
+}
+
+async function fetchArchiveOnce(url: string, isFinalAttempt: boolean): Promise<Buffer | undefined> {
+  const response = await requestArchive(url, isFinalAttempt);
+  if (response === undefined) return undefined;
   if (response.ok) return Buffer.from(await response.arrayBuffer());
   if (response.status < HTTP_SERVER_ERROR || isFinalAttempt)
     throw new Error('Pinned upstream actionlint download failed');
@@ -94,7 +98,8 @@ async function fetchArchiveOnce(url: string, isFinalAttempt: boolean): Promise<B
 
 async function fetchPinnedArchive(url: string): Promise<Buffer> {
   // A network stall or a 5xx is retried; any answer is still checked against the pinned digest below.
-  for (let attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS; attempt++) {
+  const attempts = Array.from({ length: MAX_DOWNLOAD_ATTEMPTS }, (_, index) => index + 1);
+  for (const attempt of attempts) {
     const bytes = await fetchArchiveOnce(url, attempt === MAX_DOWNLOAD_ATTEMPTS);
     if (bytes !== undefined) return bytes;
   }
@@ -102,7 +107,7 @@ async function fetchPinnedArchive(url: string): Promise<Buffer> {
 }
 
 function writeVerifiedActionlint(bytes: Buffer, expected: string): string {
-  if (crypto.createHash('sha256').update(bytes).digest('hex') !== expected)
+  if (crypto.hash('sha256', bytes, 'hex') !== expected)
     throw new Error('Pinned upstream actionlint checksum mismatch');
   const executable = execFileSync('tar', ['-xzOf', '-', 'actionlint'], {
     input: bytes,

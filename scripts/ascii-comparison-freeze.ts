@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -36,7 +36,7 @@ const EXPECTED_FREEZE_MODELS: ExpectedFreezeModels = Object.freeze({
 const FREEZE_FILE_MODE = 0o444;
 
 function sha256(value: string | Buffer): string {
-  return createHash('sha256').update(value).digest('hex');
+  return hash('sha256', value, 'hex');
 }
 
 function defaultCommand(command: string, args: readonly string[], cwd: string): string {

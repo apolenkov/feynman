@@ -107,14 +107,17 @@ function bootstrapDefault(
   return { state, active: true };
 }
 
-function syncActiveFlag(flagPath: string, expected: string): void {
-  let activeFlag: string | undefined;
+function readOptionalFlag(flagPath: string): string | undefined {
   try {
-    activeFlag = fs.readFileSync(flagPath, 'utf8');
+    return fs.readFileSync(flagPath, 'utf8');
   } catch (error) {
     if (errorCode(error) !== 'ENOENT') throw error;
+    return undefined;
   }
-  if (activeFlag !== expected) atomicWrite(flagPath, expected);
+}
+
+function syncActiveFlag(flagPath: string, expected: string): void {
+  if (readOptionalFlag(flagPath) !== expected) atomicWrite(flagPath, expected);
 }
 
 /** Bootstrap, migrate, and reconcile state with the active flag. */
