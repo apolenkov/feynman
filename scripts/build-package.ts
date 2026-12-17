@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+
+import { errorFromUnknown } from './cleanup-error.ts';
 
 interface PackedTarball {
   readonly filename: string;
@@ -177,7 +179,8 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
   const npmCache = process.env['FEYNMAN_NPM_CACHE'] ?? path.join(os.tmpdir(), 'npm-cache-feynman');
   fs.rmSync(buildDir, { recursive: true, force: true });
   const staging = fs.mkdtempSync(path.join(temporaryRoot, 'feynman-staging-'));
-  let primaryError: unknown;
+  let primaryError: Error | undefined;
+  let tarball = '';
   try {
     checkedCommand(runner, 'npx', ['tsc', '--project', path.join(root, 'tsconfig.build.json')], {
       cwd: root,
@@ -227,35 +230,34 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
       env: { ...process.env, NO_COLOR: '1', npm_config_cache: npmCache },
     });
     const packed = parsePackedTarball(output);
-    const tarball = path.join(dist, packed.filename);
+    tarball = path.join(dist, packed.filename);
     if (!fs.existsSync(tarball)) throw new Error(`expected tarball missing: ${tarball}`);
     fs.writeFileSync(path.join(dist, 'TARBALL.txt'), `${path.relative(root, tarball)}\n`);
     console.log(
       `built ${path.relative(root, tarball)} (${packed.size} bytes, ${packed.entryCount} files)`,
     );
-    return tarball;
   } catch (error) {
-    primaryError = error;
-    throw error;
-  } finally {
-    const cleanupErrors = [staging, buildDir].flatMap((target) => {
-      try {
-        fs.rmSync(target, { recursive: true, force: true });
-        return [];
-      } catch (error) {
-        return [error];
-      }
-    });
-    if (cleanupErrors.length > 0) {
-      throw new AggregateError(
-        primaryError === undefined ? cleanupErrors : [primaryError, ...cleanupErrors],
-        primaryError === undefined
-          ? 'failed to clean packaging temporary directories'
-          : `${errorMessage(primaryError)}; cleanup also failed`,
-        { cause: primaryError },
-      );
-    }
+    primaryError = errorFromUnknown(error);
   }
+  const cleanupErrors = [staging, buildDir].flatMap((target): Error[] => {
+    try {
+      fs.rmSync(target, { recursive: true, force: true });
+      return [];
+    } catch (error) {
+      return [errorFromUnknown(error)];
+    }
+  });
+  if (cleanupErrors.length > 0) {
+    throw new AggregateError(
+      primaryError === undefined ? cleanupErrors : [primaryError, ...cleanupErrors],
+      primaryError === undefined
+        ? 'failed to clean packaging temporary directories'
+        : `${errorMessage(primaryError)}; cleanup also failed`,
+      { cause: primaryError },
+    );
+  }
+  if (primaryError !== undefined) throw primaryError;
+  return tarball;
 }
 /* eslint-enable feynman/no-local-mutation */
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { finishJudgeScores } from './ascii-judge-results.ts';
 import { prepareJudgePackets } from './ascii-judge-packets.ts';
+import { finishJudgeScores } from './ascii-judge-results.ts';
 
 function main(args: readonly string[]): void {
   try {

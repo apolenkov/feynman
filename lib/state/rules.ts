@@ -1,6 +1,6 @@
 // Pure rules parsing and intensity-tag validation.
 
-import { isIntensity, type Intensity } from './model.ts';
+import { type Intensity, isIntensity } from './model.ts';
 
 const XML_MATCHERS: Readonly<Record<Intensity, RegExp>> = {
   lite: /<intensity\s+name\s*=\s*["']lite["'][^>]*>([\s\S]*?)<\/intensity>/i,

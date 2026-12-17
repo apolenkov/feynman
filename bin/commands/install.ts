@@ -1,15 +1,16 @@
 import fs from 'node:fs';
 import os from 'node:os';
+
 import {
-  readSettings,
-  writeSettings,
-  hasCurrentFeynmanHook,
-  hasAnyFeynmanHook,
-  isSessionStartHookCommand,
-  removeFeynmanHooks,
   bootstrapState,
   codexConfig,
+  hasAnyFeynmanHook,
+  hasCurrentFeynmanHook,
+  isSessionStartHookCommand,
+  readSettings,
+  removeFeynmanHooks,
   type ValidatedCodexConfig,
+  writeSettings,
 } from '../adapters/codex-config.ts';
 import { SESSION_HOOK_PATH, sessionStartHookCommand } from '../adapters/codex-hook.ts';
 import { removeActiveFlag } from '../adapters/state-store.ts';

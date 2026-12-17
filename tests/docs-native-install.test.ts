@@ -1,7 +1,8 @@
-import { describe, it, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { describe, it, type TestContext } from 'node:test';
+
 import { runDocsCheck } from '../scripts/check-docs.ts';
 
 const readmePath = path.resolve(import.meta.dirname, '..', 'README.md');

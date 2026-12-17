@@ -4,59 +4,59 @@
    is retained as baseline pending extraction. The registry records this size as it was found,
    without changing implementation sources. Extraction belongs in a separate behavior-preserving
    change. Test: tests/ascii-evaluation-lifecycle.test.ts. */
-import path from 'node:path';
-import {
-  type SkillDiscoveryRunner,
-  type HookTrustRunner,
-  discoverInstalledSkills,
-  trustInstalledHooks,
-} from './ascii-app-server.ts';
 import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
+
+import {
+  discoverInstalledSkills,
+  type HookTrustRunner,
+  type SkillDiscoveryRunner,
+  trustInstalledHooks,
+} from './ascii-app-server.ts';
 import {
   type Arm,
+  buildCallPlan,
+  EXPECTED_MODEL_CALLS,
   type GenerationCall,
   parseAsciiFixture,
   parseSuppressionFixture,
-  buildCallPlan,
   selectCalls,
-  EXPECTED_MODEL_CALLS,
 } from './ascii-call-plan.ts';
+import { readComparisonFreeze, verifyComparisonFreeze } from './ascii-comparison-freeze.ts';
 import {
-  EXPECTED_COMPARISON_CALLS,
   bindSkillRead,
   buildComparisonCallPlan,
+  EXPECTED_COMPARISON_CALLS,
   parseUnseenFixture,
 } from './ascii-comparison-plan.ts';
-import {
-  buildArtifactWithFailureEvidence,
-  assertOutputAvailable,
-  type ExecutionResult,
-  executeSelectedCalls,
-  failedExecution,
-} from './ascii-execution.ts';
-import { readComparisonFreeze, verifyComparisonFreeze } from './ascii-comparison-freeze.ts';
-import { readAsciiFixture, readUnseenFixture } from './eval-fixtures.ts';
 import {
   parseAsciiEvaluationArguments,
   validateArmSelection,
   validateFinalMode,
 } from './ascii-evaluation-options.ts';
-export { parseAsciiEvaluationArguments } from './ascii-evaluation-options.ts';
-import { type EvaluationCommandRunner, runEvaluationCommand } from './evaluate.ts';
-import { createSelectedHomes, configureDeliveries } from './ascii-delivery.ts';
-
 import {
-  writeJson,
-  errorMessage,
-  sha256,
-  withManifestProgress,
-  combinedError,
+  assertOutputAvailable,
+  buildArtifactWithFailureEvidence,
+  executeSelectedCalls,
+  type ExecutionResult,
+  failedExecution,
+} from './ascii-execution.ts';
+import { readAsciiFixture, readUnseenFixture } from './eval-fixtures.ts';
+export { parseAsciiEvaluationArguments } from './ascii-evaluation-options.ts';
+import { configureDeliveries, createSelectedHomes } from './ascii-delivery.ts';
+import {
   checkedCommand,
-  sourceFileHashes,
+  combinedError,
+  errorMessage,
   newManifest,
+  sha256,
+  sourceFileHashes,
+  withManifestProgress,
   writeGenerationInputs,
+  writeJson,
 } from './ascii-evidence.ts';
+import { type EvaluationCommandRunner, runEvaluationCommand } from './evaluate.ts';
 
 export type { SkillDiscoveryRunner } from './ascii-app-server.ts';
 export type { HookTrustRunner } from './ascii-app-server.ts';
@@ -214,6 +214,7 @@ export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOption
         'ascii-evaluation-options.ts',
         'ascii-evidence.ts',
         'ascii-execution.ts',
+        'cleanup-error.ts',
         'eval-fixtures.ts',
         'evaluate-ascii.ts',
         'evaluate.ts',

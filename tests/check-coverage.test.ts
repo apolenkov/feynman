@@ -1,8 +1,10 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import {
   assertCompleteCoverageScope,
   assertMinimumCoverage,
@@ -184,5 +186,42 @@ describe('coverage gate', () => {
     assert.throws(() => {
       assertMinimumCoverage({ hit: 94, found: 100, percentage: 94 });
     }, /below 95%/);
+  });
+
+  it('fails when branch or function coverage misses the configured floors', (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-coverage-threshold-'));
+    t.after(() => {
+      fs.rmSync(root, { recursive: true, force: true });
+    });
+    fs.writeFileSync(
+      path.join(root, 'sample.ts'),
+      'export function choose(value: boolean): number { if (value) return 1; return 2; }\nexport function unused(): number { return 3; }\n',
+    );
+    fs.writeFileSync(
+      path.join(root, 'sample.test.ts'),
+      "import assert from 'node:assert/strict';\nimport { it } from 'node:test';\nimport { choose } from './sample.ts';\nit('chooses', () => { assert.equal(choose(true), 1); });\n",
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--experimental-test-coverage',
+        '--test-coverage-include=sample.ts',
+        '--test-coverage-branches=86',
+        '--test-coverage-functions=92',
+        '--test',
+        'sample.test.ts',
+      ],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        env: Object.fromEntries(
+          Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'),
+        ),
+      },
+    );
+    const output = result.stdout + result.stderr;
+    assert.notEqual(result.status, 0, output);
+    assert.match(output, /branch coverage does not meet threshold of 86%/);
+    assert.match(output, /function coverage does not meet threshold of 92%/);
   });
 });

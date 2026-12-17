@@ -1,9 +1,10 @@
-import { it } from 'node:test';
 import assert from 'node:assert/strict';
+import { it } from 'node:test';
+
 import {
   extractHookScriptPath,
-  isSessionStartHookCommand,
   isFeynmanHookCommand,
+  isSessionStartHookCommand,
 } from '../bin/adapters/codex-config.ts';
 import { assertDefined } from './helpers/assertions.ts';
 
@@ -20,7 +21,7 @@ it('recognizes literal node script arguments without shell evaluation', () => {
     ],
     ["'/usr/local/bin/node' '/tmp/feynman-session-start.ts'", '/tmp/feynman-session-start.ts'],
     ['node /tmp/a\\ b/feynman-session-start.ts', '/tmp/a b/feynman-session-start.ts'],
-    ['node "/tmp/a\\\"b/feynman-session-start.ts"', '/tmp/a"b/feynman-session-start.ts'],
+    ['node "/tmp/a\\"b/feynman-session-start.ts"', '/tmp/a"b/feynman-session-start.ts'],
     ['node "/tmp/a\\qb/feynman-session-start.ts"', '/tmp/a\\qb/feynman-session-start.ts'],
     ['node "/tmp/a\\$b/feynman-session-start.ts"', '/tmp/a$b/feynman-session-start.ts'],
     ['node /tmp/a\\\nb/feynman-session-start.ts', '/tmp/ab/feynman-session-start.ts'],

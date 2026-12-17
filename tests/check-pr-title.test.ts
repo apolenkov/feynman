@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { hash } from 'node:crypto';
 import path from 'node:path';
 import test from 'node:test';
+
 import { titleProblems } from '../scripts/pr-title-rules.ts';
 
 const script = path.resolve(import.meta.dirname, '../scripts/check-pr-title.ts');

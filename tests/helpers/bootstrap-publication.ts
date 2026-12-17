@@ -4,9 +4,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { mock, type TestContext } from 'node:test';
+
 import { cmdBootstrap } from '../../bin/commands/bootstrap.ts';
 
-export function priorExport(t: TestContext, bootstrap: (args: string[]) => number) {
+export function priorExport(
+  t: TestContext,
+  bootstrap: (args: string[]) => number,
+): {
+  readonly home: string;
+  readonly out: string;
+  readonly args: string[];
+  readonly keep: string;
+  readonly version: () => string;
+} {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bootstrap-'));
   t.after(() => {
     fs.rmSync(home, { recursive: true, force: true });
@@ -29,7 +39,7 @@ export function priorExport(t: TestContext, bootstrap: (args: string[]) => numbe
   return { home, out, args, keep, version };
 }
 
-export function failNewDirectoryRead(t: TestContext, out: string, onFailure?: () => void) {
+export function failNewDirectoryRead(t: TestContext, out: string, onFailure?: () => void): Error {
   const mkdir = fs.mkdirSync;
   const lstat = fs.lstatSync;
   const failure = Object.assign(new Error('injected directory identity read failure'), {

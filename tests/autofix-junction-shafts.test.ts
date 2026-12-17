@@ -2,8 +2,9 @@
 // glued arrows whole, never moves arrow rows apart in the junction step, and a
 // second run changes nothing.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import { autofix } from '../lib/lint/autofix.ts';
 
 function assertFix(before: readonly string[], after: readonly string[] = before): void {

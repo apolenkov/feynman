@@ -1,8 +1,9 @@
 // bin/cli/help.ts — all *_HELP strings and cmdHelp
 
 import path from 'node:path';
-import { c } from './ansi.ts';
+
 import { readPackageMetadata } from '../adapters/package-metadata.ts';
+import { c } from './ansi.ts';
 
 const PKG = readPackageMetadata(path.resolve(import.meta.dirname, '..', '..', 'package.json'));
 const VERSION = PKG.version;

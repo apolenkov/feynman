@@ -82,7 +82,7 @@ function openSource(absolute: string, relative: string): number | undefined {
     } catch (targetError) {
       if (missingEntry(targetError)) return undefined;
     }
-    throw new Error(`unsupported source entry: ${relative}`);
+    throw new Error(`unsupported source entry: ${relative}`, { cause: error });
   }
 }
 

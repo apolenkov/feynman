@@ -1,17 +1,18 @@
-import { it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { it, mock } from 'node:test';
+
 import {
-  readState,
-  writeState,
-  recordInjection,
-  statePaths,
-  reconcileState,
   changeState,
+  readState,
+  reconcileState,
+  recordInjection,
   removeActiveFlag,
+  statePaths,
+  writeState,
 } from '../bin/adapters/state-store.ts';
 import { DEFAULT_STATE } from '../lib/state/model.ts';
 

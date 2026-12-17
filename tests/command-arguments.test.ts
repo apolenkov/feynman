@@ -1,12 +1,13 @@
-import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { describe, it, mock } from 'node:test';
+
+import { removeFeynmanHooks, type ValidatedCodexConfig } from '../bin/adapters/codex-config.ts';
 import { cmdBootstrap, parseBootstrapArguments } from '../bin/commands/bootstrap.ts';
 import { cmdExamples, parseExampleArguments } from '../bin/commands/examples.ts';
-import { parseStateArguments } from '../bin/commands/state.ts';
 import { cmdLint, runLintProcess } from '../bin/commands/lint.ts';
-import { removeFeynmanHooks, type ValidatedCodexConfig } from '../bin/adapters/codex-config.ts';
+import { parseStateArguments } from '../bin/commands/state.ts';
 
 class ExitSignal extends Error {}
 

@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+
 import {
-  type GenerationCall,
   buildCallPlan,
+  type GenerationCall,
   parseAsciiFixture,
   parseSuppressionFixture,
 } from '../scripts/ascii-call-plan.ts';
 import {
-  UNSEEN_TASK_IDS,
   buildComparisonCallPlan,
   parseUnseenFixture,
+  UNSEEN_TASK_IDS,
 } from '../scripts/ascii-comparison-plan.ts';
 import { newManifest, sourceFileHashes } from '../scripts/ascii-evidence.ts';
 import { readAsciiFixture } from '../scripts/eval-fixtures.ts';

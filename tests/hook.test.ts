@@ -1,14 +1,13 @@
 // tests/hook.test.ts — end-to-end coverage for the single SessionStart hook.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it } from 'node:test';
 
 import { readState } from '../bin/adapters/state-store.ts';
-
 import { assertTagPairs, readRulesForIntensity } from '../lib/state/index.ts';
 
 const SESSION_HOOK_PATH = path.resolve(

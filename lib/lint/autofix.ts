@@ -1,20 +1,20 @@
-import { visualWidth } from './width.ts';
-import { STATE_MARKER_RE } from './markers.ts';
-import { arrowStart, hasFlowArrow } from './arrows.ts';
 import {
-  JUNCTION_RE,
   detectAndFixArrows,
   detectAndFixJunctions,
   detectAndFixSeparators,
+  JUNCTION_RE,
 } from './align-rows.ts';
+import { arrowStart, hasFlowArrow } from './arrows.ts';
 import {
-  OUTSIDE_FENCE,
   advanceFence,
   isProtectedFenceBody,
   nextFenceLine,
+  OUTSIDE_FENCE,
   splitLines,
 } from './fences.ts';
 import { frameIndent, iterateFrames } from './frames.ts';
+import { STATE_MARKER_RE } from './markers.ts';
+import { visualWidth } from './width.ts';
 
 // Strip indent prefix and the outer │ chars from an inner line. Returns the
 // raw cell content without trailing space.

@@ -2,8 +2,9 @@
 // heads lined up by shaft length stay lined up, and padding never splits a
 // connector from its arrow or shifts an arrow that starts its row.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import { autofix } from '../lib/lint/autofix.ts';
 
 describe('Pattern A — arrow heads and connectors', () => {

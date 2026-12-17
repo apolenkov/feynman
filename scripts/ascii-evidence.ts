@@ -2,21 +2,22 @@
    fixtures check the serialized manifest bytes for completed and failed runs. Test:
    tests/ascii-evaluation-lifecycle.test.ts. */
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
+import path from 'node:path';
 export const REASONING = 'medium';
+import { hash } from 'node:crypto';
+
 import {
-  isRecord,
-  EXPECTED_MODEL_CALLS,
   type Arm,
-  type GenerationCall,
-  PROMPT_TEMPLATE,
-  NATIVE_INVOCATION_PREFIX,
-  EXPLICIT_NATIVE_TASKS,
   AUTOMATIC_NATIVE_TASKS,
+  EXPECTED_MODEL_CALLS,
+  EXPLICIT_NATIVE_TASKS,
+  type GenerationCall,
+  isRecord,
+  NATIVE_INVOCATION_PREFIX,
+  PROMPT_TEMPLATE,
 } from './ascii-call-plan.ts';
 import { EXPECTED_COMPARISON_CALLS } from './ascii-comparison-plan.ts';
-import { hash } from 'node:crypto';
 import type { EvaluationCommandResult, EvaluationCommandRunner } from './evaluate.ts';
 
 export const MAX_BUFFER_BYTES = 4 * 1024 * 1024;

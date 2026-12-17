@@ -3,7 +3,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_STATE, normalizeState, type FeynmanState } from '../../lib/state/model.ts';
+
+import { DEFAULT_STATE, type FeynmanState, normalizeState } from '../../lib/state/model.ts';
 import { atomicWrite } from './fs.ts';
 
 export interface StatePaths {

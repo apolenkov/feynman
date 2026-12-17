@@ -1,14 +1,15 @@
 // tests/autofix.test.ts — unit tests for lib/lint/autofix frame repair and fences
 // Uses node:test + node:assert/strict. Zero deps.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
-import { autofixFrame, autofix } from '../lib/lint/autofix.ts';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import type { FrameNodeFull } from '../lib/lint/autofix.ts';
+import { autofix, autofixFrame } from '../lib/lint/autofix.ts';
 import { iterateFrames } from '../lib/lint/frames.ts';
 
 function lineAt(lines: readonly string[], index: number): string {

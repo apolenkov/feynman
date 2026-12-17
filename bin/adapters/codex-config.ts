@@ -1,10 +1,11 @@
 // bin/adapters/codex-config.ts — Codex filesystem and hook-config adapter.
 
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
-import { reconcileState, statePaths } from './state-store.ts';
+import path from 'node:path';
+
 import { atomicWrite } from './fs.ts';
+import { reconcileState, statePaths } from './state-store.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -1,22 +1,23 @@
 // feynman-highlight maintenance script.
 
-import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it, mock } from 'node:test';
+
+import { type CommandResult } from '../scripts/feynman-bump.ts';
 import {
   applyHighlight,
   createHighlightEnvironment,
   executeHighlight,
+  type HighlightEnvironment,
   highlightExitCode,
   highlightMain,
   parseHighlightArguments,
   revertHighlight,
   runSystemTestCommand,
-  type HighlightEnvironment,
 } from '../scripts/feynman-highlight.ts';
-import { type CommandResult } from '../scripts/feynman-bump.ts';
 
 const MARKER = '**bold** keys; ▲▼ priority; ✓✗ status.';
 

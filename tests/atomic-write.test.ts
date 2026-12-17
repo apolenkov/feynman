@@ -1,8 +1,9 @@
-import { it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { it, mock } from 'node:test';
+
 import { atomicWrite } from '../bin/adapters/fs.ts';
 
 it('creates a private file by default', (test) => {

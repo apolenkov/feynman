@@ -1,8 +1,9 @@
 // Package metadata and native Codex marketplace contract.
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import {
   assertRecord,
   assertString,
@@ -58,12 +59,14 @@ describe('package metadata', () => {
     );
   });
 
-  it('keeps coverage focused on application files', () => {
+  it('keeps coverage focused on application files and enforces branch and function floors', () => {
     const scripts = readJson('package.json')['scripts'];
     assertRecord(scripts);
     const coverage = scripts['coverage'];
     assertString(coverage);
     assert.match(coverage, /--test-coverage-exclude=tests\/\*\*/);
+    assert.match(coverage, /--test-coverage-branches=86/);
+    assert.match(coverage, /--test-coverage-functions=92/);
   });
 
   it('ships a native Codex marketplace plugin without hook declarations', () => {

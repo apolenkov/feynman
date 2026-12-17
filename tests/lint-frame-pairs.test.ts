@@ -1,6 +1,7 @@
 // L08 and L09 check the same closed frames, paired by the column of ┌ and └.
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import { lint } from '../lib/lint/index.ts';
 
 describe('L08 frame pairs', () => {

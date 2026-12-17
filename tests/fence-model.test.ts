@@ -1,12 +1,14 @@
 // tests/fence-model.test.ts — the linter and autofix find the same fenced
 // blocks: one fence model (lib/lint/fences.ts) for both.
 
-import { it } from 'node:test';
 import assert from 'node:assert/strict';
+import { it } from 'node:test';
+
 import fc from 'fast-check';
-import { parse } from '../lib/lint/parser.ts';
-import { lint } from '../lib/lint/index.ts';
+
 import { autofix } from '../lib/lint/autofix.ts';
+import { lint } from '../lib/lint/index.ts';
+import { parse } from '../lib/lint/parser.ts';
 
 const block = fc.record({
   ticks: fc.integer({ min: 3, max: 5 }),

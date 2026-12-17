@@ -1,13 +1,15 @@
-import { assertBoundedWork } from './helpers/scan-work.ts';
-import { boxes } from '../lib/lint/boxes.ts';
-import { flowArrowIndex, hasExactlyOneArrow } from '../lib/lint/arrows.ts';
-import fc from 'fast-check';
-import { parse } from '../lib/lint/parser.ts';
-import { it } from 'node:test';
 import assert from 'node:assert/strict';
+import { it } from 'node:test';
+
+import fc from 'fast-check';
+
+import { flowArrowIndex, hasExactlyOneArrow } from '../lib/lint/arrows.ts';
 import { autofix } from '../lib/lint/autofix.ts';
-import { visualWidth } from '../lib/lint/width.ts';
+import { boxes } from '../lib/lint/boxes.ts';
 import { lint } from '../lib/lint/index.ts';
+import { parse } from '../lib/lint/parser.ts';
+import { visualWidth } from '../lib/lint/width.ts';
+import { assertBoundedWork } from './helpers/scan-work.ts';
 
 it('preserves generated Unicode labels and converges across frame conversion modes', () => {
   const scripts = ['Latin', 'Кириллица', '漢字', 'e\u0301', '🧭'];

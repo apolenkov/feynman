@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { lint } from '../lib/lint/index.ts';
 import { parse } from '../lib/lint/parser.ts';
 

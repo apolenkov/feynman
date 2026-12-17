@@ -1,13 +1,15 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { describe, it } from 'node:test';
+
 import { ESLint } from 'eslint';
-import { OUTSIDE_FENCE, advanceFence } from '../lib/lint/fences.ts';
+
 import { autofixFrame } from '../lib/lint/autofix.ts';
-import { lint, format, RULE_REGISTRY, RULE_IDS, RULE_DESCRIPTIONS } from '../lib/lint/index.ts';
-import { INTENSITIES, OUTPUT_STYLES, DEFAULT_STATE } from '../lib/state/model.ts';
-import { L01_box_closure, L10_mixed_script, estimateFrameCost } from '../lib/lint/rules.ts';
-import { assertRecord, assertUnknownArray, assertString } from './helpers/assertions.ts';
+import { advanceFence, OUTSIDE_FENCE } from '../lib/lint/fences.ts';
+import { format, lint, RULE_DESCRIPTIONS, RULE_IDS, RULE_REGISTRY } from '../lib/lint/index.ts';
+import { estimateFrameCost, L01_box_closure, L10_mixed_script } from '../lib/lint/rules.ts';
+import { DEFAULT_STATE, INTENSITIES, OUTPUT_STYLES } from '../lib/state/model.ts';
+import { assertRecord, assertString, assertUnknownArray } from './helpers/assertions.ts';
 
 describe('core ownership boundaries', () => {
   it('rejects representative violations through the effective strict configuration', async () => {
@@ -75,7 +77,7 @@ describe('core ownership boundaries', () => {
     const eslint = new ESLint();
     const filePath = 'tests/core-boundaries.test.ts';
     const registration = await eslint.lintText(
-      "import { it as spec } from 'node:test'; import assert from 'node:assert/strict'; spec('case', () => { assert.equal(1, 1); });",
+      "import assert from 'node:assert/strict';\nimport { it as spec } from 'node:test';\nspec('case', () => { assert.equal(1, 1); });",
       { filePath },
     );
     assert.deepEqual(

@@ -1,7 +1,7 @@
 // bin/commands/state.ts — Codex-only Feynman state management.
 
+import { type FeynmanState, isOutputStyle, normalizeState } from '../../lib/state/index.ts';
 import { codexConfig, fatal } from '../adapters/codex-config.ts';
-import { isOutputStyle, normalizeState, type FeynmanState } from '../../lib/state/index.ts';
 import { changeState, readState } from '../adapters/state-store.ts';
 
 export type StateArguments =

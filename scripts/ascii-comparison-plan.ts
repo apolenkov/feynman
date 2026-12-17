@@ -1,14 +1,14 @@
 import {
-  NATIVE_INVOCATION_PREFIX,
   type Arm,
+  armPrompt,
   type AsciiTask,
   type GenerationCall,
-  type SuppressionTask,
-  armPrompt,
   generationPrompt,
   isRecord,
+  NATIVE_INVOCATION_PREFIX,
   rotated,
   selectCalls,
+  type SuppressionTask,
 } from './ascii-call-plan.ts';
 
 /**

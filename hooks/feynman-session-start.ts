@@ -4,10 +4,11 @@
 // compacted, and cleared sessions.
 
 import fs from 'fs';
-import path from 'path';
 import os from 'os';
-import { applyOutputStyle, assertTagPairs, readRulesForIntensity } from '../lib/state/index.ts';
+import path from 'path';
+
 import { reconcileState, recordInjection } from '../bin/adapters/state-store.ts';
+import { applyOutputStyle, assertTagPairs, readRulesForIntensity } from '../lib/state/index.ts';
 
 // state.json / .feynman-active I/O now lives behind the store (ADR-0004), keyed by CLIENT_HOME.
 const HOME = os.homedir();

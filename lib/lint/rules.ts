@@ -1,26 +1,26 @@
-import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
-import { visualCharacters } from './width.ts';
-import { DIAGRAM_CHAR_RE } from './frame-economy.ts';
 import { hasFlowArrow } from './arrows.ts';
 import { fenceOpening, splitLines } from './fences.ts';
+import { DIAGRAM_CHAR_RE } from './frame-economy.ts';
 import { isBottomBorderRow } from './frames.ts';
-export type { Issue } from './lint-diagnostics.ts';
-export type { ASTNode } from './lint-diagnostics.ts';
+import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
+import { visualCharacters } from './width.ts';
 export { L02_tree_chars } from './flow-rules.ts';
 export { L03_arrow_style } from './flow-rules.ts';
 export { L04_column_widths } from './flow-rules.ts';
 export { L05_flow_integrity } from './flow-rules.ts';
 export { L06_priority_scale } from './flow-rules.ts';
 export { L07_no_mermaid_mix } from './flow-rules.ts';
-export { L08_frame_width } from './frame-geometry.ts';
-export { L09_right_edge_alignment } from './frame-geometry.ts';
-export { L11_overdecoration } from './frame-economy.ts';
 export type { FrameCost } from './frame-economy.ts';
 export type { FrameNode } from './frame-economy.ts';
+export { L11_overdecoration } from './frame-economy.ts';
 export { estimateFrameCost } from './frame-economy.ts';
 export { L12_token_budget } from './frame-economy.ts';
 export { L13_double_wrap } from './frame-economy.ts';
 export { L15_homogeneous_frame } from './frame-economy.ts';
+export { L08_frame_width } from './frame-geometry.ts';
+export { L09_right_edge_alignment } from './frame-geometry.ts';
+export type { Issue } from './lint-diagnostics.ts';
+export type { ASTNode } from './lint-diagnostics.ts';
 
 // ---------------------------------------------------------------------------
 // L01 — Box closure

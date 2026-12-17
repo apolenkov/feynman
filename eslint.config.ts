@@ -1,8 +1,12 @@
-import tsPlugin from '@typescript-eslint/eslint-plugin';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import js from '@eslint/js';
 import security from 'eslint-plugin-security';
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import sonarjs from 'eslint-plugin-sonarjs';
 import { builtinRules } from 'eslint/use-at-your-own-risk';
+import tseslint from 'typescript-eslint';
+
+const LATIN_IDENTIFIER = '^[A-Za-z_$][A-Za-z0-9_$]*$';
 
 // Size gate for implementation code. Tests and generated files stay outside.
 // A reviewed exception is an eslint-disable-next-line directive above the
@@ -70,16 +74,20 @@ export default [
       'feynman-rules-workspace/**',
       'eval/**',
       'evals/**',
-      'commitlint.config.ts',
       'eslint.config.ts',
       '.worktrees/**',
     ],
   },
 
+  {
+    ...js.configs.recommended,
+    files: ['**/*.ts', '.dependency-cruiser.ts'],
+  },
+
   // These opinionated presets are part of the recorded project contract.
   // Lockfile updates must review changes to the effective rule set.
-  ...['flat/strict-type-checked', 'flat/stylistic-type-checked'].flatMap((name) => {
-    const preset = tsPlugin.configs[name];
+  ...(['strictTypeChecked', 'stylisticTypeChecked'] as const).flatMap((name) => {
+    const preset = tseslint.configs[name];
     const configs = Array.isArray(preset) ? preset : [preset];
     return configs.map((config) => ({
       ...config,
@@ -95,9 +103,18 @@ export default [
       sourceType: 'module',
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
-    plugins: { security, sonarjs },
+    plugins: { security, sonarjs, 'simple-import-sort': simpleImportSort },
     rules: {
+      // TypeScript already checks these; keep the base preset from duplicating them.
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+      'no-redeclare': 'off',
+      eqeqeq: 'error',
+      'no-labels': 'error',
+      'no-warning-comments': ['error', { terms: ['prettier-ignore'], location: 'anywhere' }],
       'no-param-reassign': ['error', { props: true }],
+      'simple-import-sort/imports': 'error',
+      'simple-import-sort/exports': 'error',
       // Comments are in English. Russian data belongs in strings and regular expressions.
       'sonarjs/comment-regex': [
         'error',
@@ -106,11 +123,32 @@ export default [
           message: 'Comments must be in English: move Russian text out of the comment.',
         },
       ],
+      'sonarjs/no-ignored-return': 'error',
+      'sonarjs/anchor-precedence': 'error',
+      'sonarjs/duplicates-in-character-class': 'error',
+      'sonarjs/stateful-regex': 'error',
+      'sonarjs/no-inverted-boolean-check': 'error',
       // Reject bidi spoofing, command injection, dynamic eval and weak random bytes.
       'security/detect-bidi-characters': 'error',
       'security/detect-child-process': 'error',
       'security/detect-eval-with-expression': 'error',
       'security/detect-pseudoRandomBytes': 'error',
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        { 'ts-ignore': true, 'ts-nocheck': true, 'ts-expect-error': true, 'ts-check': false },
+      ],
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      '@typescript-eslint/naming-convention': [
+        'error',
+        {
+          selector: 'typeLike',
+          format: ['PascalCase'],
+          custom: { regex: LATIN_IDENTIFIER, match: true },
+        },
+      ],
+      // Identifiers in code are Latin only; strings and non-declaration properties stay free.
+      'id-match': ['error', LATIN_IDENTIFIER, { onlyDeclarations: true, properties: false }],
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
@@ -158,10 +196,6 @@ export default [
     },
   },
   {
-    files: ['bin/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts', 'lib/**/*.ts'],
-    rules: { '@typescript-eslint/explicit-module-boundary-types': 'error' },
-  },
-  {
     files: SIZE_RULE_FILES,
     ignores: ['**/*.d.ts'],
     plugins: {
@@ -196,6 +230,18 @@ export default [
           ],
         },
       ],
+      'sonarjs/assertions-in-tests': 'error',
+      'sonarjs/no-exclusive-tests': 'error',
+      'sonarjs/no-skipped-tests': 'error',
+      'sonarjs/no-duplicate-test-title': 'error',
+      'sonarjs/no-empty-test-title': 'error',
+      'sonarjs/no-trivial-assertions': 'error',
+      'sonarjs/inverted-assertion-arguments': 'error',
+      'sonarjs/no-incomplete-assertions': 'error',
+      'sonarjs/assertions-in-test-cases': 'error',
+      'sonarjs/async-test-assertions': 'error',
+      'sonarjs/no-incompatible-assertion-types': 'error',
+      'sonarjs/hooks-before-test-cases': 'error',
     },
   },
   {

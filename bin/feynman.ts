@@ -4,20 +4,20 @@
 // Zero runtime deps. ESM TypeScript. Node >= 22.18.
 
 import {
+  cmdHelp,
+  DOCTOR_HELP,
   HELP,
   INSTALL_HELP,
-  UNINSTALL_HELP,
-  DOCTOR_HELP,
   STATE_HELP,
-  cmdHelp,
+  UNINSTALL_HELP,
 } from './cli/help.ts';
-import { cmdExamples } from './commands/examples.ts';
-import { cmdVersion } from './commands/version.ts';
-import { cmdLint } from './commands/lint.ts';
 import { cmdBootstrap } from './commands/bootstrap.ts';
-import { cmdInstall, cmdUninstall } from './commands/install.ts';
 import { cmdDoctor } from './commands/doctor.ts';
+import { cmdExamples } from './commands/examples.ts';
+import { cmdInstall, cmdUninstall } from './commands/install.ts';
+import { cmdLint } from './commands/lint.ts';
 import { cmdState } from './commands/state.ts';
+import { cmdVersion } from './commands/version.ts';
 
 /** Dispatch one CLI invocation; exported so all public routes are testable. */
 /* eslint-disable-next-line max-lines-per-function -- The dispatcher delegates valid commands.

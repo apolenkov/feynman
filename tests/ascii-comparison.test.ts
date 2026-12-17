@@ -1,25 +1,26 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+
 import {
-  EXPECTED_MODEL_CALLS,
-  NATIVE_INVOCATION_PREFIX,
   buildCallPlan,
+  EXPECTED_MODEL_CALLS,
   isRecord,
+  NATIVE_INVOCATION_PREFIX,
   parseAsciiFixture,
   parseSuppressionFixture,
 } from '../scripts/ascii-call-plan.ts';
 import {
-  EXPECTED_COMPARISON_CALLS,
-  UNSEEN_TASK_IDS,
   bindSkillRead,
   buildComparisonCallPlan,
+  EXPECTED_COMPARISON_CALLS,
   parseUnseenFixture,
   selectComparisonCalls,
+  UNSEEN_TASK_IDS,
   type UnseenFact,
 } from '../scripts/ascii-comparison-plan.ts';
-import { parseAsciiEvaluationArguments } from '../scripts/evaluate-ascii.ts';
 import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
+import { parseAsciiEvaluationArguments } from '../scripts/evaluate-ascii.ts';
 
 interface FixtureTask {
   readonly id: string;

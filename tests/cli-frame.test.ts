@@ -1,12 +1,13 @@
 // Console banners must be closed frames: equal terminal width on every row and
 // no lint findings in a fenced block other than the economy advisories L11, L12
 // and L15, which flag any frame of key: value rows.
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import { renderFrame } from '../bin/cli/frame.ts';
 import { visualWidth } from '../lib/lint/width.ts';
 import { assertRecord, assertUnknownArray, parseJsonObject } from './helpers/assertions.ts';

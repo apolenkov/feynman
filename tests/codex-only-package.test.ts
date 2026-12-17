@@ -1,7 +1,8 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import {
   assertRecord,
   assertString,
@@ -91,7 +92,7 @@ describe('Codex-only package contract', () => {
     assert.match(releaseWorkflow, /name: Publish to npm via OIDC/);
     // Both release jobs use the npm bundled with this Node distribution.
     assert.match(read('.node-version').trim(), /^\d+\.\d+\.\d+$/);
-    const jobs = releaseWorkflow.split(/^  (?:rehearsal|publish):$/m).slice(1);
+    const jobs = releaseWorkflow.split(/^ {2}(?:rehearsal|publish):$/m).slice(1);
     assert.equal(jobs.length, 2);
     for (const job of jobs) {
       const setup = job.indexOf('node-version-file: .node-version');

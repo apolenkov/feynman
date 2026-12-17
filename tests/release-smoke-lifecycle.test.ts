@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { it, type TestContext } from 'node:test';
-import { releaseSmoke, type ReleaseCommandRunner } from '../scripts/release-smoke.ts';
+
+import { type ReleaseCommandRunner, releaseSmoke } from '../scripts/release-smoke.ts';
 
 const version = '1.2.3';
 

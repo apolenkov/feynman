@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { describe, it } from 'node:test';
 
-import { buildPackage, runCommand, type CommandRunner } from '../scripts/build-package.ts';
-import { releaseSmoke, type ReleaseCommandRunner } from '../scripts/release-smoke.ts';
+import { buildPackage, type CommandRunner, runCommand } from '../scripts/build-package.ts';
+import { type ReleaseCommandRunner, releaseSmoke } from '../scripts/release-smoke.ts';
 import {
-  verifyPublishedPackage,
   type PublishedCommandRunner,
+  verifyPublishedPackage,
 } from '../scripts/verify-published-package.ts';
 
 function temporaryDirectory(prefix: string): string {

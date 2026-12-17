@@ -1,8 +1,9 @@
-import { it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { it, mock } from 'node:test';
+
 import { main } from '../bin/feynman-lint.ts';
 
 it('preserves original --fix bytes when writing the staged file fails partially', () => {

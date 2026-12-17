@@ -1,8 +1,9 @@
 // tests/lint-frame-economy.test.ts — unit tests for frame economy rules (L11–L13, L15)
 // Uses node:test + node:assert/strict. Zero deps.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import { lint } from '../lib/lint/index.ts';
 import { estimateFrameCost } from '../lib/lint/rules.ts';
 import { required } from './helpers/required.ts';

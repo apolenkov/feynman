@@ -1,15 +1,17 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { createJiti } from 'jiti';
+
+import type * as WorkflowParser from '@actions/workflow-parser';
 import type { TemplateToken } from '@actions/workflow-parser/templates/tokens/template-token';
+import { createJiti } from 'jiti';
 
 // The official package imports JSON without Node's required attribute; use the standard loader.
 const { isBoolean, isMapping, isString, NoOperationTraceWriter, parseWorkflow } = await createJiti(
   import.meta.url,
   { tryNative: false },
-).import<typeof import('@actions/workflow-parser')>('@actions/workflow-parser');
+).import<typeof WorkflowParser>('@actions/workflow-parser');
 
 const RELEASE = '1.7.12';
 const ARCHIVE_DIGESTS: Readonly<Record<string, string>> = Object.freeze({

@@ -1,21 +1,22 @@
 /* eslint-disable max-lines -- The export command stages, rechecks ownership, promotes and rolls
    back; these steps stay together in cmdBootstrap. Test: tests/commands-coverage.test.ts. */
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
-import { BOOTSTRAP_HELP } from '../cli/help.ts';
-import { printFrame } from '../cli/frame.ts';
+import path from 'node:path';
+
 import {
-  ensureDir,
+  abortPublication,
   closePublicationDirectory,
   copyDirectory,
   copyFileIfExists,
   copyMarkdownDir,
-  sameDirectory,
-  abortPublication,
+  ensureDir,
   openPublicationDirectory,
+  sameDirectory,
 } from '../adapters/fs.ts';
 import { readPackageMetadata } from '../adapters/package-metadata.ts';
+import { printFrame } from '../cli/frame.ts';
+import { BOOTSTRAP_HELP } from '../cli/help.ts';
 
 const PKG = readPackageMetadata(path.resolve(import.meta.dirname, '..', '..', 'package.json'));
 const VERSION = PKG.version;
@@ -145,6 +146,19 @@ function reportDestinationConflict(status: Destination['kind'], out: string): vo
   }
 }
 
+function cleanBootstrapStaging(bundle: string, staging: string): Error | undefined {
+  try {
+    fs.rmSync(bundle, { recursive: true, force: true });
+    // Leave displaced directories in staging when recovery could not finish.
+    if (fs.readdirSync(staging).length === 0) fs.rmdirSync(staging);
+    return undefined;
+  } catch (cleanupError) {
+    return cleanupError instanceof Error
+      ? cleanupError
+      : new Error(String(cleanupError), { cause: cleanupError });
+  }
+}
+
 function stageBootstrap(out: string, force: boolean) {
   const parent = path.dirname(out);
   ensureDir(parent);
@@ -152,11 +166,8 @@ function stageBootstrap(out: string, force: boolean) {
   const bundle = path.join(staging, 'bundle');
   const previous = path.join(staging, 'previous');
   const result = exportBootstrap(bundle, out, previous, force);
-  try {
-    fs.rmSync(bundle, { recursive: true, force: true });
-    // Leave displaced directories in staging when recovery could not finish.
-    if (fs.readdirSync(staging).length === 0) fs.rmdirSync(staging);
-  } catch (cleanupError) {
+  const cleanupError = cleanBootstrapStaging(bundle, staging);
+  if (cleanupError !== undefined) {
     if (result.kind !== 'error') throw cleanupError;
     throw new AggregateError([result.error, cleanupError], 'Bootstrap cleanup also failed', {
       cause: result.error,
@@ -241,9 +252,8 @@ function promoteBootstrap(
     publishDirectory(bundle, out, staging);
   } catch (error) {
     if (replacing) {
-      try {
-        publishDirectory(previous, out, staging);
-      } catch (rollbackError) {
+      const rollbackError = restorePreviousExport(previous, out, staging);
+      if (rollbackError !== undefined) {
         throw new AggregateError(
           [error, rollbackError],
           `Bootstrap promotion and restoration failed. Prior export remains at ${previous}`,
@@ -255,6 +265,17 @@ function promoteBootstrap(
     throw error;
   }
   if (replacing) fs.rmSync(previous, { recursive: true });
+}
+
+function restorePreviousExport(previous: string, out: string, staging: string): Error | undefined {
+  try {
+    publishDirectory(previous, out, staging);
+    return undefined;
+  } catch (rollbackError) {
+    return rollbackError instanceof Error
+      ? rollbackError
+      : new Error(String(rollbackError), { cause: rollbackError });
+  }
 }
 
 function requireStagedRuntime(bundle: string): void {

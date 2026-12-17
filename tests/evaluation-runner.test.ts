@@ -2,20 +2,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import {
-  runEvaluationCommand,
-  type EvaluationCommandResult,
-  type EvaluationCommandRunner,
-} from '../scripts/evaluate.ts';
 
 import {
+  type EvaluationCommandResult,
+  type EvaluationCommandRunner,
+  runEvaluationCommand,
+} from '../scripts/evaluate.ts';
+import {
+  events,
   fixture,
+  ok,
+  run,
+  runnerForExec,
   validTasks,
   validUsefulnessTasks,
-  ok,
-  events,
-  runnerForExec,
-  run,
 } from './helpers/evaluation-fixture.ts';
 
 describe('evaluation runner', () => {

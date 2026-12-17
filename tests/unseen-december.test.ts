@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { checkUnseenChecksum, renderUnseenFixture } from '../scripts/build-unseen-december.ts';
-import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
+import { fileURLToPath } from 'node:url';
+
 import { parseAsciiFixture } from '../scripts/ascii-call-plan.ts';
 import { parseUnseenFixture } from '../scripts/ascii-comparison-plan.ts';
+import { checkUnseenChecksum, renderUnseenFixture } from '../scripts/build-unseen-december.ts';
+import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
 
 test('December primary tasks reproduce their checksum and author brief', () => {
   const read = (name: string) => readFileSync(new URL(`../evals/${name}`, import.meta.url), 'utf8');

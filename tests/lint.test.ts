@@ -1,13 +1,14 @@
 // tests/lint.test.ts — golden cases and unit tests for L01–L04 and L10
 // Uses node:test + node:assert/strict. Zero deps.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { lint, RULE_IDS, type Issue } from '../lib/lint/index.ts';
+import { describe, it } from 'node:test';
+
+import { type Issue, lint, RULE_IDS } from '../lib/lint/index.ts';
 import { L10_mixed_script } from '../lib/lint/rules.ts';
+import type { LintCase } from './helpers/lint-cases.ts';
 import { cases } from './helpers/lint-cases.ts';
 import { required } from './helpers/required.ts';
-import type { LintCase } from './helpers/lint-cases.ts';
 
 function assertGoldenPass(rule: string, issues: readonly Issue[]): void {
   const errors = issues.filter((issue) => issue.severity === 'error');

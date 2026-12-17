@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+
 import ts from 'typescript';
 
 const scripts = path.resolve(import.meta.dirname, '../../scripts');

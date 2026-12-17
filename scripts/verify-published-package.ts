@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+
+import { errorFromUnknown, errorMessage as message, finishCleanup } from './cleanup-error.ts';
 
 interface CommandResult {
   readonly status: number | null;
@@ -110,7 +112,7 @@ export function verifyPublishedPackage(options: Readonly<VerifyPublishedOptions>
   const workDir = fs.mkdtempSync(
     path.join(options.temporaryRoot ?? os.tmpdir(), 'feynman-release-verify-'),
   );
-  let primaryError: unknown;
+  let primaryError: Error | undefined;
   try {
     const npmEnv = isolatedNpmEnv(workDir);
     const fullName = `${packageName}@${packageVersion}`;
@@ -160,26 +162,20 @@ export function verifyPublishedPackage(options: Readonly<VerifyPublishedOptions>
       throw new Error('released package doctor check failed');
     console.log(`release verification OK: ${fullName}`);
   } catch (error) {
-    primaryError = error;
-    throw error;
-  } finally {
-    try {
-      fs.rmSync(workDir, { recursive: true, force: true });
-    } catch (cleanupError) {
-      if (primaryError === undefined) throw cleanupError;
-      throw new AggregateError(
-        [primaryError, cleanupError],
-        `${message(primaryError)}; cleanup also failed`,
-        { cause: primaryError },
-      );
-    }
+    primaryError = errorFromUnknown(error);
   }
+  finishCleanup(
+    primaryError,
+    () => {
+      fs.rmSync(workDir, { recursive: true, force: true });
+    },
+    message,
+    'cleanup also failed',
+    false,
+  );
 }
 /* eslint-enable feynman/no-local-mutation */
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 /* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after the isolated
    published-consumer cleanup finishes. Test: tests/packaging-behavior.test.ts. */
 export function verifyPublishedPackageMain(options: Readonly<VerifyPublishedOptions> = {}): void {

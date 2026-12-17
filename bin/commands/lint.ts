@@ -1,6 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+
 import { LINT_HELP } from '../cli/help.ts';
 
 // _hookExt resolves to the same value as in feynman.ts:

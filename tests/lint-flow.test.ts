@@ -1,8 +1,9 @@
 // tests/lint-flow.test.ts — unit tests for flow and frame width rules (L05–L08)
 // Uses node:test + node:assert/strict. Zero deps.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import { lint } from '../lib/lint/index.ts';
 import { required } from './helpers/required.ts';
 

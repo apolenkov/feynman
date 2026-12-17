@@ -1,21 +1,21 @@
 // tests/generate-changelog.test.ts — release-note preservation tests.
 
-import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-import assert from 'node:assert/strict';
-import { gitFixtureEnvironment, withGitFixtureEnvironment } from './helpers/git-environment.ts';
+import { describe, it } from 'node:test';
 
 import {
   classify,
+  type Commit,
   generateChangelog,
   mergeGeneratedChangelog,
   promoteUnreleased,
   render,
-  type Commit,
 } from '../scripts/generate-changelog.ts';
+import { gitFixtureEnvironment, withGitFixtureEnvironment } from './helpers/git-environment.ts';
 
 describe('promoteUnreleased', () => {
   it('promotes curated notes without duplicating legacy tag history', () => {

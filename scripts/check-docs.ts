@@ -2,10 +2,10 @@
 // scripts/check-docs.ts — lint public markdown docs with feynman-lint,
 // and guard against re-drift of the superseded toolchain contract (ADR 0001).
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
-import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 

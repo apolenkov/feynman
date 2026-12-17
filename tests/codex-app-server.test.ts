@@ -2,13 +2,14 @@
 // This test uses an isolated CODEX_HOME and stops as soon as the hook event is
 // observed, so it does not depend on a successful model request.
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it } from 'node:test';
+
 import {
   assertDefined,
   assertRecord,
@@ -30,7 +31,9 @@ function makeTempHome(): string {
 function rmrf(dir: string): void {
   try {
     fs.rmSync(dir, { recursive: true, force: true });
-  } catch (_) {}
+  } catch (_) {
+    // Best-effort cleanup of a temporary directory.
+  }
 }
 
 function codexAppServerAvailable(): boolean {
