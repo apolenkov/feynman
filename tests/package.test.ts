@@ -57,9 +57,14 @@ test('package metadata: keeps coverage focused on application files and enforces
   assertRecord(scripts);
   const coverage = scripts['coverage'];
   assertString(coverage);
-  assert.match(coverage, /--test-coverage-exclude=tests\/\*\*/);
-  // standards/ is a hash-checked copy whose own tests live with the shared standard.
-  assert.match(coverage, /--test-coverage-exclude=standards\/\*\*/);
+  // Only files listed in the standard's hash manifest may leave the measurement.
+  const standardFiles = readJson('standards/version.json')['files'];
+  assertRecord(standardFiles);
+  const excluded = [...coverage.matchAll(/--test-coverage-exclude=(\S+)/g)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(excluded, ['tests/**', 'standards/eslint.ts', 'standards/test-syntax.ts']);
+  for (const file of ['eslint.ts', 'test-syntax.ts']) assertString(standardFiles[file]);
   const ci = scripts['ci'];
   assertString(ci);
   assert.match(ci, /npm run standards:verify/);
