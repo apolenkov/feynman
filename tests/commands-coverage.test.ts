@@ -404,6 +404,9 @@ describe('command modules', { concurrency: false }, () => {
     ]) {
       assert.equal(invoke(feynmanMain, [command, '--help']).code, 0, command);
     }
+    const lintHelp = invoke(feynmanMain, ['lint', '--help']);
+    assert.match(lintHelp.out, /feynman lint --fix <file>\.\.\./);
+    assert.match(lintHelp.out, /--fix\s+Repair misaligned ASCII frames in-place/);
     assert.equal(invoke(feynmanMain, ['status', '--help']).code, 0);
   });
 

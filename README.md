@@ -81,12 +81,14 @@ the Codex in-app installer, and the local hook and CLI.
 
 ## Features
 
-- **ASCII linter.** `feynman lint` checks the diagrams in one or more Markdown
-  files against rules L01 to L15, with `--strict` and `--json` modes for CI; the
-  exit code is the worst of the files. `--fix`
-  rewrites frames in place: it realigns borders and turns over-decorated or
-  homogeneous frames into dot-leader lists or plain text (L11, L15). Review its
-  diff before you commit. See [lint rules](docs/lint-rules.md).
+- **ASCII linter.** `feynman lint` checks unfenced diagrams and plain ` ``` `
+  fenced blocks in one or more Markdown files against rules L01 to L15 (fenced
+  blocks with a language tag, such as ` ```text ` or ` ```ts `, are
+  skipped), with `--strict` and `--json` modes for CI; the exit code is the
+  worst of the files. `--fix` rewrites frames in place under the same fence
+  rule: it realigns borders and turns over-decorated or homogeneous frames into
+  dot-leader lists or plain text (L11, L15). Review its diff before you commit.
+  See [lint rules](docs/lint-rules.md).
 - **Local only.** The CLI has zero third-party runtime dependencies, and the
   hook writes no telemetry.
 - **Visual explanation skill (experimental).** Asks the agent to extract
@@ -99,38 +101,109 @@ the Codex in-app installer, and the local hook and CLI.
 
 ## Installation options
 
+| Client          | What works                                                       | Setup                                                  |
+| --------------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| **Codex**       | Native skill plugin, optional session hook, and settings CLI     | [Codex](#native-codex-plugin-via-the-in-app-installer) |
+| **Claude Code** | Native standalone skill plugin; no hook or settings CLI          | [Claude Code](#native-claude-code-plugin)              |
+| **OpenCode**    | Shared standalone skill only; no runtime plugin or hook          | [OpenCode](#other-agents-via-skillssh)                 |
+| **Antigravity** | Manual standalone skill setup only; no built-in manifest or hook | [Antigravity](#antigravity-manual-skill-setup)         |
+
 ### Native Codex plugin via the in-app installer
 
-After adding the marketplace, you can use the Codex UI in place of
-`codex plugin add`. Open `/plugins`, search for **Feynman**, install it, and
-start a new session. The skill is discoverable for visual architecture, ASCII diagrams,
-flows, trees, comparisons, priorities, and status summaries.
-Explanation requests work directly from the packaged skill; they do not need
-the CLI, a hook, network access, or local state setup.
+After adding the marketplace as shown in [Experimental skill](#experimental-skill),
+you can use the Codex UI in place of `codex plugin add`. Open `/plugins`, search
+for **Feynman**, install it, and start a new session. The skill is discoverable
+for visual architecture, ASCII diagrams, flows, trees, comparisons, priorities,
+and status summaries. Explanation requests work directly from the packaged
+skill; they do not need the CLI, a hook, network access, or local state setup.
+For the optional persistent hook and CLI, see [Local hook and CLI](#local-hook-and-cli).
+
+Refresh the marketplace snapshot or remove the native Codex plugin from your
+terminal:
+
+```bash
+codex plugin marketplace upgrade feynman
+```
+
+```bash
+codex plugin remove feynman@feynman
+codex plugin marketplace remove feynman
+```
 
 ### Native Claude Code plugin
 
-In Claude Code, run:
+In a Claude Code session, install the standalone skill plugin:
 
 ```text
 /plugin marketplace add apolenkov/feynman
 /plugin install feynman@feynman
 ```
 
-Start a new session and use `/feynman:feynman` followed by what you want to
-explain. The plugin includes the standalone visual explanation skill.
+Start a new session (or run `/reload-plugins`) and use `/feynman:feynman`
+followed by what you want to explain. From your shell, update or remove it:
+
+```bash
+claude plugin marketplace update feynman
+claude plugin update feynman@feynman
+```
+
+```bash
+claude plugin uninstall feynman@feynman
+claude plugin marketplace remove feynman
+```
 
 ### Other agents via skills.sh
 
-Run this from your project to install the same skill for OpenCode, or change
-`--agent opencode` to `--agent cursor` for Cursor:
+Run this from your project to install or update the same skill for OpenCode (or
+change `--agent opencode` to `--agent cursor` for Cursor), and remove it with
+`skills remove`:
 
 ```bash
 npx skills add apolenkov/feynman --skill feynman --agent opencode
 ```
 
-The [skills CLI](https://www.skills.sh/docs/cli) installs from this repository.
-Its anonymous install counts feed the skills.sh leaderboard.
+```bash
+npx skills remove feynman
+```
+
+The [skills CLI](https://www.skills.sh/docs/cli) (`npx skills`) is an external
+third-party tool not shipped in this repository; the command above runs without
+a pinned CLI or skill version, and its anonymous install counts feed the
+skills.sh leaderboard unless `DISABLE_TELEMETRY=1` is set.
+
+To install or update in OpenCode without `npx skills`, copy the skill contents
+from a local clone into `.opencode/skills/feynman/` (or
+`.agents/skills/feynman/`):
+
+```bash
+mkdir -p .opencode/skills/feynman
+cp -R ./feynman/plugins/feynman/skills/feynman/. .opencode/skills/feynman/
+```
+
+To uninstall, remove only a directory that you installed manually yourself:
+
+```bash
+rm -rf .opencode/skills/feynman
+```
+
+### Antigravity manual skill setup
+
+This repository ships no Antigravity plugin manifest or installer. Copy the
+shared skill contents from a local clone into your workspace (or into
+`~/.gemini/config/skills/feynman/` globally) per the
+[Antigravity skills documentation](https://antigravity.google/docs/skills), and
+re-run the same commands from a newer revision to update:
+
+```bash
+mkdir -p .agents/skills/feynman
+cp -R ./feynman/plugins/feynman/skills/feynman/. .agents/skills/feynman/
+```
+
+To uninstall, remove only a directory that you installed manually yourself:
+
+```bash
+rm -rf .agents/skills/feynman
+```
 
 ### Local hook and CLI
 
@@ -140,18 +213,24 @@ feynman install
 feynman doctor
 ```
 
-The installer targets Codex by default and writes only to `~/.codex`. It is
-idempotent. Uninstall with:
+The installer supports Codex only and writes only to `~/.codex`. It accepts no
+target flag and is idempotent. Update to a newer version explicitly or remove
+the hook registration and global CLI:
+
+```bash
+npm install --global --ignore-scripts @albinocrabs/feynman@<version>
+feynman install
+```
 
 ```bash
 feynman uninstall
+npm uninstall --global @albinocrabs/feynman
 ```
 
 This persistent CLI setup is optional. Feynman settings control the Codex
 hook. For a Codex settings request, the skill uses an existing `feynman`
-executable from `PATH` or an absolute executable path you provide. Upgrade by
-installing the intended version explicitly. The npm package
-`@albinocrabs/feynman` is built from `apolenkov/feynman`.
+executable from `PATH` or an absolute executable path you provide. The npm
+package `@albinocrabs/feynman` is built from `apolenkov/feynman`.
 Get the attestation URL with
 `npm view @albinocrabs/feynman@2.1.1 dist.attestations.url`. Open that URL and
 decode the SLSA attestation's base64 `bundle.dsseEnvelope.payload`; its
@@ -192,6 +271,7 @@ feynman lint README.md      # lint ASCII visuals in a file
 feynman lint docs/*.md      # lint several files in one run
 feynman lint --strict FILE  # treat warnings as errors
 feynman lint --json FILE    # print issues as JSON
+feynman lint --fix FILE     # repair frames in place (skips tagged fences)
 feynman install             # register the Codex hook
 feynman doctor              # inspect the local Codex installation
 feynman state lite          # set diagram intensity
@@ -199,13 +279,13 @@ feynman state style short   # choose an output-style preset
 feynman status              # show current state
 feynman uninstall           # remove feynman registration, keep state
 feynman examples            # list bundled examples
-feynman bootstrap --out DIR # export an operable local bundle
+feynman bootstrap --out DIR # export an operable local Codex bundle
 feynman version
 ```
 
 The CLI has zero third-party runtime dependencies and requires Node.js 22.18 or
-newer. The native explanation skill does not need Node.js until you explicitly
-request a CLI operation.
+newer. Standalone skill explanations do not need Node.js; Codex settings
+prompts and bare `/feynman` invoke the optional local CLI when installed.
 
 `bootstrap --force` replaces only a previous Feynman export with ownership
 metadata. It refuses unrelated, symlinked and protected destinations.
@@ -221,7 +301,8 @@ feynman state on|off            # enable or disable diagram assistance
 feynman status                  # show current state
 ```
 
-State lives under `~/.codex/.feynman/`. These preferences apply to the
+State lives under `~/.codex/.feynman/`, and the active presence flag is written
+to `~/.codex/.feynman-active`. These preferences apply to the
 CLI-installed hook; standalone skill explanations follow their packaged
 instructions and your request.
 
