@@ -146,6 +146,25 @@ test('a named function inside an excepted one needs its own entry; an anonymous 
   assert.ok(!(await ruleIds(inside(callback), 'lib/lint/arrows.ts')).includes(MUTATION));
 });
 
+test('a method, accessor, expression or block function does not inherit an exception by name', async () => {
+  const body = '{ let i = 0; return i++; }';
+  const namesakes = [
+    `export class Other { arrowStart(): number ${body} }`,
+    `export class Other { static arrowStart = (): number => ${body}; }`,
+    `export class Other { get arrowStart(): number ${body} }`,
+    `export const other = { arrowStart(): number ${body} };`,
+    `export const other = { arrowStart: (): number => ${body} };`,
+    `export const other = { get arrowStart(): number ${body} };`,
+    `export const other = { deep: { arrowStart: (): number => ${body} } };`,
+    `export const other = [1].map(function arrowStart(): number ${body});`,
+    `if (Date.now() > 0) { const arrowStart = (): number => ${body}; arrowStart(); }`,
+  ];
+  for (const source of namesakes) {
+    const ids = await ruleIds(`${source}\n`, 'lib/lint/arrows.ts');
+    assert.equal(ids.filter((id) => id === MUTATION).length, 2, source);
+  }
+});
+
 test('forbids inline eslint-disable comments and keeps underlying rules active', async () => {
   const source = [
     '/* eslint-disable no-restricted-syntax -- Attempted inline override. */',

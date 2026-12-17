@@ -67,13 +67,13 @@
   },
   {
     "file": "lib/lint/autofix.ts",
-    "owner": "createFrameReader.reset",
+    "owner": "createFrameReader.#reset",
     "reason": "Clears the owned frame iterator so the next read starts a new fence-free segment.",
     "test": "tests/autofix-conversion.test.ts"
   },
   {
     "file": "lib/lint/autofix.ts",
-    "owner": "createFrameReader.next",
+    "owner": "createFrameReader.#next",
     "reason": "Opens the owned frame iterator once per segment and then only advances it.",
     "test": "tests/autofix-conversion.test.ts"
   },
@@ -127,7 +127,7 @@
   },
   {
     "file": "lib/lint/frames.ts",
-    "owner": "iterateFrames.inner",
+    "owner": "iterateFrames.#inner",
     "reason": "The getter stores its filtered rows once, so rows shared by overlapping openers are read only on request.",
     "test": "tests/lint-bounded-work.test.ts"
   },
@@ -187,7 +187,7 @@
   },
   {
     "file": "scripts/ascii-app-server-io.ts",
-    "owner": "createAppServerStdout.pushChunk",
+    "owner": "createAppServerStdout.#pushChunk",
     "reason": "A forward byte cursor splits one chunk at newlines and stops at the terminal reply or the byte cap.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
@@ -211,7 +211,7 @@
   },
   {
     "file": "scripts/ascii-app-server-io.ts",
-    "owner": "createStderrCollector.push",
+    "owner": "createStderrCollector.#push",
     "reason": "Appends one chunk to the owned stderr buffer after checking the byte cap.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
@@ -223,7 +223,7 @@
   },
   {
     "file": "scripts/ascii-app-server.ts",
-    "owner": "createDiscoveryLineHandler.sendSkillsRequest",
+    "owner": "createDiscoveryLineHandler.#sendSkillsRequest",
     "reason": "Sets the sent flag before the request, so repeated initialize replies cannot send it twice.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
@@ -235,13 +235,13 @@
   },
   {
     "file": "scripts/ascii-app-server.ts",
-    "owner": "trustInstalledHooks.onLine.setInitial",
+    "owner": "trustInstalledHooks.#hooks#onLine.#setInitial",
     "reason": "Stores the first hooks/list reply of this invocation as evidence.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "scripts/ascii-app-server.ts",
-    "owner": "trustInstalledHooks.onLine.setVerified",
+    "owner": "trustInstalledHooks.#hooks#onLine.#setVerified",
     "reason": "Stores the hooks/list reply read after trusting as evidence.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },

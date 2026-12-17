@@ -133,23 +133,45 @@ function identifierName(key: unknown): string {
   return typeof name === 'string' || typeof name === 'number' ? String(name) : '';
 }
 
-const NAME_FIELDS: ReadonlyMap<unknown, string> = new Map([
-  ['VariableDeclarator', 'id'],
-  ['MethodDefinition', 'key'],
-  ['Property', 'key'],
-  ['PropertyDefinition', 'key'],
-]);
-
 function isRuleNode(value: unknown): value is Rule.Node {
   return typeof value === 'object' && value !== null && 'type' in value && 'parent' in value;
+}
+
+function nodeType(node: unknown): string {
+  return String(readField(node, 'type'));
+}
+
+const MEMBER = /^(?:MethodDefinition|Property|PropertyDefinition)$/;
+const MEMBER_HOLDER = /^(?:ClassBody|ClassExpression|ObjectExpression|TS\w+Expression)$/;
+const NAMED_HOLDER = /^(?:ClassDeclaration|VariableDeclarator)$/;
+
+// `Other#run` for a method, property or accessor, so it never equals a plain function name.
+function memberPath(node: unknown): string {
+  const type = nodeType(node);
+  if (NAMED_HOLDER.test(type)) return identifierName(readField(node, 'id'));
+  const parent = readField(node, 'parent');
+  if (MEMBER.test(type)) return `${memberPath(parent)}#${identifierName(readField(node, 'key'))}`;
+  return MEMBER_HOLDER.test(type) ? memberPath(parent) : '';
+}
+
+// A plain name is reserved for the module level or a function body; other blocks add `{}`.
+function declaredName(declaration: unknown, name: string): string {
+  const parent = readField(declaration, 'parent');
+  if (nodeType(parent) === 'ExportNamedDeclaration') return declaredName(parent, name);
+  const inFunction = nodeType(readField(parent, 'parent')).includes('Function');
+  return nodeType(parent) === 'Program' || inFunction ? name : `{}${name}`;
 }
 
 // The name a function is declared or stored under; anonymous callbacks have none.
 function functionName(node: Rule.Node): string {
   const own = identifierName(readField(node, 'id'));
-  if (own !== '') return own;
-  const field = NAME_FIELDS.get(node.parent?.type);
-  return field === undefined ? '' : identifierName(readField(node.parent, field));
+  if (node.type === 'FunctionDeclaration') return declaredName(node, own);
+  const { parent } = node;
+  if (nodeType(parent) === 'VariableDeclarator') {
+    return declaredName(readField(parent, 'parent'), identifierName(readField(parent, 'id')));
+  }
+  if (MEMBER.test(nodeType(parent))) return memberPath(parent);
+  return own === '' ? '' : `#${own}`;
 }
 
 // Named functions around a node from the module level inwards, for example `createSettler.settle`.

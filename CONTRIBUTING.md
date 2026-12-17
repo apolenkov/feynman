@@ -44,9 +44,9 @@ local-mutation exception is recorded in `local-mutation-exceptions.json` next to
 named `owner` function in `file`:
 
 - `file` — repository-relative path to the implementation file;
-- `owner` — exact name of one function in that file; a named function, method or
-  accessor declared inside another one is written with its full path, for example
-  `createSettler.settle`;
+- `owner` — exact path of one function in that file: `arrowStart` for a function of
+  the module, `createSettler.settle` for one declared inside it, `Other#run` or
+  `createFrameReader.#next` for a method, property or accessor;
 - `reason` — concrete explanation of why local mutation is retained there;
 - `test` — path to the protecting test file in `tests/`.
 
