@@ -1,11 +1,17 @@
 // scripts/cleanup-error.ts — run cleanup and preserve the primary error and its cause.
 
+const FALLBACK_ERROR_MESSAGE = 'Unknown error';
+
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  try {
+    return error instanceof Error ? error.message : String(error);
+  } catch {
+    return FALLBACK_ERROR_MESSAGE;
+  }
 }
 
 export function errorFromUnknown(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error), { cause: error });
+  return error instanceof Error ? error : new Error(errorMessage(error), { cause: error });
 }
 
 function attemptCleanup(cleanup: () => void): Error | undefined {
