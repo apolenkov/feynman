@@ -58,6 +58,11 @@ test('package metadata: keeps coverage focused on application files and enforces
   const coverage = scripts['coverage'];
   assertString(coverage);
   assert.match(coverage, /--test-coverage-exclude=tests\/\*\*/);
+  // standards/ is a hash-checked copy whose own tests live with the shared standard.
+  assert.match(coverage, /--test-coverage-exclude=standards\/\*\*/);
+  const ci = scripts['ci'];
+  assertString(ci);
+  assert.match(ci, /npm run standards:verify/);
   assert.match(coverage, /--test-coverage-branches=86/);
   assert.match(coverage, /--test-coverage-functions=92/);
 });

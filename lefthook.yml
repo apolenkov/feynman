@@ -21,6 +21,8 @@ pre-commit:
       run: npm run -s typecheck
     - name: ls-lint
       run: npm run -s ls-lint
+    - name: standards
+      run: npm run -s standards:verify
 commit-msg:
   jobs:
     - name: commitlint
@@ -42,6 +44,8 @@ pre-push:
       run: npm run -s layers
     - name: ls-lint
       run: npm run -s ls-lint
+    - name: standards
+      run: npm run -s standards:verify
     - name: unused
       run: npm run -s unused
     - name: copies
