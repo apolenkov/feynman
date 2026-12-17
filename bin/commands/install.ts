@@ -17,6 +17,7 @@ import { removeActiveFlag } from '../adapters/state-store.ts';
 import { printFrame } from '../cli/frame.ts';
 
 const HOME = os.homedir();
+const INSTALL_FRAME_WIDTH = 62;
 
 function withSessionHook(settings: ValidatedCodexConfig, command: string): ValidatedCodexConfig {
   const hooks = settings.hooks ?? {};
@@ -87,7 +88,7 @@ export function cmdInstall(opts: Readonly<{ force: boolean }>): void {
       `state:    ${tc.statePath.replace(HOME, '~')}`,
       `flag:     ${tc.flagPath.replace(HOME, '~')}`,
     ],
-    62,
+    INSTALL_FRAME_WIDTH,
   );
   console.log('');
   console.log('Open /hooks in Codex, review and trust the Feynman hook, then start a new session.');

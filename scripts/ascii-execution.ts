@@ -1,61 +1,43 @@
 // Generation call execution and evidence checks for scripts/evaluate-ascii.ts.
-/* eslint-disable max-lines -- Moved unchanged from evaluate-ascii.ts, which holds the same reviewed
-   exception; model-call processing is one ordered flow. Test:
-   tests/ascii-evaluation-lifecycle.test.ts. */
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { applyOutputStyle, assertTagPairs, readRulesForIntensity } from '../lib/state/index.ts';
-import { type GenerationCall, isRecord } from './ascii-call-plan.ts';
+import type { GenerationCall } from './ascii-call-plan.ts';
+import { applySetting, type DeliveryContext, type IsolatedHome } from './ascii-delivery.ts';
 import {
-  applySetting,
-  type DeliveryContext,
-  type HookWrapper,
-  type InstalledSkill,
-  type IsolatedHome,
-} from './ascii-delivery.ts';
-import {
-  hookPreferenceSnapshot,
-  nativeSnapshot,
-  sameSnapshot,
-} from './ascii-delivery-snapshots.ts';
-import {
-  buildAndVerifyArtifact,
   combinedError,
-  commandFailed,
   errorMessage,
   eventSummary,
   type ManifestState,
   MAX_BUFFER_BYTES,
-  type PackagedArtifact,
   parseJsonLines,
-  readInjectionCount,
   REASONING,
   sha256,
   withManifestProgress,
   writeJson,
 } from './ascii-evidence.ts';
-import { type EvaluationCommandRunner } from './evaluate.ts';
+import {
+  type CallExecutionSnapshot,
+  evaluateCallDelivery,
+  type HookCallBeforeState,
+  prepareHookBeforeState,
+} from './ascii-execution-verify.ts';
+import type { EvaluationCommandRunner } from './evaluate.ts';
 
 const MODEL_TIMEOUT_MS = 240_000;
 
-export function buildArtifactWithFailureEvidence(
-  root: string,
-  output: string,
-  runner: EvaluationCommandRunner,
-  environment: Readonly<NodeJS.ProcessEnv>,
-): PackagedArtifact {
-  try {
-    return buildAndVerifyArtifact(root, output, runner, environment);
-  } catch (error) {
-    writeJson(path.join(output, 'failure.json'), {
-      message: errorMessage(error),
-      attemptsRecorded: 0,
-      phase: 'package-preflight',
-    });
-    throw error instanceof Error ? error : new Error(errorMessage(error));
-  }
+export interface CallExecutionOptions {
+  readonly root: string;
+  readonly output: string;
+  readonly model: string;
+  readonly runner: EvaluationCommandRunner;
+  readonly delivery: DeliveryContext;
+  readonly onProgress: (message: string) => void;
 }
+
+export type ExecutionResult =
+  | { readonly kind: 'success'; readonly manifest: ManifestState }
+  | { readonly kind: 'failure'; readonly manifest: ManifestState; readonly error: Error };
 
 function modelArguments(model: string, home: IsolatedHome, prompt: string): readonly string[] {
   return [
@@ -75,249 +57,64 @@ function modelArguments(model: string, home: IsolatedHome, prompt: string): read
   ];
 }
 
-function nativeSkillReadIsProven(
-  executions: ReturnType<typeof eventSummary>['commandExecutions'],
-  installed: InstalledSkill,
-  cwd: string,
-): boolean {
-  const expectedOutput = fs.readFileSync(installed.path, 'utf8');
-  const installedRealPath = fs.realpathSync(installed.path);
-  const cwdRealPath = fs.realpathSync(cwd);
-  const relativePath = path.relative(cwdRealPath, installedRealPath);
-  const allowedPaths = [
-    installed.path,
-    installedRealPath,
-    path.resolve(cwd, relativePath),
-    relativePath,
-    `.${path.sep}${relativePath}`,
-  ];
-  const referencesInstalledSkill = (command: string): boolean =>
-    !path.isAbsolute(relativePath) &&
-    !relativePath.startsWith(`..${path.sep}`) &&
-    allowedPaths.some((candidate) => {
-      const index = command.indexOf(candidate);
-      if (index < 0) return false;
-      const before = command[index - 1];
-      const after = command[index + candidate.length];
-      const boundary = (value: string | undefined): boolean =>
-        value === undefined || /[\s'"=]/u.test(value);
-      return boundary(before) && boundary(after);
-    });
-  return executions.some(
-    (execution) =>
-      referencesInstalledSkill(execution.command) &&
-      execution.status === 'completed' &&
-      execution.exitCode === 0 &&
-      execution.aggregatedOutput === expectedOutput,
-  );
-}
-
 export function assertOutputAvailable(output: string): void {
   if (fs.existsSync(output) && fs.readdirSync(output).length > 0) {
     throw new Error(`Refusing to overwrite non-empty evidence directory: ${output}`);
   }
 }
 
-export type ExecutionResult =
-  | { readonly kind: 'success'; readonly manifest: ManifestState }
-  | { readonly kind: 'failure'; readonly manifest: ManifestState; readonly error: Error };
-
-function expectedHookOutput(packageRoot: string, call: GenerationCall): string {
-  const rules = fs.readFileSync(path.join(packageRoot, 'rules', 'feynman-contract.md'), 'utf8');
-  if (!assertTagPairs(rules))
-    throw new Error('Packaged hook contract has unbalanced intensity tags');
-  const intensity = call.setting?.intensity ?? 'full';
-  const outputStyle = call.setting?.outputStyle ?? 'full';
-  const selectedRules = readRulesForIntensity(rules, intensity);
-  if (selectedRules === '') throw new Error(`Packaged hook contract has no ${intensity} rules`);
-  return applyOutputStyle(selectedRules, outputStyle);
-}
-
-/* eslint-disable-next-line max-lines-per-function -- Checks captured hook evidence against the run;
-   one verification with ordered refusals. Test: tests/ascii-evaluation-runner.test.ts. */
-function verifyHookCapture(
-  capturePath: string,
-  wrapper: HookWrapper,
-  expectedOutput: string,
-): Readonly<Record<string, unknown>> {
-  const read = (():
-    | { readonly kind: 'value'; readonly value: unknown }
-    | { readonly kind: 'error'; readonly message: string } => {
-    try {
-      const value: unknown = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
-      return { kind: 'value', value };
-    } catch (error) {
-      return { kind: 'error', message: errorMessage(error) };
-    }
-  })();
-  if (read.kind === 'error') {
-    return {
-      observed: false,
-      emissionProven: false,
-      parseError: read.message,
-      expectedOutputHash: sha256(expectedOutput),
-    };
-  }
-  const parsed = read.value;
-  if (!isRecord(parsed)) {
-    return {
-      observed: true,
-      emissionProven: false,
-      parseError: 'Hook capture must be an object',
-      expectedOutputHash: sha256(expectedOutput),
-    };
-  }
-  const stdout = parsed['stdout'];
-  const expectedOutputHash = sha256(expectedOutput);
-  const observedOutputHash = typeof stdout === 'string' ? sha256(stdout) : null;
-  const emissionProven =
-    parsed['version'] === 1 &&
-    parsed['originalCommand'] === wrapper.originalCommand &&
-    parsed['exitCode'] === 0 &&
-    parsed['signal'] === null &&
-    parsed['relayError'] === null &&
-    stdout === expectedOutput &&
-    parsed['stdoutHash'] === expectedOutputHash &&
-    observedOutputHash === expectedOutputHash;
-  return {
-    observed: true,
-    emissionProven,
-    parseError: null,
-    version: parsed['version'],
-    originalCommandMatches: parsed['originalCommand'] === wrapper.originalCommand,
-    exitCode: parsed['exitCode'],
-    signal: parsed['signal'],
-    relayError: parsed['relayError'],
-    stdoutLength: typeof stdout === 'string' ? Buffer.byteLength(stdout) : null,
-    stdoutHash: parsed['stdoutHash'],
-    observedOutputHash,
-    expectedOutputLength: Buffer.byteLength(expectedOutput),
-    expectedOutputHash,
-  };
-}
-
-/* eslint-disable-next-line max-lines-per-function -- Keep effect order visible. Executes one model
-   attempt, saves events and stderr, then writes the per-call evidence. The runner test checks that
-   a failed attempt runs only once. Test: tests/ascii-evaluation-runner.test.ts. */
-function executeModelCall(
+function invokeModelCommand(
   call: GenerationCall,
-  options: Readonly<{
-    root: string;
-    output: string;
-    model: string;
-    runner: EvaluationCommandRunner;
-    delivery: DeliveryContext;
-  }>,
-): boolean {
-  // The comparison's `skill` label is the existing native packaged-skill arm.
-  const deliveryArm = call.arm === 'skill' ? 'native' : call.arm;
-  const usesNativeArm = call.arm === 'native' || call.arm === 'skill';
-  const home = options.delivery.homesByArm.get(deliveryArm);
-  if (home === undefined) throw new Error(`Missing isolated home for ${call.arm}`);
-  const capturePath =
-    call.arm === 'hook' ? path.join(options.output, `${call.id}.hook-capture.json`) : null;
-  if (capturePath !== null && fs.existsSync(capturePath)) {
-    throw new Error(`Refusing to overwrite hook capture: ${capturePath}`);
-  }
-  const hookEvidenceSetup = (() => {
-    if (call.arm !== 'hook') return null;
-    const wrapper = options.delivery.hookWrapper;
-    const packageRoot = options.delivery.packageRootsByArm.get('hook');
-    if (wrapper === null || packageRoot === undefined) {
-      throw new Error('Hook capture wrapper or packaged contract is unavailable');
-    }
-    return { wrapper, expectedOutput: expectedHookOutput(packageRoot, call) };
-  })();
-  const hookPreferencesBefore = call.arm === 'hook' ? hookPreferenceSnapshot(home) : null;
-  const injectionBefore = call.arm === 'hook' ? readInjectionCount(home.codexHome) : null;
+  home: IsolatedHome,
+  context: Readonly<{ model: string; runner: EvaluationCommandRunner; capturePath: string | null }>,
+) {
   const started = performance.now();
-  const foreignPluginCache = path.join(home.codexHome, 'plugins', 'cache', 'openai-curated-remote');
-  if (fs.existsSync(foreignPluginCache)) {
-    fs.rmSync(foreignPluginCache, { recursive: true, force: true });
-  }
-  const result = options.runner('codex', modelArguments(options.model, home, call.prompt), {
+  const foreignCache = path.join(home.codexHome, 'plugins', 'cache', 'openai-curated-remote');
+  if (fs.existsSync(foreignCache)) fs.rmSync(foreignCache, { recursive: true, force: true });
+  const env =
+    context.capturePath === null
+      ? home.environment
+      : { ...home.environment, FEYNMAN_EVAL_CAPTURE: context.capturePath };
+  const result = context.runner('codex', modelArguments(context.model, home, call.prompt), {
     cwd: home.home,
     encoding: 'utf8',
-    env:
-      capturePath === null
-        ? home.environment
-        : { ...home.environment, FEYNMAN_EVAL_CAPTURE: capturePath },
+    env,
     timeout: MODEL_TIMEOUT_MS,
     maxBuffer: MAX_BUFFER_BYTES,
   });
-  const elapsedMs = Math.round(performance.now() - started);
-  fs.writeFileSync(path.join(options.output, `${call.id}.events.jsonl`), result.stdout);
-  fs.writeFileSync(path.join(options.output, `${call.id}.stderr.txt`), result.stderr);
-  const parsed = parseJsonLines(result.stdout);
-  const summary = eventSummary(parsed.events);
-  const injectionAfter = call.arm === 'hook' ? readInjectionCount(home.codexHome) : null;
-  const hookPreferencesAfter = call.arm === 'hook' ? hookPreferenceSnapshot(home) : null;
-  const hookPreferencesUnchanged =
-    call.arm !== 'hook' ||
-    (hookPreferencesBefore !== null &&
-      hookPreferencesAfter !== null &&
-      sameSnapshot(hookPreferencesBefore, hookPreferencesAfter));
-  const hookCounterAdvanced =
-    injectionBefore !== null && injectionAfter !== null && injectionAfter > injectionBefore;
-  const hookCapture =
-    call.arm !== 'hook'
-      ? null
-      : hookEvidenceSetup === null || capturePath === null
-        ? { observed: false, emissionProven: false, parseError: 'Hook wrapper is unavailable' }
-        : verifyHookCapture(
-            capturePath,
-            hookEvidenceSetup.wrapper,
-            hookEvidenceSetup.expectedOutput,
-          );
-  const hookInvocationProven =
-    call.arm !== 'hook' || hookCounterAdvanced || hookCapture?.['observed'] === true;
-  const hookEmissionProven = call.arm !== 'hook' || hookCapture?.['emissionProven'] === true;
-  const hookDeliveryProven = hookEmissionProven;
-  const nativeSkillRead =
-    !usesNativeArm ||
-    (options.delivery.installedSkill !== null &&
-      nativeSkillReadIsProven(
-        summary.commandExecutions,
-        options.delivery.installedSkill,
-        home.home,
-      ));
+  return { result, elapsedMs: Math.round(performance.now() - started) };
+}
+
+function callIdentityFields(call: GenerationCall): Readonly<Record<string, unknown>> {
+  const { id, taskId, suite, arm, nativeActivation, setting, maxColumns } = call;
+  return {
+    id,
+    taskId,
+    suite,
+    arm,
+    nativeActivation,
+    setting,
+    maxColumns,
+    promptHash: sha256(call.prompt),
+  };
+}
+
+function callOutputFields(
+  call: GenerationCall,
+  execution: CallExecutionSnapshot,
+  success: boolean,
+): Readonly<Record<string, unknown>> {
+  const { result, elapsedMs, parseError, summary } = execution;
   const toolActivityItemTypes = summary.activityItemTypes.filter(
     (itemType) => itemType !== 'agent_message' && itemType !== 'reasoning',
   );
-  const noUnexpectedTools = toolActivityItemTypes.length === 0;
-  const externalToolReview = noUnexpectedTools ? 'not-required' : 'missing';
-  const nativeAfter =
-    usesNativeArm && options.delivery.installedSkill !== null
-      ? nativeSnapshot(home, options.delivery.installedSkill)
-      : null;
-  const nativeStateUnchanged =
-    !usesNativeArm ||
-    (options.delivery.nativeInitial !== null &&
-      nativeAfter !== null &&
-      sameSnapshot(options.delivery.nativeInitial, nativeAfter));
-  const success =
-    !commandFailed(result) &&
-    parsed.parseError === null &&
-    summary.completed &&
-    summary.answer.length > 0 &&
-    nativeSkillRead &&
-    hookDeliveryProven &&
-    hookPreferencesUnchanged &&
-    nativeStateUnchanged;
-  writeJson(path.join(options.output, `${call.id}.json`), {
-    id: call.id,
-    taskId: call.taskId,
-    suite: call.suite,
-    arm: call.arm,
-    nativeActivation: call.nativeActivation,
-    setting: call.setting,
-    maxColumns: call.maxColumns,
-    promptHash: sha256(call.prompt),
+  return {
+    ...callIdentityFields(call),
     status: result.status,
     signal: result.signal,
     error: result.error?.message ?? null,
     elapsedMs,
-    parseError: parsed.parseError,
+    parseError,
     success,
     answer: summary.answer,
     answerLength: Array.from(summary.answer).length,
@@ -328,124 +125,176 @@ function executeModelCall(
     commandExecutions: summary.commandExecutions,
     toolActivityItemTypes,
     toolActivityEventsFile: `${call.id}.events.jsonl`,
-    externalToolReview,
-    noUnexpectedTools,
-    nativeSkillRead,
-    nativeStateUnchanged,
-    nativeStateAfter: nativeAfter,
-    hookStarted: summary.hookStarted,
-    hookCompleted: summary.hookCompleted,
-    injectionBefore,
-    injectionAfter,
-    hookInvocationCounterAdvanced: hookCounterAdvanced,
-    hookInvocationProven,
-    hookEmissionProven,
-    hookCapture,
-    hookDeliveryProven,
-    hookPreferencesBefore,
-    hookPreferencesAfter,
-    hookPreferencesUnchanged,
-  });
-  return success;
+    externalToolReview: toolActivityItemTypes.length === 0 ? 'not-required' : 'missing',
+    noUnexpectedTools: toolActivityItemTypes.length === 0,
+  };
 }
 
-/* eslint-disable-next-line max-lines-per-function -- Schedules the selected calls and records
-   progress in order; it stays with the orchestration. Test: tests/ascii-evaluation-runner.test.ts. */
-export function executeSelectedCalls(
-  calls: readonly GenerationCall[],
-  index: number,
-  manifest: ManifestState,
-  options: Readonly<{
-    root: string;
-    output: string;
-    model: string;
-    runner: EvaluationCommandRunner;
+function recordModelCallOutput(
+  call: GenerationCall,
+  output: string,
+  context: Readonly<{
+    result: CallExecutionSnapshot['result'];
+    elapsedMs: number;
     delivery: DeliveryContext;
-    onProgress: (message: string) => void;
+    home: IsolatedHome;
+    hookBefore: HookCallBeforeState;
   }>,
-): ExecutionResult {
-  const call = calls[index];
-  if (call === undefined) return { kind: 'success', manifest };
-  if (call.setting !== null) {
-    try {
-      const home = options.delivery.homesByArm.get(call.arm === 'skill' ? 'native' : call.arm);
-      const packageRoot = options.delivery.packageRootsByArm.get('hook');
-      if (home === undefined) throw new Error(`Missing isolated home for ${call.arm}`);
-      if (packageRoot === undefined) throw new Error('Missing hook packaged artifact');
-      applySetting(packageRoot, options.output, call, home, options.runner);
-    } catch (error) {
-      return failedExecution(
-        manifest,
-        error instanceof Error ? error : new Error(errorMessage(error)),
-        manifest.attemptsRecorded,
-        options.output,
-      );
-    }
-  }
-  const attempt = (():
-    | { readonly kind: 'result'; readonly success: boolean }
-    | { readonly kind: 'error'; readonly error: Error } => {
-    try {
-      return { kind: 'result', success: executeModelCall(call, options) };
-    } catch (error) {
-      return {
-        kind: 'error',
-        error: error instanceof Error ? error : new Error(errorMessage(error)),
-      };
-    }
-  })();
-  if (attempt.kind === 'error') {
-    return failedExecution(manifest, attempt.error, manifest.attemptsRecorded + 1, options.output);
-  }
-  const success = attempt.success;
-  const attemptsRecorded = manifest.attemptsRecorded + 1;
-  const nextManifest = withManifestProgress(manifest, {
+): boolean {
+  fs.writeFileSync(path.join(output, `${call.id}.events.jsonl`), context.result.stdout);
+  fs.writeFileSync(path.join(output, `${call.id}.stderr.txt`), context.result.stderr);
+  const parsed = parseJsonLines(context.result.stdout);
+  const execution: CallExecutionSnapshot = {
+    result: context.result,
+    elapsedMs: context.elapsedMs,
+    parseError: parsed.parseError,
+    summary: eventSummary(parsed.events),
+  };
+  const evaluated = evaluateCallDelivery(call, execution, context);
+  writeJson(path.join(output, `${call.id}.json`), {
+    ...callOutputFields(call, execution, evaluated.success),
+    ...evaluated.native,
+    ...evaluated.hook,
+  });
+  return evaluated.success;
+}
+
+function executeModelCall(
+  call: GenerationCall,
+  options: Readonly<Omit<CallExecutionOptions, 'onProgress'>>,
+): boolean {
+  // The comparison's `skill` label is the existing native packaged-skill arm.
+  const home = options.delivery.homesByArm.get(call.arm === 'skill' ? 'native' : call.arm);
+  if (home === undefined) throw new Error(`Missing isolated home for ${call.arm}`);
+  const hookBefore = prepareHookBeforeState(call, options.output, {
+    delivery: options.delivery,
+    home,
+  });
+  const { result, elapsedMs } = invokeModelCommand(call, home, {
+    model: options.model,
+    runner: options.runner,
+    capturePath: hookBefore.capturePath,
+  });
+  return recordModelCallOutput(call, options.output, {
+    result,
+    elapsedMs,
+    delivery: options.delivery,
+    home,
+    hookBefore,
+  });
+}
+
+function applyCallSetting(call: GenerationCall, options: CallExecutionOptions): void {
+  if (call.setting === null) return;
+  const home = options.delivery.homesByArm.get(call.arm === 'skill' ? 'native' : call.arm);
+  const packageRoot = options.delivery.packageRootsByArm.get('hook');
+  if (home === undefined) throw new Error(`Missing isolated home for ${call.arm}`);
+  if (packageRoot === undefined) throw new Error('Missing hook packaged artifact');
+  applySetting(packageRoot, options.output, { call, home, runner: options.runner });
+}
+
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(errorMessage(error));
+}
+
+function nextCallManifest(
+  manifest: ManifestState,
+  callId: string,
+  success: boolean,
+): ManifestState {
+  return withManifestProgress(manifest, {
     generationComplete: false,
     fullGenerationComplete: false,
     acceptanceComplete: false,
     eligibleForReview: false,
-    attemptsRecorded,
+    attemptsRecorded: manifest.attemptsRecorded + 1,
     stoppedAfterFailure: !success,
-    ...(success ? {} : { failure: `Model attempt ${call.id} failed` }),
+    ...(success ? {} : { failure: `Model attempt ${callId} failed` }),
   });
+}
+
+function recordCallManifest(
+  call: GenerationCall,
+  manifest: ManifestState,
+  context: Readonly<{ success: boolean; options: CallExecutionOptions }>,
+): ExecutionResult {
+  const nextManifest = nextCallManifest(manifest, call.id, context.success);
+  const { attemptsRecorded } = nextManifest;
   try {
-    writeJson(path.join(options.output, 'manifest.json'), nextManifest);
-    options.onProgress(`${call.id}: ${success ? 'recorded' : 'failed'}`);
+    writeJson(path.join(context.options.output, 'manifest.json'), nextManifest);
+    context.options.onProgress(`${call.id}: ${context.success ? 'recorded' : 'failed'}`);
   } catch (error) {
-    return failedExecution(
-      nextManifest,
-      error instanceof Error ? error : new Error(errorMessage(error)),
+    return failedExecution(nextManifest, toError(error), {
       attemptsRecorded,
-      options.output,
-    );
+      output: context.options.output,
+    });
   }
-  return success
-    ? executeSelectedCalls(calls, index + 1, nextManifest, options)
+  return context.success
+    ? { kind: 'success', manifest: nextManifest }
     : failedExecution(
         nextManifest,
         new Error(`Model attempt ${call.id} failed; evidence retained`),
-        attemptsRecorded,
-        options.output,
+        {
+          attemptsRecorded,
+          output: context.options.output,
+        },
       );
+}
+
+function runSingleCallStep(
+  call: GenerationCall,
+  manifest: ManifestState,
+  options: CallExecutionOptions,
+): ExecutionResult {
+  try {
+    applyCallSetting(call, options);
+  } catch (error) {
+    return failedExecution(manifest, toError(error), {
+      attemptsRecorded: manifest.attemptsRecorded,
+      output: options.output,
+    });
+  }
+  try {
+    const success = executeModelCall(call, options);
+    return recordCallManifest(call, manifest, { success, options });
+  } catch (error) {
+    return failedExecution(manifest, toError(error), {
+      attemptsRecorded: manifest.attemptsRecorded + 1,
+      output: options.output,
+    });
+  }
+}
+
+export function executeSelectedCalls(
+  calls: readonly GenerationCall[],
+  initialManifest: ManifestState,
+  options: CallExecutionOptions,
+): ExecutionResult {
+  let manifest = initialManifest;
+  for (const call of calls) {
+    const result = runSingleCallStep(call, manifest, options);
+    if (result.kind === 'failure') return result;
+    manifest = result.manifest;
+  }
+  return { kind: 'success', manifest };
 }
 
 export function failedExecution(
   manifest: ManifestState,
   error: Error,
-  attemptsRecorded: number,
-  output: string,
+  context: Readonly<{ attemptsRecorded: number; output: string }>,
 ): ExecutionResult {
   const failedManifest = withManifestProgress(manifest, {
     generationComplete: false,
     fullGenerationComplete: false,
     acceptanceComplete: false,
     eligibleForReview: false,
-    attemptsRecorded,
+    attemptsRecorded: context.attemptsRecorded,
     stoppedAfterFailure: true,
     failure: error.message,
   });
   try {
-    writeJson(path.join(output, 'manifest.json'), failedManifest);
+    writeJson(path.join(context.output, 'manifest.json'), failedManifest);
     return { kind: 'failure', manifest: failedManifest, error };
   } catch (recordingError) {
     return {
@@ -455,4 +304,3 @@ export function failedExecution(
     };
   }
 }
-/* eslint-enable max-lines */

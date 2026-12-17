@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { DEFAULT_STATE, type FeynmanState, normalizeState } from '../../lib/state/model.ts';
-import { atomicWrite } from './fs.ts';
+import { atomicWrite, errorCode } from './fs.ts';
 
 export interface StatePaths {
   feynmanDir: string;
@@ -32,29 +32,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function errorCode(error: unknown): string | undefined {
-  return error instanceof Error && 'code' in error && typeof error.code === 'string'
-    ? error.code
-    : undefined;
-}
-
-function readStateFiles({ statePath, injectionsPath }: StatePaths): Record<string, unknown> | null {
-  const preferences = fs.readFileSync(statePath, 'utf8');
+function parseStateRecord(preferences: string): Record<string, unknown> | null {
   try {
     const state: unknown = JSON.parse(preferences);
-    if (!isRecord(state)) return null;
-    try {
-      const text = fs.readFileSync(injectionsPath, 'utf8').trim();
-      const injections = Number(text);
-      if (/^\d+$/.test(text) && Number.isSafeInteger(injections)) return { ...state, injections };
-    } catch {
-      /* Bookkeeping is optional; preferences remain readable. */
-    }
-    return state;
+    return isRecord(state) ? state : null;
   } catch (error) {
     if (error instanceof SyntaxError) return null;
     throw error;
   }
+}
+
+function readOptionalInjections(injectionsPath: string): number | undefined {
+  try {
+    const text = fs.readFileSync(injectionsPath, 'utf8').trim();
+    const injections = Number(text);
+    return /^\d+$/.test(text) && Number.isSafeInteger(injections) ? injections : undefined;
+  } catch {
+    /* Bookkeeping is optional; preferences remain readable. */
+    return undefined;
+  }
+}
+
+function readStateFiles({ statePath, injectionsPath }: StatePaths): Record<string, unknown> | null {
+  const state = parseStateRecord(fs.readFileSync(statePath, 'utf8'));
+  if (state === null) return null;
+  const injections = readOptionalInjections(injectionsPath);
+  return injections === undefined ? state : { ...state, injections };
 }
 
 /** Read JSON without trusting it; normalize it before making a state decision. */
@@ -104,9 +107,17 @@ function bootstrapDefault(
   return { state, active: true };
 }
 
+function syncActiveFlag(flagPath: string, expected: string): void {
+  let activeFlag: string | undefined;
+  try {
+    activeFlag = fs.readFileSync(flagPath, 'utf8');
+  } catch (error) {
+    if (errorCode(error) !== 'ENOENT') throw error;
+  }
+  if (activeFlag !== expected) atomicWrite(flagPath, expected);
+}
+
 /** Bootstrap, migrate, and reconcile state with the active flag. */
-/* eslint-disable feynman/no-local-mutation -- A single local flag read result distinguishes missing
-   data from I/O failure before any flag write. Test: tests/injection-counter.test.ts. */
 export function reconcileState(rootDir: string): { state: FeynmanState; active: boolean } {
   const paths = statePaths(rootDir);
   const { statePath, flagPath } = paths;
@@ -120,21 +131,13 @@ export function reconcileState(rootDir: string): { state: FeynmanState; active: 
   }
 
   const state = normalizeState(raw);
-
   if (!state.enabled) {
     removeActiveFlag(rootDir);
     return { state, active: false };
   }
-  let activeFlag: string | undefined;
-  try {
-    activeFlag = fs.readFileSync(flagPath, 'utf8');
-  } catch (error) {
-    if (errorCode(error) !== 'ENOENT') throw error;
-  }
-  if (activeFlag !== flagContent(state)) atomicWrite(flagPath, flagContent(state));
+  syncActiveFlag(flagPath, flagContent(state));
   return { state, active: true };
 }
-/* eslint-enable feynman/no-local-mutation */
 
 /** Keep preference and active-flag mutations in the same filesystem adapter. */
 export function changeState(

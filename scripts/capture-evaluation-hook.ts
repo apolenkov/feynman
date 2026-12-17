@@ -1,16 +1,26 @@
 #!/usr/bin/env node
 // Evaluation-only observer: execute the installed hook and relay its real bytes.
-import { spawn } from 'node:child_process';
+import { type ChildProcessByStdio, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import type { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 
-const MAX_BYTES = 4 * 1024 * 1024;
+import { parseLiteralShellCommand } from '../bin/adapters/codex-config.ts';
+
+const MAX_BYTES = 4_194_304;
+const CAPTURE_FILE_MODE = 0o600;
+const HOOK_TIMEOUT_MS = 10_000;
 
 interface RelayResult {
   readonly text: string;
+  readonly error: string | null;
+}
+
+interface ChildCloseResult {
+  readonly exitCode: number | null;
+  readonly signal: NodeJS.Signals | null;
   readonly error: string | null;
 }
 
@@ -35,9 +45,23 @@ export function decodeHookCommand(encoded: string): string {
   return command;
 }
 
-/* eslint-disable feynman/no-local-mutation -- Invocation-owned stream buffer collects at most 4 MiB
-   while tracking byte count and awaiting unchanged output relay. Test:
-   tests/capture-evaluation-hook.test.ts. */
+function writeBufferChunk(target: Writable, chunk: Buffer): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    target.write(chunk, (error?: Error | null) => {
+      if (error !== null && error !== undefined) reject(error);
+      else resolve();
+    });
+  });
+}
+
+function assertByteChunk(value: unknown, previousSize: number): Buffer {
+  if (!Buffer.isBuffer(value)) throw new Error('Hook stream returned non-byte data');
+  if (previousSize + value.length > MAX_BYTES) {
+    throw new Error('Hook stream exceeded the capture limit');
+  }
+  return value;
+}
+
 async function readAndRelay(
   source: Readable,
   target: Writable,
@@ -50,16 +74,10 @@ async function readAndRelay(
   try {
     const stream: AsyncIterable<unknown> = source;
     for await (const value of stream) {
-      if (!Buffer.isBuffer(value)) throw new Error('Hook stream returned non-byte data');
-      size += value.length;
-      if (size > MAX_BYTES) throw new Error('Hook stream exceeded the capture limit');
-      chunks.push(value);
-      await new Promise<void>((resolve, reject) => {
-        target.write(value, (error?: Error | null) => {
-          if (error !== null && error !== undefined) reject(error);
-          else resolve();
-        });
-      });
+      const chunk = assertByteChunk(value, size);
+      size += chunk.length;
+      chunks.push(chunk);
+      await writeBufferChunk(target, chunk);
     }
     return { text: Buffer.concat(chunks).toString('utf8'), error: null };
   } catch (error) {
@@ -69,71 +87,93 @@ async function readAndRelay(
     target.off('error', stop);
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
-/* eslint-disable feynman/no-local-mutation -- A new digest builder hashes the observed hook output
-   before exposing the finalized digest. Test: tests/capture-evaluation-hook.test.ts. */
-/* eslint-disable-next-line max-lines-per-function -- Long failure and cleanup path; the standard
-   keeps try/finally at the operation boundary. Test: tests/capture-evaluation-hook.test.ts. */
+function waitForChildClose(
+  child: ChildProcessByStdio<Writable, Readable, Readable>,
+): Promise<ChildCloseResult> {
+  return new Promise<ChildCloseResult>((resolve) => {
+    child.once('error', (error) => {
+      resolve({ exitCode: null, signal: null, error: message(error) });
+    });
+    child.once('close', (exitCode, signal) => {
+      resolve({ exitCode, signal, error: null });
+    });
+  });
+}
+
+function relayHookInput(
+  input: Readable,
+  stdin: Writable,
+  stop: () => void,
+): Promise<string | null> {
+  return pipeline(input, stdin).then(
+    () => null,
+    (error: unknown) => {
+      stop();
+      return message(error);
+    },
+  );
+}
+
+function spawnParsedHook(
+  originalCommand: string,
+): ChildProcessByStdio<Writable, Readable, Readable> {
+  const parsed = parseLiteralShellCommand(originalCommand);
+  if (parsed === null) throw new Error('Unsupported shell syntax in hook command');
+  return spawn(parsed.executable, parsed.args, {
+    env: { ...process.env, ...parsed.env },
+    stdio: ['pipe', 'pipe', 'pipe'],
+    timeout: HOOK_TIMEOUT_MS,
+  });
+}
+
+function formatCaptureRecord(
+  originalCommand: string,
+  exit: ChildCloseResult,
+  streams: Readonly<{ stdout: RelayResult; stderr: RelayResult; inputError: string | null }>,
+): Readonly<{ record: string; relayError: string | null }> {
+  const relayError =
+    exit.error ?? streams.inputError ?? streams.stdout.error ?? streams.stderr.error;
+  const result = {
+    version: 1,
+    originalCommand,
+    exitCode: exit.exitCode,
+    signal: exit.signal,
+    stdout: streams.stdout.text,
+    stderr: streams.stderr.text,
+    stdoutHash: createHash('sha256').update(streams.stdout.text).digest('hex'),
+    relayError,
+  };
+  return { record: `${JSON.stringify(result, null, 2)}\n`, relayError };
+}
+
 export async function captureHook(options: Readonly<HookCaptureOptions>): Promise<number> {
   const originalCommand = decodeHookCommand(options.encodedCommand);
   // Fail before executing anything if evidence cannot be created or already exists.
-  const capture = fs.openSync(options.capturePath, 'wx', 0o600);
+  const capture = fs.openSync(options.capturePath, 'wx', CAPTURE_FILE_MODE);
   try {
-    const child = spawn(originalCommand, {
-      shell: true,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      timeout: 10_000,
-    });
+    const child = spawnParsedHook(originalCommand);
     const stop = (): void => {
       child.kill('SIGTERM');
     };
-    const closed = new Promise<{
-      readonly exitCode: number | null;
-      readonly signal: NodeJS.Signals | null;
-      readonly error: string | null;
-    }>((resolve) => {
-      child.once('error', (error) => {
-        resolve({ exitCode: null, signal: null, error: message(error) });
-      });
-      child.once('close', (exitCode, signal) => {
-        resolve({ exitCode, signal, error: null });
-      });
-    });
-    const input = pipeline(options.input, child.stdin).then(
-      () => null,
-      (error: unknown) => {
-        stop();
-        return message(error);
-      },
-    );
     const [exit, stdout, stderr, inputError] = await Promise.all([
-      closed,
+      waitForChildClose(child),
       readAndRelay(child.stdout, options.stdout, stop),
       readAndRelay(child.stderr, options.stderr, stop),
-      input,
+      relayHookInput(options.input, child.stdin, stop),
     ]);
-    const relayError = exit.error ?? inputError ?? stdout.error ?? stderr.error;
-    const result = {
-      version: 1,
-      originalCommand,
-      exitCode: exit.exitCode,
-      signal: exit.signal,
-      stdout: stdout.text,
-      stderr: stderr.text,
-      stdoutHash: createHash('sha256').update(stdout.text).digest('hex'),
-      relayError,
-    };
-    fs.writeFileSync(capture, `${JSON.stringify(result, null, 2)}\n`);
+    const { record, relayError } = formatCaptureRecord(originalCommand, exit, {
+      stdout,
+      stderr,
+      inputError,
+    });
+    fs.writeFileSync(capture, record);
     return relayError === null && exit.signal === null ? (exit.exitCode ?? 1) : 1;
   } finally {
     fs.closeSync(capture);
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary exposes the child and relay
-   outcome through process status. Test: tests/capture-evaluation-hook.test.ts. */
 async function hookCaptureMain(args: readonly string[]): Promise<void> {
   try {
     const [encodedCommand] = args;
@@ -158,7 +198,6 @@ async function hookCaptureMain(args: readonly string[]): Promise<void> {
     process.exitCode = 1;
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 if (
   process.argv[1] !== undefined &&

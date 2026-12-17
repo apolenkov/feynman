@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable feynman/no-local-mutation -- The line walker and CLI accumulate local state
-   before returning an immutable result. Test: tests/ascii-width.test.ts. */
 import fs from 'node:fs';
 
 import { visualWidth } from '../lib/lint/width.ts';
@@ -81,6 +79,8 @@ function parseLinePrefix(line: string): LinePrefix {
   return { quoteDepth, indent: index - indentedFrom, markerIndex: index };
 }
 
+const MIN_FENCE_LENGTH = 3;
+
 function parseFenceLine(line: string): ParsedFence | null {
   const prefix = parseLinePrefix(line);
   const marker = line[prefix.markerIndex];
@@ -88,7 +88,7 @@ function parseFenceLine(line: string): ParsedFence | null {
   let end = prefix.markerIndex;
   while (line[end] === marker) end += 1;
   const length = end - prefix.markerIndex;
-  if (length < 3) return null;
+  if (length < MIN_FENCE_LENGTH) return null;
   return {
     fence: marker,
     length,
@@ -105,13 +105,13 @@ function openingFence(line: string): ParsedFence | null {
   return parsed;
 }
 
-function closingFence(line: string, fence: '`' | '~', length: number, quoteDepth: number): boolean {
+function closingFence(line: string, open: OpenFence): boolean {
   const parsed = parseFenceLine(line);
   if (parsed === null) return false;
   return (
-    parsed.fence === fence &&
-    parsed.length >= length &&
-    parsed.quoteDepth === quoteDepth &&
+    parsed.fence === open.fence &&
+    parsed.length >= open.length &&
+    parsed.quoteDepth === open.quoteDepth &&
     parsed.info.trim().length === 0
   );
 }
@@ -153,6 +153,40 @@ function closeBlock(
   };
 }
 
+function openFenceAt(line: string, startLine: number): OpenFence | null {
+  const opening = openingFence(line);
+  return opening === null ? null : { startLine, ...opening };
+}
+
+interface FenceScanState {
+  readonly open: OpenFence | null;
+  readonly content: readonly FencedLine[];
+  readonly closed?: FencedCodeBlock;
+}
+
+function stepOpenFence(state: FenceScanState, text: string, index: number): FenceScanState {
+  const { open, content } = state;
+  if (open === null) return { open: openFenceAt(text, index + 1), content: [] };
+  const insideQuote = parseLinePrefix(text).quoteDepth >= open.quoteDepth;
+  if (insideQuote && closingFence(text, open)) {
+    return { open: null, content: [], closed: closeBlock(open, index + 1, content) };
+  }
+  if (insideQuote) {
+    const contentText = stripFencePrefix(text, open.quoteDepth, open.indent);
+    const nextLine: FencedLine = {
+      lineNumber: index + 1,
+      text: contentText,
+      width: visualWidth(contentText),
+    };
+    return { open, content: [...content, nextLine] };
+  }
+  return {
+    open: openFenceAt(text, index + 1),
+    content: [],
+    closed: closeBlock(open, index, content),
+  };
+}
+
 /**
  * Finds every fenced code block without treating a longer opener as a closer.
  * A fence opened inside a blockquote also ends with the last line of that
@@ -160,41 +194,13 @@ function closeBlock(
  * and following lines outside it are read on their own.
  */
 export function findFencedCodeBlocks(markdown: string): readonly FencedCodeBlock[] {
-  const lines = markdown.split(/\r?\n/u);
   const blocks: FencedCodeBlock[] = [];
-  let open: OpenFence | null = null;
-  let content: FencedLine[] = [];
-  for (let index = 0; index < lines.length; index += 1) {
-    const text = lines[index] ?? '';
-    if (open !== null) {
-      const insideQuote = parseLinePrefix(text).quoteDepth >= open.quoteDepth;
-      if (insideQuote && closingFence(text, open.fence, open.length, open.quoteDepth)) {
-        blocks.push(closeBlock(open, index + 1, content));
-        open = null;
-        content = [];
-        continue;
-      }
-      if (insideQuote) {
-        const contentText = stripFencePrefix(text, open.quoteDepth, open.indent);
-        content.push({ lineNumber: index + 1, text: contentText, width: visualWidth(contentText) });
-        continue;
-      }
-      blocks.push(closeBlock(open, index, content));
-      open = null;
-      content = [];
-    }
-    const opening = openingFence(text);
-    if (opening !== null) {
-      open = {
-        startLine: index + 1,
-        fence: opening.fence,
-        length: opening.length,
-        quoteDepth: opening.quoteDepth,
-        indent: opening.indent,
-      };
-    }
+  let state: FenceScanState = { open: null, content: [] };
+  for (const [index, text] of markdown.split(/\r?\n/u).entries()) {
+    state = stepOpenFence(state, text, index);
+    if (state.closed !== undefined) blocks.push(state.closed);
   }
-  if (open !== null) blocks.push(closeBlock(open, null, content));
+  if (state.open !== null) blocks.push(closeBlock(state.open, null, state.content));
   return Object.freeze(blocks);
 }
 
@@ -208,7 +214,7 @@ export function checkFencedWidths(
   taskId?: string,
 ): WidthCheckResult {
   if (!Number.isSafeInteger(maxColumns) || maxColumns <= 0) {
-    throw new Error(`Invalid maximum display width: ${maxColumns}`);
+    throw new Error(`Invalid maximum display width: ${String(maxColumns)}`);
   }
   const blocks = findFencedCodeBlocks(markdown);
   const violations = blocks.flatMap((block) =>
@@ -221,7 +227,7 @@ export function checkFencedWidths(
         width: line.width,
         maxColumns,
         ...(taskId === undefined ? {} : { taskId }),
-        message: `Line ${line.lineNumber} is ${line.width} display columns wide; maximum is ${maxColumns}`,
+        message: `Line ${String(line.lineNumber)} is ${String(line.width)} display columns wide; maximum is ${String(maxColumns)}`,
       })),
   );
   return { ok: violations.length === 0, blocks, violations };
@@ -244,8 +250,8 @@ function formatWidthViolations(violations: readonly WidthViolation[]): string {
   return violations
     .map(
       (violation) =>
-        `line ${violation.lineNumber}: ${violation.width} display columns ` +
-        `(maximum ${violation.maxColumns}): ${violation.text}`,
+        `line ${String(violation.lineNumber)}: ${String(violation.width)} display columns ` +
+        `(maximum ${String(violation.maxColumns)}): ${violation.text}`,
     )
     .join('\n');
 }
@@ -256,77 +262,84 @@ interface WidthCliArguments {
   readonly json: boolean;
 }
 
-function parseWidthArguments(args: readonly string[]): WidthCliArguments {
-  let file: string | null = null;
-  let maxColumns: number | null = null;
-  let json = false;
-  for (let index = 0; index < args.length; index += 1) {
-    const argument = args[index];
-    if (argument === undefined) continue;
-    if (argument === '--json') {
-      json = true;
-      continue;
-    }
-    if (
-      argument === '--file' ||
-      argument === '--max-columns' ||
-      argument === '--maxColumns' ||
-      argument === '--width'
-    ) {
-      const value = args[index + 1];
-      if (value === undefined) throw new Error(`${argument} requires a value`);
-      index += 1;
-      if (argument === '--file') file = value;
-      else {
-        const parsedWidth = Number(value);
-        if (!Number.isSafeInteger(parsedWidth) || parsedWidth <= 0) {
-          throw new Error(`Invalid maximum display width: ${value}`);
-        }
-        maxColumns = parsedWidth;
-      }
-      continue;
-    }
-    if (argument.startsWith('-')) throw new Error(`Unknown argument: ${argument}`);
-    if (file === null) file = argument;
-    else if (maxColumns === null) {
-      const parsedWidth = Number(argument);
-      if (!Number.isSafeInteger(parsedWidth) || parsedWidth <= 0) {
-        throw new Error(`Invalid maximum display width: ${argument}`);
-      }
-      maxColumns = parsedWidth;
-    } else throw new Error(`Unknown argument: ${argument}`);
+const WIDTH_VALUE_FLAGS = new Set(['--file', '--max-columns', '--maxColumns', '--width']);
+
+interface PartialWidthArgs {
+  readonly file: string | null;
+  readonly maxColumns: number | null;
+  readonly json: boolean;
+}
+
+function parsePositiveWidth(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    throw new Error(`Invalid maximum display width: ${value}`);
   }
-  if (file === null || maxColumns === null) {
+  return parsed;
+}
+
+function applyWidthFlag(state: PartialWidthArgs, flag: string, value: string): PartialWidthArgs {
+  return flag === '--file'
+    ? { ...state, file: value }
+    : { ...state, maxColumns: parsePositiveWidth(value) };
+}
+
+function applyPositionalWidthArg(state: PartialWidthArgs, argument: string): PartialWidthArgs {
+  if (argument.startsWith('-')) throw new Error(`Unknown argument: ${argument}`);
+  if (state.file === null) return { ...state, file: argument };
+  if (state.maxColumns === null) return { ...state, maxColumns: parsePositiveWidth(argument) };
+  throw new Error(`Unknown argument: ${argument}`);
+}
+
+function stepWidthArgument(
+  args: readonly string[],
+  index: number,
+  state: PartialWidthArgs,
+): Readonly<{ state: PartialWidthArgs; nextIndex: number }> {
+  const argument = args[index] ?? '';
+  if (argument === '--json') return { state: { ...state, json: true }, nextIndex: index + 1 };
+  if (WIDTH_VALUE_FLAGS.has(argument)) {
+    const value = args[index + 1];
+    if (value === undefined) throw new Error(`${argument} requires a value`);
+    return { state: applyWidthFlag(state, argument, value), nextIndex: index + 2 };
+  }
+  return { state: applyPositionalWidthArg(state, argument), nextIndex: index + 1 };
+}
+
+function parseWidthArguments(args: readonly string[]): WidthCliArguments {
+  let state: PartialWidthArgs = { file: null, maxColumns: null, json: false };
+  for (let index = 0; index < args.length;) {
+    const step = stepWidthArgument(args, index, state);
+    state = step.state;
+    index = step.nextIndex;
+  }
+  if (state.file === null || state.maxColumns === null) {
     throw new Error('usage: node scripts/ascii-width.ts <answer-file> <max-columns> [--json]');
   }
-  return { file, maxColumns, json };
+  return { file: state.file, maxColumns: state.maxColumns, json: state.json };
+}
+
+function writeWidthCliOutput(parsed: WidthCliArguments, result: WidthCheckResult): void {
+  if (parsed.json) {
+    const payload = { ok: result.ok, maxColumns: parsed.maxColumns, violations: result.violations };
+    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+    return;
+  }
+  if (result.ok) {
+    process.stdout.write(
+      `${parsed.file}: all ${String(result.blocks.length)} fenced block(s) fit within ${String(parsed.maxColumns)} columns\n`,
+    );
+    return;
+  }
+  process.stderr.write(`${formatWidthViolations(result.violations)}\n`);
 }
 
 /** CLI entry used by the freeze script; returns a process exit code. */
 function runWidthCheckCli(args: readonly string[]): number {
   try {
     const parsed = parseWidthArguments(args);
-    const markdown = fs.readFileSync(parsed.file, 'utf8');
-    const result = checkFencedWidths(markdown, parsed.maxColumns);
-    if (parsed.json) {
-      process.stdout.write(
-        `${JSON.stringify(
-          {
-            ok: result.ok,
-            maxColumns: parsed.maxColumns,
-            violations: result.violations,
-          },
-          null,
-          2,
-        )}\n`,
-      );
-    } else if (result.ok) {
-      process.stdout.write(
-        `${parsed.file}: all ${result.blocks.length} fenced block(s) fit within ${parsed.maxColumns} columns\n`,
-      );
-    } else {
-      process.stderr.write(`${formatWidthViolations(result.violations)}\n`);
-    }
+    const result = checkFencedWidths(fs.readFileSync(parsed.file, 'utf8'), parsed.maxColumns);
+    writeWidthCliOutput(parsed, result);
     return result.ok ? 0 : 1;
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
@@ -341,4 +354,3 @@ function main(): void {
 if (import.meta.main) {
   main();
 }
-/* eslint-enable feynman/no-local-mutation */

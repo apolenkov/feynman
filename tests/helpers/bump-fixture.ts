@@ -9,7 +9,7 @@ import {
   type CommandResult,
 } from '../../scripts/feynman-bump.ts';
 
-function noOpLog(_message: string): void {
+function noOpLog(): void {
   return undefined;
 }
 

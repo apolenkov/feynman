@@ -1,13 +1,10 @@
 #!/usr/bin/env node
-import {
-  spawnSync,
-  type SpawnSyncOptionsWithStringEncoding,
-  type SpawnSyncReturns,
-} from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { spawnOptionalErrorCommand } from './command-helpers.ts';
 
 export interface ReproducibilityCommandResult {
   readonly status: number | null;
@@ -31,32 +28,18 @@ interface BuiltTarball {
   readonly sha256: string;
 }
 
-/* eslint-disable feynman/no-local-mutation -- A newly created cryptographic digest builder consumes
-   one byte buffer and exposes only the finalized digest. Test: tests/reproducibility.test.ts. */
 const hashBytes = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
-/* eslint-enable feynman/no-local-mutation */
-
-function textOutput(value: string | Buffer | null): string {
-  return typeof value === 'string' ? value : (value?.toString() ?? '');
-}
 
 export function runReproducibilityCommand(
   command: string,
   args: readonly string[],
   options: Readonly<{ cwd: string; env?: Readonly<NodeJS.ProcessEnv> }>,
 ): ReproducibilityCommandResult {
-  const spawnOptions: SpawnSyncOptionsWithStringEncoding =
+  const spawnOptions =
     options.env === undefined
-      ? { cwd: options.cwd, encoding: 'utf8' }
-      : { cwd: options.cwd, env: { ...options.env }, encoding: 'utf8' };
-  const result: SpawnSyncReturns<string | Buffer> = spawnSync(command, args, spawnOptions);
-  return {
-    status: result.status,
-    signal: result.signal,
-    stdout: textOutput(result.stdout),
-    stderr: textOutput(result.stderr),
-    ...(result.error === undefined ? {} : { error: result.error }),
-  };
+      ? { cwd: options.cwd, encoding: 'utf8' as const }
+      : { cwd: options.cwd, env: { ...options.env }, encoding: 'utf8' as const };
+  return spawnOptionalErrorCommand(command, args, spawnOptions);
 }
 
 function missingEntry(error: unknown): boolean {
@@ -67,6 +50,27 @@ function missingEntry(error: unknown): boolean {
   );
 }
 
+function isErrorCode(error: unknown, code: string): boolean {
+  return error instanceof Error && 'code' in error && error.code === code;
+}
+
+function isDanglingLink(absolute: string): boolean {
+  try {
+    fs.statSync(absolute);
+    return false;
+  } catch (targetError) {
+    return missingEntry(targetError);
+  }
+}
+
+function assertMissingOrDangling(error: unknown, absolute: string, relative: string): void {
+  if (missingEntry(error)) return;
+  if (!isErrorCode(error, 'ELOOP')) throw error;
+  // Distinguish a dangling link from an unsupported entry without reading its contents.
+  if (isDanglingLink(absolute)) return;
+  throw new Error(`unsupported source entry: ${relative}`, { cause: error });
+}
+
 function openSource(absolute: string, relative: string): number | undefined {
   try {
     return fs.openSync(
@@ -74,22 +78,12 @@ function openSource(absolute: string, relative: string): number | undefined {
       fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK,
     );
   } catch (error) {
-    if (missingEntry(error)) return undefined;
-    if (!(error instanceof Error && 'code' in error && error.code === 'ELOOP')) throw error;
-    // Distinguish a dangling link from an unsupported entry without reading its contents.
-    try {
-      fs.statSync(absolute);
-    } catch (targetError) {
-      if (missingEntry(targetError)) return undefined;
-    }
-    throw new Error(`unsupported source entry: ${relative}`, { cause: error });
+    assertMissingOrDangling(error, absolute, relative);
+    return undefined;
   }
 }
 
-/* eslint-disable feynman/no-local-mutation -- Invocation-owned cryptographic builder streams sorted
-   source metadata and bytes without concatenating the entire repository in memory. Test:
-   tests/reproducibility.test.ts. */
-function sourceSnapshot(root: string, runner: ReproducibilityRunner): string {
+function listTrackedSources(root: string, runner: ReproducibilityRunner): readonly string[] {
   const result = runner('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
     cwd: root,
     env: process.env,
@@ -107,30 +101,37 @@ function sourceSnapshot(root: string, runner: ReproducibilityRunner): string {
       `Cannot enumerate repository source inputs${diagnostic.length > 0 ? `:\n${diagnostic}` : ''}`,
     );
   }
+  return [...new Set(result.stdout.split('\0').filter((entry) => entry.length > 0))].toSorted();
+}
+
+function updateSourceHash(
+  sourceHash: ReturnType<typeof createHash>,
+  root: string,
+  relative: string,
+): void {
+  const fd = openSource(path.join(root, relative), relative);
+  if (fd === undefined) {
+    sourceHash.update(`deleted\0${relative}\0`);
+    return;
+  }
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) throw new Error(`unsupported source entry: ${relative}`);
+    sourceHash.update(`file\0${relative}\0${String(stat.mode)}\0`);
+    sourceHash.update(fs.readFileSync(fd));
+    sourceHash.update('\0');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function sourceSnapshot(root: string, runner: ReproducibilityRunner): string {
   const sourceHash = createHash('sha256');
-  const relativeFiles = [
-    ...new Set(result.stdout.split('\0').filter((entry) => entry.length > 0)),
-  ].toSorted();
-  for (const relative of relativeFiles) {
-    const absolute = path.join(root, relative);
-    const fd = openSource(absolute, relative);
-    if (fd === undefined) {
-      sourceHash.update(`deleted\0${relative}\0`);
-      continue;
-    }
-    try {
-      const stat = fs.fstatSync(fd);
-      if (!stat.isFile()) throw new Error(`unsupported source entry: ${relative}`);
-      sourceHash.update(`file\0${relative}\0${stat.mode}\0`);
-      sourceHash.update(fs.readFileSync(fd));
-      sourceHash.update('\0');
-    } finally {
-      fs.closeSync(fd);
-    }
+  for (const relative of listTrackedSources(root, runner)) {
+    updateSourceHash(sourceHash, root, relative);
   }
   return sourceHash.digest('hex');
 }
-/* eslint-enable feynman/no-local-mutation */
 
 function assertUnchanged(expected: string, actual: string, phase: string): void {
   if (actual !== expected)
@@ -149,7 +150,9 @@ function build(root: string, runner: ReproducibilityRunner, label: string): void
   if (result.status === 0) return;
   const output = [result.stdout, result.stderr].filter((value) => value.length > 0).join('\n');
   const outcome =
-    result.status === null ? `signal ${result.signal ?? 'unknown'}` : `exit ${result.status}`;
+    result.status === null
+      ? `signal ${result.signal ?? 'unknown'}`
+      : `exit ${String(result.status)}`;
   throw new Error(`${label} build failed (${outcome})${output.length > 0 ? `:\n${output}` : ''}`);
 }
 
@@ -191,8 +194,6 @@ export function checkReproducibility(options: Readonly<ReproducibilityOptions> =
   return `reproducible ${path.relative(root, second.filename)} SHA256 ${second.sha256}`;
 }
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports a failed reproducibility
-   check through process status. Test: tests/reproducibility.test.ts. */
 export function reproducibilityMain(): void {
   try {
     process.stdout.write(`${checkReproducibility()}\n`);
@@ -203,7 +204,6 @@ export function reproducibilityMain(): void {
     process.exitCode = 1;
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   reproducibilityMain();

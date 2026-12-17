@@ -12,13 +12,23 @@ function digest(file: string): string {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
+function isSplitRunner(entry: string): boolean {
+  if (entry === 'evaluate') return fs.existsSync(path.join(scripts, 'evaluation-tasks.ts'));
+  if (entry === 'evaluate-ascii') return fs.existsSync(path.join(scripts, 'ascii-evidence.ts'));
+  return false;
+}
+
+function addLocalImports(file: string, modules: Set<string>): void {
+  const { importedFiles } = ts.preProcessFile(fs.readFileSync(file, 'utf8'));
+  for (const { fileName } of importedFiles) {
+    if (fileName.startsWith('.')) modules.add(path.resolve(path.dirname(file), fileName));
+  }
+}
+
 function expectedRunnerHash(entry: string): string {
   const runner = path.join(scripts, entry + '.ts');
   // Before the ASCII runner was split, its manifest hashed only the entrypoint.
-  const splitRunner =
-    (entry === 'evaluate' && fs.existsSync(path.join(scripts, 'evaluation-tasks.ts'))) ||
-    (entry === 'evaluate-ascii' && fs.existsSync(path.join(scripts, 'ascii-evidence.ts')));
-  if (!splitRunner) {
+  if (!isSplitRunner(entry)) {
     return digest(runner);
   }
 
@@ -26,10 +36,7 @@ function expectedRunnerHash(entry: string): string {
   // fails the manifest comparison until its source is covered by runnerHash.
   const modules = new Set([runner]);
   for (const file of modules) {
-    const { importedFiles } = ts.preProcessFile(fs.readFileSync(file, 'utf8'));
-    for (const { fileName } of importedFiles) {
-      if (fileName.startsWith('.')) modules.add(path.resolve(path.dirname(file), fileName));
-    }
+    addLocalImports(file, modules);
   }
   return createHash('sha256')
     .update([...modules].sort().map(digest).join(''))

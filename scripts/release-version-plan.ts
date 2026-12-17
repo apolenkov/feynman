@@ -3,7 +3,9 @@ export const VERSION_MANIFESTS = [
   'plugins/feynman/.codex-plugin/plugin.json',
 ] as const;
 
-export const RELEASE_FILES = [...VERSION_MANIFESTS, 'package-lock.json', 'CHANGELOG.md'] as const;
+const PACKAGE_LOCK_FILE = 'package-lock.json';
+
+export const RELEASE_FILES = [...VERSION_MANIFESTS, PACKAGE_LOCK_FILE, 'CHANGELOG.md'] as const;
 
 type ReleaseFile = (typeof RELEASE_FILES)[number];
 
@@ -31,9 +33,9 @@ export function bumpSemver(current: string, kind: 'patch' | 'minor' | 'major'): 
   const major = Number(match[1]);
   const minor = Number(match[2]);
   const patch = Number(match[3]);
-  if (kind === 'patch') return `${major}.${minor}.${patch + 1}`;
-  if (kind === 'minor') return `${major}.${minor + 1}.0`;
-  return `${major + 1}.0.0`;
+  if (kind === 'patch') return `${String(major)}.${String(minor)}.${String(patch + 1)}`;
+  if (kind === 'minor') return `${String(major)}.${String(minor + 1)}.0`;
+  return `${String(major + 1)}.0.0`;
 }
 
 export function resolveTarget(versionRequest: string, current: string): string {
@@ -106,8 +108,8 @@ export function planReleaseWrites(
       ),
     })),
     {
-      relativePath: 'package-lock.json',
-      contents: updatePackageLock(snapshotContents(snapshots, 'package-lock.json'), target),
+      relativePath: PACKAGE_LOCK_FILE,
+      contents: updatePackageLock(snapshotContents(snapshots, PACKAGE_LOCK_FILE), target),
     },
   ];
 }

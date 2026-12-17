@@ -16,17 +16,20 @@ interface SkillFiles {
   readonly settingsPath: string;
 }
 
+const HOOKS_FILE = 'hooks.json';
+const ACTIVE_FLAG_FILE = '.feynman-active';
+
 function pathExists(file: string): boolean {
   return fs.existsSync(file);
 }
 
 export function baselineSnapshot(home: CodexHome): Readonly<Record<string, unknown>> {
   return {
-    hooksPresent: pathExists(path.join(home.codexHome, 'hooks.json')),
+    hooksPresent: pathExists(path.join(home.codexHome, HOOKS_FILE)),
     globalInstructionsPresent: pathExists(path.join(home.codexHome, 'AGENTS.md')),
     userSkillsPresent: pathExists(path.join(home.codexHome, 'skills')),
     feynmanStatePresent: pathExists(path.join(home.codexHome, '.feynman')),
-    feynmanActivePresent: pathExists(path.join(home.codexHome, '.feynman-active')),
+    feynmanActivePresent: pathExists(path.join(home.codexHome, ACTIVE_FLAG_FILE)),
     pluginCachePresent: pathExists(path.join(home.codexHome, 'plugins', 'cache', 'feynman')),
   };
 }
@@ -37,8 +40,8 @@ export function hookPreferenceSnapshot(home: CodexHome): Readonly<Record<string,
   return {
     preferences,
     configHash: fileHash(path.join(home.codexHome, 'config.toml')),
-    hooksHash: fileHash(path.join(home.codexHome, 'hooks.json')),
-    activeFlagHash: fileHash(path.join(home.codexHome, '.feynman-active')),
+    hooksHash: fileHash(path.join(home.codexHome, HOOKS_FILE)),
+    activeFlagHash: fileHash(path.join(home.codexHome, ACTIVE_FLAG_FILE)),
   };
 }
 
@@ -62,9 +65,9 @@ export function nativeSnapshot(
   installed: SkillFiles,
 ): Readonly<Record<string, unknown>> {
   return {
-    hooksPresent: pathExists(path.join(home.codexHome, 'hooks.json')),
+    hooksPresent: pathExists(path.join(home.codexHome, HOOKS_FILE)),
     feynmanStatePresent: pathExists(path.join(home.codexHome, '.feynman')),
-    feynmanActivePresent: pathExists(path.join(home.codexHome, '.feynman-active')),
+    feynmanActivePresent: pathExists(path.join(home.codexHome, ACTIVE_FLAG_FILE)),
     configHash: fileHash(path.join(home.codexHome, 'config.toml')),
     skillHash: fileHash(installed.path),
     settingsHash: fileHash(installed.settingsPath),

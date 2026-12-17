@@ -4,16 +4,19 @@ pre-commit:
   jobs:
     - name: format
       glob: '**/*.{ts,mjs,md,json,jsonc,yml,yaml}'
-      run: npx --no-install prettier --check {staged_files}
-    - name: eslint
+      run: npm run -s format:staged -- {staged_files}
+    - name: lint
       glob: '**/*.ts'
-      run: npx --no-install eslint --max-warnings 0 --no-warn-ignored {staged_files}
+      run: npm run -s lint:staged -- {staged_files}
+    - name: lint-diagrams
+      glob: '{README.md,CONTRIBUTING.md,CHANGELOG.md,docs/*.md,examples/*.md}'
+      run: npm run -s lint:diagrams -- {staged_files}
     - name: markdownlint
       glob: '**/*.md'
       run: npx --no-install markdownlint-cli2 {staged_files}
     - name: spell
       glob: '**/*.ts'
-      run: npx --no-install cspell --no-progress --no-summary {staged_files}
+      run: npm run -s spell:staged -- {staged_files}
     - name: typecheck
       run: npm run -s typecheck
     - name: ls-lint
@@ -25,12 +28,12 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    - name: format
+      run: npm run -s format
+    - name: lint
+      run: npm run -s lint
     - name: typecheck
       run: npm run -s typecheck
-    - name: eslint
-      run: npm run -s eslint
-    - name: format
-      run: npm run -s format:check
     - name: markdownlint
       run: npm run -s lint:md
     - name: spell
@@ -43,7 +46,5 @@ pre-push:
       run: npm run -s unused
     - name: copies
       run: npm run -s copies
-    - name: docs
-      run: npm run -s test:docs
     - name: test
       run: node --test tests/*.test.ts

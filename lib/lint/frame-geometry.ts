@@ -41,17 +41,24 @@ function checkedFrames(ast: ASTNode): { top: string; topLine: number; rows: Chec
 // L08 — Frame width discipline
 // All rows inside ┌─...─┐ frame have consistent display width
 // ---------------------------------------------------------------------------
-export function L08_frame_width(ast: ASTNode): Issue[] {
+function checkFrameWidth(ast: ASTNode): Issue[] {
   return checkedFrames(ast).flatMap(({ top, topLine, rows }) => {
     const width = visualWidth(top.trimEnd());
     return rows.flatMap(({ line, docLine, closing }) => {
       const rowWidth = visualWidth(line.trimEnd());
       if (rowWidth === width) return [];
       const message = closing
-        ? `Frame close row width ${rowWidth} differs from frame open width ${width} (line ${topLine})`
-        : `Frame row width ${rowWidth} differs from frame header width ${width} (line ${topLine})`;
+        ? `Frame close row width ${String(rowWidth)} differs from frame open width ${String(width)} (line ${String(topLine)})`
+        : `Frame row width ${String(rowWidth)} differs from frame header width ${String(width)} (line ${String(topLine)})`;
       return [
-        issue('L08', 'error', docLine, 1, message, 'Make all frame rows the same display width'),
+        issue({
+          rule: 'L08',
+          severity: 'error',
+          line: docLine,
+          column: 1,
+          message,
+          suggestion: 'Make all frame rows the same display width',
+        }),
       ];
     });
   });
@@ -64,17 +71,28 @@ export function L08_frame_width(ast: ASTNode): Issue[] {
 // zero-width joiners are stripped before column comparison; CJK wide chars
 // count as 2 cols (shared with L08 via lib/lint/width.ts).
 // ---------------------------------------------------------------------------
-export function L09_right_edge_alignment(ast: ASTNode): Issue[] {
+function checkRightEdgeAlignment(ast: ASTNode): Issue[] {
   return checkedFrames(ast).flatMap(({ top, topLine, rows }) => {
     const anchorCol = lastVisualColumnOf(top, '┐');
     return rows.flatMap(({ line, docLine, closing }) => {
       const actualCol = lastVisualColumnOf(line, closing ? '┘' : '│');
       if (actualCol === anchorCol) return [];
       const message = closing
-        ? `Frame bottom '┘' at col ${actualCol} does not align with top '┐' at col ${anchorCol} (line ${topLine})`
-        : `Frame inner row '│' at col ${actualCol} does not align with top '┐' at col ${anchorCol} (line ${topLine})`;
-      const fix = `Pad or trim the row so the closing │/┘ lands at column ${anchorCol}`;
-      return [issue('L09', 'error', docLine, anchorCol, message, fix)];
+        ? `Frame bottom '┘' at col ${String(actualCol)} does not align with top '┐' at col ${String(anchorCol)} (line ${String(topLine)})`
+        : `Frame inner row '│' at col ${String(actualCol)} does not align with top '┐' at col ${String(anchorCol)} (line ${String(topLine)})`;
+      const fix = `Pad or trim the row so the closing │/┘ lands at column ${String(anchorCol)}`;
+      return [
+        issue({
+          rule: 'L09',
+          severity: 'error',
+          line: docLine,
+          column: anchorCol,
+          message,
+          suggestion: fix,
+        }),
+      ];
     });
   });
 }
+
+export { checkFrameWidth as L08_frame_width, checkRightEdgeAlignment as L09_right_edge_alignment };

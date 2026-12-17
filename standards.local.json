@@ -1,0 +1,5 @@
+{
+  "eslint": {
+    "sonarjs/comment-regex": "Stricter than the shared standard: forbids all Cyrillic in comments without an allow-cyrillic escape."
+  }
+}

@@ -8,6 +8,8 @@ import url from 'node:url';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const LCOV_PATH = path.join(ROOT, 'coverage', 'lcov.info');
 export const MINIMUM_LINE_COVERAGE = 95;
+const LCOV_TAG_PREFIX_LENGTH = 3;
+const PERCENTAGE_SCALE = 100;
 const PRODUCTION_SOURCE_DIRECTORIES = ['bin', 'hooks', 'lib', 'scripts'] as const;
 const EXECUTABLE_ROOT_SOURCES = ['eslint.config.ts'] as const;
 
@@ -75,52 +77,73 @@ function addLcovCount(record: OpenLcovRecord, label: 'LH' | 'LF', value: string)
   return { ...record, found: lcovCount(value, label, record.source) };
 }
 
-/* eslint-disable feynman/no-local-mutation -- Single mutable open-record cursor with immutable
-   field replacements streams LCOV records once without quadratic accumulated-array copying. Test:
-   tests/check-coverage.test.ts. */
+interface LcovStepResult {
+  readonly record: OpenLcovRecord | undefined;
+  readonly completed?: LcovRecord;
+}
+
+function openSourceRecord(
+  current: OpenLcovRecord | undefined,
+  line: string,
+  lineNumber: number,
+): OpenLcovRecord {
+  if (current !== undefined) {
+    throw malformedLcov(
+      `record for ${current.source} is missing end_of_record before line ${String(lineNumber)}`,
+    );
+  }
+  const source = line.slice(LCOV_TAG_PREFIX_LENGTH);
+  if (source.length === 0)
+    throw malformedLcov(`SF at line ${String(lineNumber)} has no source path`);
+  return { source };
+}
+
+function applyLcovCountLine(
+  current: OpenLcovRecord | undefined,
+  line: string,
+  lineNumber: number,
+): OpenLcovRecord {
+  if (current === undefined)
+    throw malformedLcov(`${line.slice(0, 2)} at line ${String(lineNumber)} has no source`);
+  const label = line.startsWith('LH:') ? 'LH' : 'LF';
+  return addLcovCount(current, label, line.slice(LCOV_TAG_PREFIX_LENGTH));
+}
+
+function closeEndOfRecord(current: OpenLcovRecord | undefined, lineNumber: number): LcovStepResult {
+  if (current === undefined)
+    throw malformedLcov(`end_of_record at line ${String(lineNumber)} has no source`);
+  return { record: undefined, completed: closeLcovRecord(current) };
+}
+
+function stepLcovLine(
+  current: OpenLcovRecord | undefined,
+  line: string,
+  lineNumber: number,
+): LcovStepResult {
+  if (line === '' || line.startsWith('TN:')) return { record: current };
+  if (line.startsWith('SF:')) return { record: openSourceRecord(current, line, lineNumber) };
+  if (line === 'end_of_record') return closeEndOfRecord(current, lineNumber);
+  if (line.startsWith('LH:') || line.startsWith('LF:')) {
+    return { record: applyLcovCountLine(current, line, lineNumber) };
+  }
+  if (current === undefined) {
+    throw malformedLcov(`record at line ${String(lineNumber)} appears before SF`);
+  }
+  return { record: current };
+}
+
 function* iterateLcovRecords(lcov: string): Generator<LcovRecord> {
   // A single mutable cursor keeps scanning linear; completed records are yielded once.
   let record: OpenLcovRecord | undefined;
   for (const [index, line] of lcov.split(/\r?\n/).entries()) {
-    const lineNumber = index + 1;
-    if (line === '' || line.startsWith('TN:')) continue;
-
-    if (line.startsWith('SF:')) {
-      if (record !== undefined) {
-        throw malformedLcov(
-          `record for ${record.source} is missing end_of_record before line ${lineNumber}`,
-        );
-      }
-      const source = line.slice(3);
-      if (source.length === 0) throw malformedLcov(`SF at line ${lineNumber} has no source path`);
-      record = { source };
-      continue;
-    }
-
-    if (line === 'end_of_record') {
-      if (record === undefined)
-        throw malformedLcov(`end_of_record at line ${lineNumber} has no source`);
-      yield closeLcovRecord(record);
-      record = undefined;
-      continue;
-    }
-
-    if (line.startsWith('LH:') || line.startsWith('LF:')) {
-      if (record === undefined)
-        throw malformedLcov(`${line.slice(0, 2)} at line ${lineNumber} has no source`);
-      const label = line.startsWith('LH:') ? 'LH' : 'LF';
-      record = addLcovCount(record, label, line.slice(3));
-      continue;
-    }
-
-    if (record === undefined) throw malformedLcov(`record at line ${lineNumber} appears before SF`);
+    const step = stepLcovLine(record, line, index + 1);
+    record = step.record;
+    if (step.completed !== undefined) yield step.completed;
   }
-
   if (record !== undefined) {
     throw malformedLcov(`record for ${record.source} is missing end_of_record`);
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 function lcovRecords(lcov: string): LcovRecord[] {
   return Array.from(iterateLcovRecords(lcov));
@@ -140,7 +163,7 @@ function calculateLineCoverage(records: readonly LcovRecord[]): LineCoverage {
   ) {
     throw new Error('coverage/lcov.info has invalid or empty line totals');
   }
-  return { hit, found, percentage: (100 * hit) / found };
+  return { hit, found, percentage: (PERCENTAGE_SCALE * hit) / found };
 }
 
 /** Read only LH/LF records so the result matches the published CI contract. */
@@ -215,7 +238,9 @@ export function assertMinimumCoverage(
   minimum = MINIMUM_LINE_COVERAGE,
 ): void {
   if (coverage.percentage < minimum) {
-    throw new Error(`Coverage ${coverage.percentage.toFixed(2)}% is below ${minimum}% threshold`);
+    throw new Error(
+      `Coverage ${coverage.percentage.toFixed(2)}% is below ${String(minimum)}% threshold`,
+    );
   }
 }
 
@@ -231,28 +256,43 @@ export function assertCompleteCoverageScope(scope: CoverageScope): void {
   if (failures.length > 0) throw new Error(`Incomplete coverage scope: ${failures.join('; ')}`);
 }
 
+function logFileList(heading: string, files: readonly string[]): void {
+  console.log(heading);
+  for (const file of files) console.log(`  - ${file}`);
+}
+
+function logCoverageScope(scope: CoverageScope): void {
+  logFileList(
+    `Executable coverage inventory (${String(scope.coverageFiles.length)}):`,
+    scope.coverageFiles,
+  );
+  console.log(`LCOV source records: ${String(scope.lcovFiles.length)}`);
+  if (scope.missingCoverageFiles.length === 0) {
+    console.log('Coverage sources absent from LCOV: none');
+  } else {
+    logFileList(
+      `Coverage sources absent from LCOV (${String(scope.missingCoverageFiles.length)}):`,
+      scope.missingCoverageFiles,
+    );
+  }
+  if (scope.lcovFilesOutsideCoverageInventory.length > 0) {
+    logFileList(
+      'LCOV records outside the executable coverage inventory:',
+      scope.lcovFilesOutsideCoverageInventory,
+    );
+  }
+}
+
 function main(): void {
   const scope = coverageScope(fs.readFileSync(LCOV_PATH, 'utf8'));
   const { coverage } = scope;
   console.log(
-    `Line coverage: ${coverage.percentage.toFixed(2)}% (${coverage.hit}/${coverage.found})`,
+    `Line coverage: ${coverage.percentage.toFixed(2)}% (${String(coverage.hit)}/${String(coverage.found)})`,
   );
-  console.log(`Executable coverage inventory (${scope.coverageFiles.length}):`);
-  for (const file of scope.coverageFiles) console.log(`  - ${file}`);
-  console.log(`LCOV source records: ${scope.lcovFiles.length}`);
-  if (scope.missingCoverageFiles.length === 0) {
-    console.log('Coverage sources absent from LCOV: none');
-  } else {
-    console.log(`Coverage sources absent from LCOV (${scope.missingCoverageFiles.length}):`);
-    for (const file of scope.missingCoverageFiles) console.log(`  - ${file}`);
-  }
-  if (scope.lcovFilesOutsideCoverageInventory.length > 0) {
-    console.log('LCOV records outside the executable coverage inventory:');
-    for (const file of scope.lcovFilesOutsideCoverageInventory) console.log(`  - ${file}`);
-  }
+  logCoverageScope(scope);
   assertCompleteCoverageScope(scope);
   assertMinimumCoverage(coverage);
-  console.log(`PASS: Coverage meets >=${MINIMUM_LINE_COVERAGE}% threshold`);
+  console.log(`PASS: Coverage meets >=${String(MINIMUM_LINE_COVERAGE)}% threshold`);
 }
 
 const invokedPath = process.argv[1] === undefined ? '' : fs.realpathSync(process.argv[1]);

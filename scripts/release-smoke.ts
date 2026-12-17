@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable max-lines -- Package inspection moved to package-inspection.ts; isolated
-   installation, hook invocation and cleanup remain together by design. Test:
-   tests/release-smoke-lifecycle.test.ts. */
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +7,12 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { extractHookScriptPath } from '../bin/adapters/codex-config.ts';
 import { errorFromUnknown, errorMessage, finishCleanup } from './cleanup-error.ts';
+import {
+  commandDidFail,
+  formatCommandFailure,
+  isolatedNpmEnv,
+  spawnScriptCommand,
+} from './command-helpers.ts';
 import {
   type CommandOptions,
   type CommandResult,
@@ -43,55 +45,28 @@ function packageMetadata(root: string): Readonly<{ version: string; files: reado
   return { version: value['version'], files: files ?? [] };
 }
 
-function textOutput(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (Buffer.isBuffer(value)) return value.toString();
-  return '';
-}
-
 export function runReleaseCommand(
   command: string,
   args: readonly string[],
   options: Readonly<CommandOptions>,
 ): CommandResult {
-  const result = spawnSync(command, args, options);
-  return {
-    status: result.status,
-    signal: result.signal,
-    stdout: textOutput(result.stdout),
-    stderr: textOutput(result.stderr),
-    error: result.error,
-  };
+  return spawnScriptCommand(command, args, options);
 }
 
-function isolatedNpmEnv(root: string): NodeJS.ProcessEnv {
-  // Isolate both HOME and npm's user config so a developer's global npm policy
-  // cannot make this package-level smoke test environment-dependent.
-  const home = path.join(root, 'npm-home');
-  fs.mkdirSync(home, { recursive: true });
-  const userConfig = path.join(home, '.npmrc');
-  fs.writeFileSync(userConfig, '');
-  return {
-    HOME: home,
-    npm_config_cache: path.join(root, 'npm-cache'),
-    npm_config_ignore_scripts: 'true',
-    npm_config_userconfig: userConfig,
-  };
+interface SmokeContext {
+  readonly runner: ReleaseCommandRunner;
+  readonly root: string;
+  readonly npmCache: string;
 }
 
-interface RunOpts {
+interface RunSpec {
+  readonly cmd: string;
+  readonly args: readonly string[];
   readonly cwd?: string;
   readonly env?: NodeJS.ProcessEnv;
 }
 
-function run(
-  runner: ReleaseCommandRunner,
-  root: string,
-  npmCache: string,
-  cmd: string,
-  args: readonly string[],
-  opts: RunOpts = {},
-): string {
+function run(context: SmokeContext, spec: RunSpec): string {
   // `npm run` exports this policy into child processes. It is valid for a
   // workspace, but npm 12 rejects it for the isolated --prefix install below.
   // A release smoke test must model a clean consumer environment instead.
@@ -100,30 +75,21 @@ function run(
       ([name]) => name !== 'npm_config_allow_scripts' && name !== 'NPM_CONFIG_ALLOW_SCRIPTS',
     ),
   );
-  const result = runner(cmd, args, {
-    cwd: opts.cwd ?? root,
+  const result = context.runner(spec.cmd, spec.args, {
+    cwd: spec.cwd ?? context.root,
     env: {
       ...inheritedEnv,
       NO_COLOR: '1',
-      npm_config_cache: npmCache,
-      ...opts.env,
+      npm_config_cache: context.npmCache,
+      ...spec.env,
     },
   });
-  const { stdout, stderr } = result;
-  if (result.status !== 0 || result.error !== undefined || result.signal !== null) {
+  if (commandDidFail(result)) {
     throw new Error(
-      [
-        `command failed: ${cmd} ${args.join(' ')}`,
-        result.error?.message ?? '',
-        result.signal === null ? '' : `terminated by signal: ${result.signal}`,
-        stdout,
-        stderr,
-      ]
-        .filter((part) => part.length > 0)
-        .join('\n'),
+      formatCommandFailure(`command failed: ${spec.cmd} ${spec.args.join(' ')}`, result),
     );
   }
-  return stdout;
+  return result.stdout;
 }
 
 function binPath(projectDir: string, name: string): string {
@@ -143,6 +109,20 @@ function runtimeConfigPath(homeDir: string): string {
   return path.join(homeDir, '.codex', 'hooks.json');
 }
 
+function matchingHookCommand(hook: unknown, scriptName: string): string | undefined {
+  const command = isRecord(hook) ? hook['command'] : undefined;
+  return typeof command === 'string' && command.includes(scriptName) ? command : undefined;
+}
+
+function matchingGroupCommand(group: unknown, scriptName: string): string | undefined {
+  if (!isRecord(group) || !Array.isArray(group['hooks'])) return undefined;
+  for (const hook of group['hooks']) {
+    const command = matchingHookCommand(hook, scriptName);
+    if (command !== undefined) return command;
+  }
+  return undefined;
+}
+
 function findHookCommand(
   config: Record<string, unknown>,
   eventName: string,
@@ -153,57 +133,37 @@ function findHookCommand(
   const groups = hooks[eventName];
   if (!Array.isArray(groups)) throw new Error(`${eventName} hooks must be an array`);
   for (const group of groups) {
-    if (!isRecord(group)) continue;
-    const commands = group['hooks'];
-    if (!Array.isArray(commands)) continue;
-    for (const hook of commands) {
-      if (!isRecord(hook)) continue;
-      const command = hook['command'];
-      if (typeof command === 'string' && command.includes(scriptName)) return command;
-    }
+    const found = matchingGroupCommand(group, scriptName);
+    if (found !== undefined) return found;
   }
   throw new Error(`${scriptName} command missing in ${eventName}`);
 }
 
 interface HookStdin {
-  hook_event_name?: string;
-  session_id: string;
-  prompt?: string;
+  readonly hook_event_name?: string;
+  readonly session_id: string;
+  readonly prompt?: string;
 }
 
-function runHookCommand(
-  runner: ReleaseCommandRunner,
-  root: string,
-  command: string,
-  homeDir: string,
-  stdin: HookStdin,
-): string {
-  const result = runner(command, [], {
-    cwd: root,
+interface HookInvocation {
+  readonly root: string;
+  readonly command: string;
+  readonly homeDir: string;
+  readonly stdin: HookStdin;
+}
+
+function runHookCommand(runner: ReleaseCommandRunner, invocation: HookInvocation): string {
+  const result = runner(invocation.command, [], {
+    cwd: invocation.root,
     shell: true,
-    input: JSON.stringify(stdin),
-    env: {
-      ...process.env,
-      HOME: homeDir,
-      NO_COLOR: '1',
-    },
+    input: JSON.stringify(invocation.stdin),
+    env: { ...process.env, HOME: invocation.homeDir, NO_COLOR: '1' },
     timeout: 10000,
   });
-  const { stdout, stderr } = result;
-  if (result.status !== 0 || result.error !== undefined || result.signal !== null) {
-    throw new Error(
-      [
-        `hook command failed: ${command}`,
-        result.error?.message ?? '',
-        result.signal === null ? '' : `terminated by signal: ${result.signal}`,
-        stdout,
-        stderr,
-      ]
-        .filter((part) => part.length > 0)
-        .join('\n'),
-    );
+  if (commandDidFail(result)) {
+    throw new Error(formatCommandFailure(`hook command failed: ${invocation.command}`, result));
   }
-  return stdout;
+  return result.stdout;
 }
 
 function smokeHookConfig(command: string) {
@@ -214,12 +174,7 @@ function smokeHookConfig(command: string) {
   };
 }
 
-function verifyInstalledHooks(
-  runner: ReleaseCommandRunner,
-  root: string,
-  homeDir: string,
-  installOutput: string,
-): void {
+function verifyInstalledHooks(context: SmokeContext, homeDir: string, installOutput: string): void {
   const cfg = readJson(runtimeConfigPath(homeDir));
   const sessionCommand = findHookCommand(cfg, 'SessionStart', 'feynman-session-start.js');
   const registered = extractHookScriptPath(sessionCommand, 'feynman-session-start.js');
@@ -234,96 +189,95 @@ function verifyInstalledHooks(
   if (!sessionCommand.startsWith(`FEYNMAN_HOME='${expectedHome.replaceAll("'", "'\\''")}' `)) {
     throw new Error('Codex SessionStart command missing expected FEYNMAN_HOME');
   }
-
-  const sessionOut = runHookCommand(runner, root, sessionCommand, homeDir, {
-    hook_event_name: 'SessionStart',
-    session_id: 'codex-release-smoke',
+  const sessionOut = runHookCommand(context.runner, {
+    root: context.root,
+    command: sessionCommand,
+    homeDir,
+    stdin: { hook_event_name: 'SessionStart', session_id: 'codex-release-smoke' },
   });
   if (!/<triggers>|<contract>|→|├──/.test(sessionOut)) {
     throw new Error('Codex SessionStart did not emit rule-file diagram tokens');
   }
 }
 
-/* eslint-disable feynman/no-local-mutation -- The invocation-local catch slot preserves the
-   original consumer failure when temporary-directory cleanup also fails. Test:
-   tests/packaging-failures.test.ts. */
-/* eslint-disable-next-line max-lines-per-function -- Isolated installation, hook invocation and
-   cleanup stay in releaseSmoke per target-architecture. Test:
-   tests/release-smoke-lifecycle.test.ts. */
+function resolvePrebuiltTarball(root: string): string {
+  // Expect a pre-built tarball in dist/ (produced by `npm run build`).
+  // Running npm pack here would pack raw .ts sources, which fail in node_modules.
+  const tarballTxt = path.join(root, 'dist', 'TARBALL.txt');
+  if (!fs.existsSync(tarballTxt)) {
+    throw new Error(`TARBALL.txt not found in dist/ — run 'npm run build' first.`);
+  }
+  const tarball = path.join(root, fs.readFileSync(tarballTxt, 'utf8').trim());
+  if (!fs.existsSync(tarball)) {
+    throw new Error(`pre-built tarball not found: ${tarball}\nRun 'npm run build' first.`);
+  }
+  return tarball;
+}
+
+function smokeInstalledCli(
+  context: SmokeContext,
+  dirs: Readonly<{ projectDir: string; homeDir: string }>,
+  expectedVersion: string,
+): void {
+  const feynman = binPath(dirs.projectDir, 'feynman');
+  const lint = binPath(dirs.projectDir, 'feynman-lint');
+  const homeEnv = { HOME: dirs.homeDir };
+  const version = run(context, { cmd: feynman, args: ['version'], env: homeEnv }).trim();
+  if (version !== expectedVersion) {
+    throw new Error(`version mismatch: expected ${expectedVersion}, got ${version}`);
+  }
+  const settings = runtimeConfigPath(dirs.homeDir);
+  fs.mkdirSync(path.dirname(settings));
+  fs.writeFileSync(
+    settings,
+    JSON.stringify(smokeHookConfig('node /stale/feynman-session-start.ts')),
+  );
+  const installed = run(context, { cmd: feynman, args: ['install'], env: homeEnv });
+  const codexDoctor = run(context, { cmd: feynman, args: ['doctor'], env: homeEnv });
+  if (!codexDoctor.includes('Status: OK'))
+    throw new Error('Codex doctor smoke failed for packed install');
+  verifyInstalledHooks(context, dirs.homeDir, installed);
+  const fixture = path.join(context.root, 'tests', 'fixtures', 'valid-flow.md');
+  const parsed: unknown = JSON.parse(run(context, { cmd: lint, args: ['--json', fixture] }));
+  if (!isRecord(parsed) || !Array.isArray(parsed['issues']) || parsed['issues'].length !== 0) {
+    throw new Error('feynman-lint smoke expected zero issues');
+  }
+}
+
+function runSmokeInTempDir(
+  context: SmokeContext,
+  tarball: string,
+  meta: Readonly<{ tmp: string; version: string }>,
+): void {
+  const projectDir = path.join(meta.tmp, 'project');
+  const homeDir = path.join(meta.tmp, 'home');
+  fs.mkdirSync(projectDir, { recursive: true });
+  fs.mkdirSync(homeDir, { recursive: true });
+  run(context, {
+    cmd: 'npm',
+    args: ['install', '--prefix', projectDir, tarball],
+    env: isolatedNpmEnv(meta.tmp),
+  });
+  smokeInstalledCli(context, { projectDir, homeDir }, meta.version);
+  console.log(`release smoke OK (${path.basename(tarball)})`);
+}
+
 export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void {
   const root = options.root ?? ROOT;
   const runner = options.runCommand ?? runReleaseCommand;
   const npmCache = process.env['FEYNMAN_NPM_CACHE'] ?? path.join(os.tmpdir(), 'npm-cache-feynman');
   const pkg = packageMetadata(root);
-  // Expect a pre-built tarball in dist/ (produced by `npm run build`).
-  // Running npm pack here would pack raw .ts sources, which fail in node_modules.
-  const DIST = path.join(root, 'dist');
-  const tarballTxt = path.join(DIST, 'TARBALL.txt');
-  if (!fs.existsSync(tarballTxt)) {
-    throw new Error(`TARBALL.txt not found in dist/ — run 'npm run build' first.`);
-  }
-  const expectedTarball = path.join(root, fs.readFileSync(tarballTxt, 'utf8').trim());
-  if (!fs.existsSync(expectedTarball)) {
-    throw new Error(`pre-built tarball not found: ${expectedTarball}\nRun 'npm run build' first.`);
-  }
-
-  verifyTarballManifest(runner, root, expectedTarball, pkg.files);
-  verifyNativePlugin(runner, root, expectedTarball, pkg.version);
-  console.log(`tarball manifest OK (${pkg.files.length} files[] entries present)`);
-
+  const tarball = resolvePrebuiltTarball(root);
+  const target = { runner, root, tarball };
+  verifyTarballManifest(target, pkg.files);
+  verifyNativePlugin(target, pkg.version);
+  console.log(`tarball manifest OK (${String(pkg.files.length)} files[] entries present)`);
   const tmp = fs.mkdtempSync(
     path.join(options.temporaryRoot ?? os.tmpdir(), 'feynman-release-smoke-'),
   );
-
   let primaryError: Error | undefined;
   try {
-    const tarball = expectedTarball;
-
-    const projectDir = path.join(tmp, 'project');
-    const homeDir = path.join(tmp, 'home');
-    const npmEnv = isolatedNpmEnv(tmp);
-    fs.mkdirSync(projectDir, { recursive: true });
-    fs.mkdirSync(homeDir, { recursive: true });
-
-    run(runner, root, npmCache, 'npm', ['install', '--prefix', projectDir, tarball], {
-      env: npmEnv,
-    });
-
-    const feynman = binPath(projectDir, 'feynman');
-    const lint = binPath(projectDir, 'feynman-lint');
-
-    const version = run(runner, root, npmCache, feynman, ['version'], {
-      env: { HOME: homeDir },
-    }).trim();
-    if (version !== pkg.version) {
-      throw new Error(`version mismatch: expected ${pkg.version}, got ${version}`);
-    }
-
-    const settings = runtimeConfigPath(homeDir);
-    fs.mkdirSync(path.dirname(settings));
-    fs.writeFileSync(
-      settings,
-      JSON.stringify(smokeHookConfig('node /stale/feynman-session-start.ts')),
-    );
-    const installed = run(runner, root, npmCache, feynman, ['install'], { env: { HOME: homeDir } });
-
-    const codexDoctor = run(runner, root, npmCache, feynman, ['doctor'], {
-      env: { HOME: homeDir },
-    });
-    if (!codexDoctor.includes('Status: OK'))
-      throw new Error('Codex doctor smoke failed for packed install');
-    verifyInstalledHooks(runner, root, homeDir, installed);
-
-    const lintOut = run(runner, root, npmCache, lint, [
-      '--json',
-      path.join(root, 'tests', 'fixtures', 'valid-flow.md'),
-    ]);
-    const parsed: unknown = JSON.parse(lintOut);
-    if (!isRecord(parsed) || !Array.isArray(parsed['issues']) || parsed['issues'].length !== 0) {
-      throw new Error('feynman-lint smoke expected zero issues');
-    }
-
-    console.log(`release smoke OK (${path.basename(tarball)})`);
+    runSmokeInTempDir({ runner, root, npmCache }, tarball, { tmp, version: pkg.version });
   } catch (error) {
     primaryError = errorFromUnknown(error);
   }
@@ -337,10 +291,7 @@ export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void 
     false,
   );
 }
-/* eslint-enable feynman/no-local-mutation */
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after isolated
-   consumer cleanup has completed. Test: tests/packaging-behavior.test.ts. */
 export function releaseSmokeMain(options: Readonly<ReleaseSmokeOptions> = {}): void {
   try {
     releaseSmoke(options);
@@ -349,11 +300,9 @@ export function releaseSmokeMain(options: Readonly<ReleaseSmokeOptions> = {}): v
     process.exitCode = 1;
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 const invokedPath = process.argv[1];
 
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href) {
   releaseSmokeMain();
 }
-/* eslint-enable max-lines */

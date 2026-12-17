@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable max-lines -- The target architecture retains the orchestration entry here. The
-   rest of the module, including argument parsing, evidence verification and model-call processing,
-   is retained as baseline pending extraction. The registry records this size as it was found,
-   without changing implementation sources. Extraction belongs in a separate behavior-preserving
-   change. Test: tests/ascii-evaluation-lifecycle.test.ts. */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,54 +9,47 @@ import {
   type SkillDiscoveryRunner,
   trustInstalledHooks,
 } from './ascii-app-server.ts';
-import {
-  type Arm,
-  buildCallPlan,
-  EXPECTED_MODEL_CALLS,
-  type GenerationCall,
-  parseAsciiFixture,
-  parseSuppressionFixture,
-  selectCalls,
-} from './ascii-call-plan.ts';
-import { readComparisonFreeze, verifyComparisonFreeze } from './ascii-comparison-freeze.ts';
-import {
-  bindSkillRead,
-  buildComparisonCallPlan,
-  EXPECTED_COMPARISON_CALLS,
-  parseUnseenFixture,
-} from './ascii-comparison-plan.ts';
+import type { Arm, GenerationCall } from './ascii-call-plan.ts';
+import { bindSkillRead } from './ascii-comparison-plan.ts';
+import { configureDeliveries, createSelectedHomes, type IsolatedHome } from './ascii-delivery.ts';
 import {
   parseAsciiEvaluationArguments,
   validateArmSelection,
   validateFinalMode,
 } from './ascii-evaluation-options.ts';
 import {
-  assertOutputAvailable,
   buildArtifactWithFailureEvidence,
+  checkedCommand,
+  errorMessage,
+  type ManifestState,
+  type PackagedArtifact,
+  writeGenerationInputs,
+  writeJson,
+} from './ascii-evidence.ts';
+import {
+  assertOutputAvailable,
   executeSelectedCalls,
   type ExecutionResult,
   failedExecution,
 } from './ascii-execution.ts';
-import { readAsciiFixture, readUnseenFixture } from './eval-fixtures.ts';
-export { parseAsciiEvaluationArguments } from './ascii-evaluation-options.ts';
-import { configureDeliveries, createSelectedHomes } from './ascii-delivery.ts';
-import {
-  checkedCommand,
-  combinedError,
-  errorMessage,
-  newManifest,
-  sha256,
-  sourceFileHashes,
-  withManifestProgress,
-  writeGenerationInputs,
-  writeJson,
-} from './ascii-evidence.ts';
+import { defaultAuthSource, removeTemporaryDirectory } from './command-helpers.ts';
 import { type EvaluationCommandRunner, runEvaluationCommand } from './evaluate.ts';
+import {
+  buildEvaluationManifest,
+  cleanupEvaluationHomes,
+  finalizeExecutionOutcome,
+  inspectGitSource,
+  loadSelectedEvaluationPlan,
+  verifyFinalComparisonFreeze,
+} from './evaluate-ascii-helpers.ts';
 
-export type { SkillDiscoveryRunner } from './ascii-app-server.ts';
-export type { HookTrustRunner } from './ascii-app-server.ts';
-export { discoverInstalledSkills } from './ascii-app-server.ts';
-export { trustInstalledHooks } from './ascii-app-server.ts';
+export {
+  discoverInstalledSkills,
+  type HookTrustRunner,
+  type SkillDiscoveryRunner,
+  trustInstalledHooks,
+} from './ascii-app-server.ts';
+export { parseAsciiEvaluationArguments } from './ascii-evaluation-options.ts';
 
 export interface AsciiEvaluationOptions {
   readonly model: string;
@@ -85,305 +73,219 @@ export interface AsciiEvaluationOptions {
   readonly removeTemporaryHome?: (home: string) => void;
 }
 
-/* eslint-disable feynman/no-local-mutation -- Outer I/O boundary retains the terminal error and
-   immutable execution result across evidence writes and unconditional isolated-home cleanup;
-   manifests are replaced with new values. Test: tests/ascii-evaluation-runner.test.ts. */
-/* eslint-disable-next-line max-lines-per-function -- Orchestration entry that target-architecture
-   keeps at the old path; interrupted-run and cleanup order are characterized. Test:
-   tests/ascii-evaluation-lifecycle.test.ts. */
-export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOptions>): Promise<void> {
-  const root = options.root ?? path.resolve(import.meta.dirname, '..');
-  const output = path.resolve(options.outputDirectory);
-  const development = options.development ?? false;
-  const comparison = options.comparison ?? options.comparisonMode ?? options.mode === 'comparison';
-  const taskIds = options.taskIds ?? [];
-  const arms = options.arms ?? [];
-  validateArmSelection(comparison, arms);
+interface ResolvedAsciiContext {
+  readonly root: string;
+  readonly output: string;
+  readonly development: boolean;
+  readonly comparison: boolean;
+  readonly taskIds: readonly string[];
+  readonly arms: readonly Arm[];
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
+  readonly runner: EvaluationCommandRunner;
+  readonly discover: SkillDiscoveryRunner;
+  readonly trustHooks: HookTrustRunner;
+  readonly now: () => Date;
+  readonly onProgress: (message: string) => void;
+  readonly temporaryRoot: string;
+  readonly removeTemporaryHome: (home: string) => void;
+  readonly authSource: string;
+}
+
+function resolveAsciiContext(options: Readonly<AsciiEvaluationOptions>): ResolvedAsciiContext {
   const environment = options.environment ?? process.env;
-  const runner = options.runCommand ?? runEvaluationCommand;
-  const discover = options.discoverSkills ?? discoverInstalledSkills;
-  const trustHooks = options.trustHooks ?? trustInstalledHooks;
-  const now = options.now ?? (() => new Date());
-  const onProgress =
-    options.onProgress ?? ((message: string) => process.stdout.write(`${message}\n`));
-  const temporaryRoot = options.temporaryRoot ?? os.tmpdir();
-  const removeTemporaryHome =
-    options.removeTemporaryHome ??
-    ((home: string) => {
-      fs.rmSync(home, { recursive: true, force: true });
-    });
-  const authSource =
-    options.authSource ??
-    path.join(environment['CODEX_HOME'] ?? path.join(os.homedir(), '.codex'), 'auth.json');
+  return {
+    root: options.root ?? path.resolve(import.meta.dirname, '..'),
+    output: path.resolve(options.outputDirectory),
+    development: options.development ?? false,
+    comparison: options.comparison ?? options.comparisonMode ?? options.mode === 'comparison',
+    taskIds: options.taskIds ?? [],
+    arms: options.arms ?? [],
+    environment,
+    runner: options.runCommand ?? runEvaluationCommand,
+    discover: options.discoverSkills ?? discoverInstalledSkills,
+    trustHooks: options.trustHooks ?? trustInstalledHooks,
+    now: options.now ?? (() => new Date()),
+    onProgress: options.onProgress ?? ((message: string) => process.stdout.write(`${message}\n`)),
+    temporaryRoot: options.temporaryRoot ?? os.tmpdir(),
+    removeTemporaryHome: options.removeTemporaryHome ?? removeTemporaryDirectory,
+    authSource: options.authSource ?? defaultAuthSource(environment),
+  };
+}
 
-  assertOutputAvailable(output);
-  const suppressionFixturePath = path.join(root, 'evals', 'evals.json');
-  const asciiFixtureText = readAsciiFixture(root);
-  const suppressionFixtureText = fs.readFileSync(suppressionFixturePath, 'utf8');
-  const asciiTasks = parseAsciiFixture(asciiFixtureText);
-  const suppressionTasks = parseSuppressionFixture(suppressionFixtureText);
-  let unseenFixtureText: string | null = null;
-  let fullPlan: readonly GenerationCall[];
-  if (comparison) {
-    unseenFixtureText = readUnseenFixture(root);
-    const unseenTasks = parseUnseenFixture(unseenFixtureText);
-    fullPlan = buildComparisonCallPlan(unseenTasks, asciiTasks, suppressionTasks);
-  } else {
-    fullPlan = buildCallPlan(asciiTasks, suppressionTasks);
-  }
-  const selectedCalls = selectCalls(fullPlan, taskIds, arms);
-  if (selectedCalls.length === 0)
-    throw new Error('The selected task and arm filters match no calls');
-
-  const sourceHead = checkedCommand(
-    runner,
-    'git',
-    ['rev-parse', 'HEAD'],
-    { cwd: root, encoding: 'utf8' },
-    'Source HEAD lookup',
-  ).trim();
-  const sourceTree = checkedCommand(
-    runner,
-    'git',
-    ['rev-parse', 'HEAD^{tree}'],
-    { cwd: root, encoding: 'utf8' },
-    'Source tree lookup',
-  ).trim();
-  const sourceStatus = checkedCommand(
-    runner,
-    'git',
-    ['status', '--porcelain=v1', '--untracked-files=all'],
-    { cwd: root, encoding: 'utf8' },
-    'Source status lookup',
-  ).trimEnd();
-  const sourceDiff = checkedCommand(
-    runner,
-    'git',
-    ['diff', 'HEAD', '--binary'],
-    { cwd: root, encoding: 'utf8' },
-    'Source diff lookup',
+function bindComparisonCallsIfNeeded(
+  comparison: boolean,
+  selectedCalls: readonly GenerationCall[],
+  delivery: Awaited<ReturnType<typeof configureDeliveries>>,
+): readonly GenerationCall[] {
+  const nativeHome = delivery.homesByArm.get('native');
+  if (!comparison || !nativeHome || !delivery.installedSkill) return selectedCalls;
+  const skillRelativePath = path.relative(
+    fs.realpathSync(nativeHome.home),
+    delivery.installedSkill.path,
   );
-  validateFinalMode(development, sourceStatus, taskIds, arms);
-  const codexVersion = checkedCommand(
-    runner,
-    'codex',
-    ['--version'],
-    { encoding: 'utf8' },
-    'Codex CLI version lookup',
-  ).trim();
-  let comparisonFreezeHash: string | undefined;
-  if (comparison && !development) {
-    if (options.freezeFile === undefined) {
-      throw new Error('Final paired comparison requires --freeze <freeze.json>');
-    }
-    const freeze = readComparisonFreeze(options.freezeFile);
-    verifyComparisonFreeze(root, freeze);
-    if (freeze.generatingModel !== options.model) {
-      throw new Error('Generating model does not match the comparison freeze');
-    }
-    if (freeze.codexCli !== codexVersion) {
-      throw new Error('Codex CLI version does not match the comparison freeze');
-    }
-    comparisonFreezeHash = sha256(fs.readFileSync(options.freezeFile));
+  return bindSkillRead(selectedCalls, skillRelativePath);
+}
+
+interface DeliveredRunSetup {
+  readonly model: string;
+  readonly homes: readonly IsolatedHome[];
+  readonly artifact: PackagedArtifact;
+  readonly selectedCalls: readonly GenerationCall[];
+  readonly manifest: ManifestState;
+}
+
+async function runDeliveredCalls(
+  context: ResolvedAsciiContext,
+  setup: DeliveredRunSetup,
+): Promise<ExecutionResult> {
+  try {
+    const delivery = await configureDeliveries(
+      { root: context.root, output: context.output },
+      { homes: setup.homes, artifact: setup.artifact },
+      { runner: context.runner, discover: context.discover, trustHooks: context.trustHooks },
+    );
+    const calls = bindComparisonCallsIfNeeded(context.comparison, setup.selectedCalls, delivery);
+    if (context.comparison) writeGenerationInputs(context.output, calls);
+    return executeSelectedCalls(calls, setup.manifest, {
+      root: context.root,
+      output: context.output,
+      model: setup.model,
+      runner: context.runner,
+      delivery,
+      onProgress: context.onProgress,
+    });
+  } catch (error) {
+    return failedExecution(
+      setup.manifest,
+      error instanceof Error ? error : new Error(errorMessage(error)),
+      { attemptsRecorded: setup.manifest.attemptsRecorded, output: context.output },
+    );
   }
-  if (!fs.existsSync(authSource))
-    throw new Error('Managed file-based Codex auth.json is unavailable');
+}
 
-  fs.mkdirSync(output, { recursive: true });
-  const artifact = buildArtifactWithFailureEvidence(root, output, runner, environment);
-  const sourceFiles = sourceFileHashes(root);
-  const protocolPath = path.join(root, 'evals', 'ascii-transformation-protocol.md');
-  const manifest = newManifest({
-    development,
-    model: options.model,
-    sourceHead,
-    sourceTree,
-    sourceStatus,
-    sourceDiff,
-    runnerHash: sha256(
-      [
-        '../lib/state/index.ts',
-        '../lib/state/model.ts',
-        '../lib/state/rules.ts',
-        'ascii-app-server.ts',
-        'ascii-call-plan.ts',
-        'ascii-comparison-freeze.ts',
-        'ascii-comparison-plan.ts',
-        'ascii-delivery-snapshots.ts',
-        'ascii-delivery.ts',
-        'ascii-evaluation-options.ts',
-        'ascii-evidence.ts',
-        'ascii-execution.ts',
-        'cleanup-error.ts',
-        'eval-fixtures.ts',
-        'evaluate-ascii.ts',
-        'evaluate.ts',
-        'evaluation-tasks.ts',
-      ]
-        .map((file) => sha256(fs.readFileSync(path.join(import.meta.dirname, file))))
-        .join(''),
-    ),
-    asciiFixtureHash: sha256(asciiFixtureText),
-    suppressionFixtureHash: sha256(suppressionFixtureText),
-    ...(unseenFixtureText === null ? {} : { unseenFixtureHash: sha256(unseenFixtureText) }),
-    comparison,
-    ...(comparisonFreezeHash === undefined ? {} : { comparisonFreezeHash }),
-    protocolHash: sha256(fs.readFileSync(protocolPath)),
-    artifact,
-    codexVersion,
-    selectedCalls,
-    selectedTaskIds: taskIds,
-    selectedArms: arms,
-    startedAt: now().toISOString(),
-    sourceFiles,
-  });
-  writeJson(path.join(output, 'manifest.json'), manifest);
-  if (!comparison) writeGenerationInputs(output, selectedCalls);
-
+function selectDeliveryArms(selectedCalls: readonly GenerationCall[]): readonly Arm[] {
   const deliveryArm = (arm: Arm): Arm => (arm === 'skill' ? 'native' : arm);
-  const reportedArm = (arm: Arm): Arm => (comparison && arm === 'native' ? 'skill' : arm);
-  const selectedArms = (['baseline', 'native', 'hook'] as const).filter((arm) =>
+  return (['baseline', 'native', 'hook'] as const).filter((arm) =>
     selectedCalls.some((call) => deliveryArm(call.arm) === arm),
   );
-  const homes = createSelectedHomes(
-    selectedArms,
-    temporaryRoot,
-    authSource,
-    environment,
-    removeTemporaryHome,
+}
+
+interface PreparedAsciiRun {
+  readonly plan: ReturnType<typeof loadSelectedEvaluationPlan>;
+  readonly git: ReturnType<typeof inspectGitSource>;
+  readonly artifact: PackagedArtifact;
+  readonly manifest: ManifestState;
+}
+
+interface VerifiedPrerequisites {
+  readonly plan: ReturnType<typeof loadSelectedEvaluationPlan>;
+  readonly git: ReturnType<typeof inspectGitSource>;
+  readonly codexVersion: string;
+  readonly comparisonFreezeHash: string | undefined;
+}
+
+function readCodexCliVersion(runner: EvaluationCommandRunner): string {
+  return checkedCommand(runner, {
+    command: 'codex',
+    args: ['--version'],
+    options: { encoding: 'utf8' },
+    purpose: 'Codex CLI version lookup',
+  }).trim();
+}
+
+function verifyRunPrerequisites(
+  options: Readonly<AsciiEvaluationOptions>,
+  context: ResolvedAsciiContext,
+): VerifiedPrerequisites {
+  validateArmSelection(context.comparison, context.arms);
+  assertOutputAvailable(context.output);
+  const filters = { taskIds: context.taskIds, arms: context.arms };
+  const plan = loadSelectedEvaluationPlan(context.root, context.comparison, filters);
+  const git = inspectGitSource(context.runner, context.root);
+  validateFinalMode(context.development, git.sourceStatus, filters);
+  const codexVersion = readCodexCliVersion(context.runner);
+  const comparisonFreezeHash = verifyFinalComparisonFreeze(context.root, {
+    comparison: context.comparison,
+    development: context.development,
+    freezeFile: options.freezeFile,
+    model: options.model,
+    codexVersion,
+  });
+  if (!fs.existsSync(context.authSource))
+    throw new Error('Managed file-based Codex auth.json is unavailable');
+  return { plan, git, codexVersion, comparisonFreezeHash };
+}
+
+function prepareAsciiRun(
+  options: Readonly<AsciiEvaluationOptions>,
+  context: ResolvedAsciiContext,
+): PreparedAsciiRun {
+  const { plan, git, codexVersion, comparisonFreezeHash } = verifyRunPrerequisites(
+    options,
+    context,
   );
+  fs.mkdirSync(context.output, { recursive: true });
+  const artifact = buildArtifactWithFailureEvidence(
+    { root: context.root, output: context.output },
+    context.runner,
+    context.environment,
+  );
+  const manifest = buildEvaluationManifest(context.root, artifact, {
+    development: context.development,
+    comparison: context.comparison,
+    model: options.model,
+    git,
+    plan,
+    comparisonFreezeHash,
+    codexVersion,
+    taskIds: context.taskIds,
+    arms: context.arms,
+    startedAt: context.now().toISOString(),
+  });
+  writeJson(path.join(context.output, 'manifest.json'), manifest);
+  if (!context.comparison) writeGenerationInputs(context.output, plan.selectedCalls);
+  return { plan, git, artifact, manifest };
+}
+
+export async function runAsciiEvaluation(options: Readonly<AsciiEvaluationOptions>): Promise<void> {
+  const context = resolveAsciiContext(options);
+  const { plan, git, artifact, manifest } = prepareAsciiRun(options, context);
+  const homes = createSelectedHomes(selectDeliveryArms(plan.selectedCalls), context);
   let terminalError: Error | null = null;
   try {
-    let outcome: ExecutionResult;
-    try {
-      const delivery = await configureDeliveries(
-        root,
-        output,
-        homes,
-        artifact,
-        runner,
-        discover,
-        trustHooks,
-      );
-      const nativeHome = delivery.homesByArm.get('native');
-      const calls =
-        comparison && nativeHome && delivery.installedSkill
-          ? bindSkillRead(
-              selectedCalls,
-              path.relative(fs.realpathSync(nativeHome.home), delivery.installedSkill.path),
-            )
-          : selectedCalls;
-      if (comparison) writeGenerationInputs(output, calls);
-      outcome = executeSelectedCalls(calls, 0, manifest, {
-        root,
-        output,
-        model: options.model,
-        runner,
-        delivery,
-        onProgress,
-      });
-    } catch (error) {
-      outcome = failedExecution(
-        manifest,
-        error instanceof Error ? error : new Error(errorMessage(error)),
-        manifest.attemptsRecorded,
-        output,
-      );
-    }
-    if (outcome.kind === 'failure') {
-      terminalError = outcome.error;
-      try {
-        writeJson(path.join(output, 'failure.json'), {
-          message: outcome.error.message,
-          attemptsRecorded: outcome.manifest.attemptsRecorded,
-        });
-      } catch (error) {
-        terminalError = combinedError(outcome.error, error, 'Failure evidence write failed');
-      }
-    } else {
-      const expectedModelCalls = comparison ? EXPECTED_COMPARISON_CALLS : EXPECTED_MODEL_CALLS;
-      const fullGenerationComplete =
-        !development && selectedCalls.length === expectedModelCalls && sourceStatus.length === 0;
-      const completedManifest = withManifestProgress(outcome.manifest, {
-        generationComplete: true,
-        fullGenerationComplete,
-        acceptanceComplete: false,
-        eligibleForReview: fullGenerationComplete,
-        attemptsRecorded: outcome.manifest.attemptsRecorded,
-        stoppedAfterFailure: false,
-        completedAt: now().toISOString(),
-      });
-      try {
-        writeJson(path.join(output, 'manifest.json'), completedManifest);
-        writeJson(path.join(output, 'completion.json'), {
-          generationComplete: true,
-          fullGenerationComplete,
-          acceptanceComplete: false,
-          eligibleForReview: fullGenerationComplete,
-          acceptanceEvidence: completedManifest.acceptanceEvidence,
-          attempts: completedManifest.attemptsRecorded,
-          completedAt: completedManifest.completedAt,
-        });
-      } catch (error) {
-        terminalError =
-          error instanceof Error
-            ? error
-            : new Error(`Completion evidence failed: ${String(error)}`);
-      }
-    }
-  } finally {
-    const cleanupFailures = homes.flatMap((home): readonly string[] => {
-      try {
-        removeTemporaryHome(home.home);
-        return [];
-      } catch (error) {
-        return [`${reportedArm(home.arm)}: ${errorMessage(error)}`];
-      }
+    const outcome = await runDeliveredCalls(context, {
+      model: options.model,
+      homes,
+      artifact,
+      selectedCalls: plan.selectedCalls,
+      manifest,
     });
-    if (cleanupFailures.length > 0) {
-      const cleanupError = new Error(`Temporary cleanup failed: ${cleanupFailures.join('; ')}`);
-      terminalError =
-        terminalError === null
-          ? cleanupError
-          : combinedError(terminalError, cleanupError, 'Additional cleanup failure');
-    }
-    try {
-      writeJson(path.join(output, 'filesystem-final.json'), {
-        temporaryHomes: homes.map((home) => ({
-          arm: reportedArm(home.arm),
-          path: home.home,
-          exists: fs.existsSync(home.home),
-        })),
-        cleanupFailures,
-        authContentsRecorded: false,
-      });
-    } catch (error) {
-      terminalError =
-        terminalError === null
-          ? error instanceof Error
-            ? error
-            : new Error(errorMessage(error))
-          : combinedError(terminalError, error, 'Filesystem evidence write failed');
-    }
+    terminalError = finalizeExecutionOutcome(context.output, outcome, {
+      comparison: context.comparison,
+      development: context.development,
+      selectedCount: plan.selectedCalls.length,
+      sourceStatus: git.sourceStatus,
+      now: context.now,
+    });
+  } finally {
+    terminalError = cleanupEvaluationHomes(context.output, homes, {
+      comparison: context.comparison,
+      removeTemporaryHome: context.removeTemporaryHome,
+      terminalError,
+    });
   }
   if (terminalError !== null) throw terminalError;
 }
-/* eslint-enable feynman/no-local-mutation */
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after the runner
-   completes isolated-home cleanup. Test: tests/ascii-evaluation-runner.test.ts. */
 async function asciiEvaluationMain(args: readonly string[]): Promise<void> {
   try {
-    const parsed = parseAsciiEvaluationArguments(args);
-    await runAsciiEvaluation(parsed);
+    await runAsciiEvaluation(parseAsciiEvaluationArguments(args));
   } catch (error) {
     process.stderr.write(`${errorMessage(error)}\n`);
     process.exitCode = 1;
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) {
   void asciiEvaluationMain(process.argv.slice(2));
 }
-/* eslint-enable max-lines */

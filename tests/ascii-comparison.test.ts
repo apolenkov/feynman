@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { describe, it } from 'node:test';
+import { test } from 'node:test';
 
 import {
   buildCallPlan,
@@ -21,6 +21,7 @@ import {
 } from '../scripts/ascii-comparison-plan.ts';
 import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
 import { parseAsciiEvaluationArguments } from '../scripts/evaluate-ascii.ts';
+import { EXPECTED_SAMPLE_PROBE, SAMPLE_PROBE_ARGS } from './helpers/ascii-transport.ts';
 
 interface FixtureTask {
   readonly id: string;
@@ -127,7 +128,7 @@ function suppressionText(): string {
     evals: Array.from({ length: 20 }, (_, index) => ({
       id: index + 1,
       category: index >= 12 ? 'should-not-trigger' : 'ordinary',
-      prompt: `Original prompt ${index + 1}`,
+      prompt: `Original prompt ${String(index + 1)}`,
     })),
   });
 }
@@ -140,238 +141,196 @@ function comparisonPlan() {
   );
 }
 
-describe('unseen comparison fixture', () => {
-  it('parses the ordered U01-U12 schema and keeps facts/questions off prompts', () => {
-    const tasks = parseUnseenFixture(
-      fixtureText(UNSEEN_TASK_IDS.map((_, index) => unseenTask(index))),
-    );
-    assert.deepEqual(
-      tasks.map((task) => task.id),
-      [...UNSEEN_TASK_IDS],
-    );
-    const first = tasks[0];
-    assert.ok(first);
-    assert.equal(first.maxColumns, 60);
-    assert.deepEqual(first.facts, [
-      { id: 'F1', text: 'Fact U01a' },
-      { id: 'F2', text: 'Fact U01b' },
-    ]);
-    const hidden = first.questions[1];
-    assert.ok(hidden);
-    assert.equal(hidden.answer, 'Hidden answer U01');
-    assert.doesNotMatch(JSON.stringify(tasks), /Hidden answer/u);
-  });
-
-  it('accepts the real ASCII fixture schema re-identified as U01-U12', () => {
-    const tasks = parseUnseenFixture(fixtureText(realAsciiTasksAsUnseen()));
-    assert.equal(tasks.length, 12);
-    assert.deepEqual(
-      tasks.map((task) => task.id),
-      [...UNSEEN_TASK_IDS],
-    );
-    const first = tasks[0];
-    assert.ok(first);
-    assert.deepEqual(
-      first.facts.map((fact) => fact.id),
-      ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'],
-    );
-  });
-
-  it('rejects string facts with the task ID', () => {
-    const tasks = UNSEEN_TASK_IDS.map((_, index) => unseenTask(index));
-    const [first, ...rest] = tasks;
-    assert.ok(first);
-    const invalid = [{ ...first, facts: ['x'] }, ...rest];
-    assert.throws(() => parseUnseenFixture(JSON.stringify({ version: 1, tasks: invalid })), /U01/u);
-  });
-
-  it('rejects wrong counts, out-of-order/duplicate IDs and incomplete fields', () => {
-    const valid = UNSEEN_TASK_IDS.map((_, index) => unseenTask(index));
-    assert.throws(() => parseUnseenFixture(fixtureText(valid.slice(0, 11))), /exactly 12/u);
-
-    const duplicate = valid.map((task) => ({ ...task }));
-    const second = duplicate[1];
-    assert.ok(second);
-    duplicate[1] = { ...second, id: 'U01' };
-    assert.throws(() => parseUnseenFixture(fixtureText(duplicate)), /U02/u);
-
-    const missingFact = valid.map((task) => ({ ...task, facts: [...task.facts] }));
-    const third = missingFact[2];
-    assert.ok(third);
-    missingFact[2] = { ...third, facts: [] };
-    assert.throws(() => parseUnseenFixture(fixtureText(missingFact)), /U03/u);
-
-    const duplicateFact = valid.map((task) => ({ ...task, facts: [...task.facts] }));
-    const fifth = duplicateFact[4];
-    assert.ok(fifth);
-    const fifthFact = fifth.facts[0];
-    assert.ok(fifthFact);
-    duplicateFact[4] = { ...fifth, facts: [fifthFact, fifthFact] };
-    assert.throws(() => parseUnseenFixture(fixtureText(duplicateFact)), /U05/u);
-
-    const missingAnswer = valid.map((task) => ({
-      ...task,
-      questions: task.questions.map((question) => ({ ...question })),
-    }));
-    const fourth = missingAnswer[3];
-    assert.ok(fourth);
-    missingAnswer[3] = {
-      ...fourth,
-      questions: [{ question: 'only a question', answer: '' }],
-    };
-    assert.throws(() => parseUnseenFixture(fixtureText(missingAnswer)), /U04/u);
-
-    assert.throws(
-      () => parseUnseenFixture(JSON.stringify({ version: 2, tasks: valid })),
-      /version 1/u,
-    );
-  });
-
-  it('keeps the existing 14-task ASCII fixture parser unchanged', () => {
-    const tasks = parseAsciiFixture(
-      fixtureText(Array.from({ length: 14 }, (_, index) => asciiTask(index))),
-    );
-    assert.equal(tasks.length, 14);
-    const first = tasks[0];
-    assert.ok(first);
-    assert.equal(first.id, 'A01');
-    const a13 = tasks[12];
-    assert.ok(a13);
-    assert.equal(a13.maxColumns, 60);
-    const a14 = tasks[13];
-    assert.ok(a14);
-    assert.equal(a14.maxColumns, 80);
-  });
+test('unseen comparison fixture: parses the ordered U01-U12 schema and keeps facts/questions off prompts', () => {
+  const tasks = parseUnseenFixture(
+    fixtureText(UNSEEN_TASK_IDS.map((_, index) => unseenTask(index))),
+  );
+  assert.deepEqual(
+    tasks.map((task) => task.id),
+    [...UNSEEN_TASK_IDS],
+  );
+  const first = tasks[0];
+  assert.ok(first);
+  assert.equal(first.maxColumns, 60);
+  assert.deepEqual(first.facts, [
+    { id: 'F1', text: 'Fact U01a' },
+    { id: 'F2', text: 'Fact U01b' },
+  ]);
+  const hidden = first.questions[1];
+  assert.ok(hidden);
+  assert.equal(hidden.answer, 'Hidden answer U01');
+  assert.doesNotMatch(JSON.stringify(tasks), /Hidden answer/u);
 });
 
-describe('paired comparison schedule', () => {
-  it('builds exactly 60 calls with the prescribed suites and rotated arms', () => {
-    const plan = comparisonPlan();
-    assert.equal(plan.length, EXPECTED_COMPARISON_CALLS);
-    assert.equal(plan.filter((call) => call.suite === 'unseen-2026-12').length, 24);
-    assert.equal(plan.filter((call) => call.suite === 'ascii-transformation').length, 28);
-    assert.equal(plan.filter((call) => call.suite === 'original-suppression').length, 8);
-    assert.deepEqual([...new Set(plan.map((call) => call.arm))].sort(), ['baseline', 'skill']);
-    assert.equal(
-      plan.filter((call) => call.suite === 'original-suppression' && call.arm !== 'skill').length,
-      0,
-    );
+test('unseen comparison fixture: accepts the real ASCII fixture schema re-identified as U01-U12', () => {
+  const tasks = parseUnseenFixture(fixtureText(realAsciiTasksAsUnseen()));
+  assert.equal(tasks.length, 12);
+  assert.deepEqual(
+    tasks.map((task) => task.id),
+    [...UNSEEN_TASK_IDS],
+  );
+  const first = tasks[0];
+  assert.ok(first);
+  assert.deepEqual(
+    first.facts.map((fact) => fact.id),
+    ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'],
+  );
+});
 
-    assert.deepEqual(
-      plan.slice(0, 4).map((call) => call.id),
-      ['U01-baseline', 'U01-skill', 'U02-skill', 'U02-baseline'],
-    );
-    assert.deepEqual(
-      plan.slice(24, 28).map((call) => call.id),
-      ['A01-baseline', 'A01-skill', 'A02-skill', 'A02-baseline'],
-    );
-    assert.deepEqual(
-      plan.slice(52).map((call) => call.id),
-      Array.from({ length: 8 }, (_, index) => `R${index + 13}-skill`),
-    );
-  });
+test('unseen comparison fixture: rejects string facts with the task ID', () => {
+  const tasks = UNSEEN_TASK_IDS.map((_, index) => unseenTask(index));
+  const [first, ...rest] = tasks;
+  assert.ok(first);
+  const invalid = [{ ...first, facts: ['x'] }, ...rest];
+  assert.throws(() => parseUnseenFixture(JSON.stringify({ version: 1, tasks: invalid })), /U01/u);
+});
 
-  it('uses the ordinary baseline prompt and the native activation line only for skill', () => {
-    const plan = comparisonPlan();
-    const baseline = plan.find((call) => call.id === 'U01-baseline');
-    const skill = plan.find((call) => call.id === 'U01-skill');
-    const suppression = plan.find((call) => call.id === 'R13-skill');
-    assert.ok(baseline);
-    assert.ok(skill);
-    assert.ok(suppression);
-    assert.equal(baseline.nativeActivation, null);
-    assert.equal(baseline.prompt.startsWith(NATIVE_INVOCATION_PREFIX), false);
-    assert.equal(skill.nativeActivation, 'explicit');
-    assert.equal(skill.prompt, `${NATIVE_INVOCATION_PREFIX}\n\n${baseline.prompt}`);
-    assert.equal(suppression.prompt, `${NATIVE_INVOCATION_PREFIX}\n\nOriginal prompt 13`);
-    assert.equal(suppression.maxColumns, null);
-  });
+function replaceTaskAt<T>(tasks: readonly T[], index: number, mutate: (task: T) => T): T[] {
+  const copy = [...tasks];
+  const target = copy[index];
+  assert.ok(target !== undefined);
+  copy[index] = mutate(target);
+  return copy;
+}
 
-  it('binds the actual nested cache path only to skill calls, including suppression', () => {
-    const plan = comparisonPlan();
-    const file = '.codex/plugins/cache/feynman/feynman/2.1.1/skills/feynman/SKILL.md';
-    const calls = bindSkillRead(plan, file);
-    assert.equal(calls.filter((c) => c.prompt.includes('cat ' + file)).length, 34);
-    for (const [i, call] of calls.entries()) {
-      if (call.arm === 'baseline') assert.equal(call, plan[i]);
-      else assert.ok(call.prompt.startsWith(NATIVE_INVOCATION_PREFIX));
-    }
-    assert.throws(() => bindSkillRead(plan, '.codex/../SKILL.md'), /Invalid comparison/u);
+test('unseen comparison fixture: rejects wrong counts, out-of-order/duplicate IDs and incomplete fields', () => {
+  const valid = UNSEEN_TASK_IDS.map((_, index) => unseenTask(index));
+  assert.throws(() => parseUnseenFixture(fixtureText(valid.slice(0, 11))), /exactly 12/u);
+  const duplicate = replaceTaskAt(valid, 1, (task) => ({ ...task, id: 'U01' }));
+  assert.throws(() => parseUnseenFixture(fixtureText(duplicate)), /U02/u);
+  const missingFact = replaceTaskAt(valid, 2, (task) => ({ ...task, facts: [] }));
+  assert.throws(() => parseUnseenFixture(fixtureText(missingFact)), /U03/u);
+  const duplicateFact = replaceTaskAt(valid, 4, (task) => {
+    const firstFact = task.facts[0];
+    assert.ok(firstFact);
+    return { ...task, facts: [firstFact, firstFact] };
   });
+  assert.throws(() => parseUnseenFixture(fixtureText(duplicateFact)), /U05/u);
+  const missingAnswer = replaceTaskAt(valid, 3, (task) => ({
+    ...task,
+    questions: [{ question: 'only a question', answer: '' }],
+  }));
+  assert.throws(() => parseUnseenFixture(fixtureText(missingAnswer)), /U04/u);
+  assert.throws(
+    () => parseUnseenFixture(JSON.stringify({ version: 2, tasks: valid })),
+    /version 1/u,
+  );
+});
 
-  it('selects only baseline and skill for the comparison', () => {
-    const plan = comparisonPlan();
-    const selected = selectComparisonCalls(plan, ['U01', 'R13'], ['skill']);
-    assert.deepEqual(
-      selected.map((call) => call.id),
-      ['U01-skill', 'R13-skill'],
-    );
-    assert.throws(() => selectComparisonCalls(plan, [], ['hook']), /baseline and skill/u);
-  });
+test('unseen comparison fixture: keeps the existing 14-task ASCII fixture parser unchanged', () => {
+  const tasks = parseAsciiFixture(
+    fixtureText(Array.from({ length: 14 }, (_, index) => asciiTask(index))),
+  );
+  assert.equal(tasks.length, 14);
+  const first = tasks[0];
+  assert.ok(first);
+  assert.equal(first.id, 'A01');
+  const a13 = tasks[12];
+  assert.ok(a13);
+  assert.equal(a13.maxColumns, 60);
+  const a14 = tasks[13];
+  assert.ok(a14);
+  assert.equal(a14.maxColumns, 80);
+});
 
-  it('parses the comparison flag and refuses non-comparison arms', () => {
-    assert.deepEqual(
-      parseAsciiEvaluationArguments(['gpt', 'out', '--development', '--comparison']),
-      {
-        model: 'gpt',
-        outputDirectory: 'out',
-        development: true,
-        taskIds: [],
-        arms: [],
-        comparison: true,
-      },
-    );
-    assert.equal(
-      parseAsciiEvaluationArguments(['gpt', 'out', '--development', '--mode', 'comparison'])
-        .comparison,
-      true,
-    );
-    assert.throws(
-      () =>
-        parseAsciiEvaluationArguments([
-          'gpt',
-          'out',
-          '--development',
-          '--comparison',
-          '--arms',
-          'native',
-        ]),
-      /baseline and skill/u,
-    );
-    assert.throws(
-      () => parseAsciiEvaluationArguments(['gpt', 'out', '--development', '--arms', 'skill']),
-      /comparison mode/u,
-    );
-  });
+test('paired comparison schedule: builds exactly 60 calls with the prescribed suites and rotated arms', () => {
+  const plan = comparisonPlan();
+  assert.equal(plan.length, EXPECTED_COMPARISON_CALLS);
+  assert.equal(plan.filter((call) => call.suite === 'unseen-2026-12').length, 24);
+  assert.equal(plan.filter((call) => call.suite === 'ascii-transformation').length, 28);
+  assert.equal(plan.filter((call) => call.suite === 'original-suppression').length, 8);
+  assert.deepEqual([...new Set(plan.map((call) => call.arm))].sort(), ['baseline', 'skill']);
+  assert.equal(
+    plan.filter((call) => call.suite === 'original-suppression' && call.arm !== 'skill').length,
+    0,
+  );
 
-  it('preserves the old 67-call default plan and its exact argument shape', () => {
-    const ascii = parseAsciiFixture(
-      fixtureText(Array.from({ length: 14 }, (_, index) => asciiTask(index))),
-    );
-    const suppressions = parseSuppressionFixture(suppressionText());
-    const plan = buildCallPlan(ascii, suppressions);
-    assert.equal(plan.length, EXPECTED_MODEL_CALLS);
-    assert.deepEqual(
-      plan.slice(0, 6).map((call) => `${call.taskId}-${call.arm}`),
-      ['A01-hook', 'A01-baseline', 'A01-native', 'A02-baseline', 'A02-native', 'A02-hook'],
-    );
-    assert.deepEqual(
-      parseAsciiEvaluationArguments([
-        'gpt-5.6-luna',
-        'eval/probe',
-        '--development',
-        '--tasks',
-        'A01',
-        '--arms',
-        'native,hook',
-      ]),
-      {
-        model: 'gpt-5.6-luna',
-        outputDirectory: 'eval/probe',
-        development: true,
-        taskIds: ['A01'],
-        arms: ['native', 'hook'],
-      },
-    );
+  assert.deepEqual(
+    plan.slice(0, 4).map((call) => call.id),
+    ['U01-baseline', 'U01-skill', 'U02-skill', 'U02-baseline'],
+  );
+  assert.deepEqual(
+    plan.slice(24, 28).map((call) => call.id),
+    ['A01-baseline', 'A01-skill', 'A02-skill', 'A02-baseline'],
+  );
+  assert.deepEqual(
+    plan.slice(52).map((call) => call.id),
+    Array.from({ length: 8 }, (_, index) => `R${String(index + 13)}-skill`),
+  );
+});
+
+test('paired comparison schedule: uses the ordinary baseline prompt and the native activation line only for skill', () => {
+  const plan = comparisonPlan();
+  const baseline = plan.find((call) => call.id === 'U01-baseline');
+  const skill = plan.find((call) => call.id === 'U01-skill');
+  const suppression = plan.find((call) => call.id === 'R13-skill');
+  assert.ok(baseline);
+  assert.ok(skill);
+  assert.ok(suppression);
+  assert.equal(baseline.nativeActivation, null);
+  assert.equal(baseline.prompt.startsWith(NATIVE_INVOCATION_PREFIX), false);
+  assert.equal(skill.nativeActivation, 'explicit');
+  assert.equal(skill.prompt, `${NATIVE_INVOCATION_PREFIX}\n\n${baseline.prompt}`);
+  assert.equal(suppression.prompt, `${NATIVE_INVOCATION_PREFIX}\n\nOriginal prompt 13`);
+  assert.equal(suppression.maxColumns, null);
+});
+
+test('paired comparison schedule: binds the actual nested cache path only to skill calls, including suppression', () => {
+  const plan = comparisonPlan();
+  const file = '.codex/plugins/cache/feynman/feynman/2.1.1/skills/feynman/SKILL.md';
+  const calls = bindSkillRead(plan, file);
+  assert.equal(calls.filter((c) => c.prompt.includes('cat ' + file)).length, 34);
+  for (const [i, call] of calls.entries()) {
+    if (call.arm === 'baseline') assert.equal(call, plan[i]);
+    else assert.ok(call.prompt.startsWith(NATIVE_INVOCATION_PREFIX));
+  }
+  assert.throws(() => bindSkillRead(plan, '.codex/../SKILL.md'), /Invalid comparison/u);
+});
+
+test('paired comparison schedule: selects only baseline and skill for the comparison', () => {
+  const plan = comparisonPlan();
+  const selected = selectComparisonCalls(plan, ['U01', 'R13'], ['skill']);
+  assert.deepEqual(
+    selected.map((call) => call.id),
+    ['U01-skill', 'R13-skill'],
+  );
+  assert.throws(() => selectComparisonCalls(plan, [], ['hook']), /baseline and skill/u);
+});
+
+test('paired comparison schedule: parses the comparison flag and refuses non-comparison arms', () => {
+  const baseArgs = ['gpt', 'out', '--development'];
+  assert.deepEqual(parseAsciiEvaluationArguments([...baseArgs, '--comparison']), {
+    model: 'gpt',
+    outputDirectory: 'out',
+    development: true,
+    taskIds: [],
+    arms: [],
+    comparison: true,
   });
+  assert.equal(
+    parseAsciiEvaluationArguments([...baseArgs, '--mode', 'comparison']).comparison,
+    true,
+  );
+  assert.throws(
+    () => parseAsciiEvaluationArguments([...baseArgs, '--comparison', '--arms', 'native']),
+    /baseline and skill/u,
+  );
+  assert.throws(
+    () => parseAsciiEvaluationArguments([...baseArgs, '--arms', 'skill']),
+    /comparison mode/u,
+  );
+});
+
+test('paired comparison schedule: preserves the old 67-call default plan and its exact argument shape', () => {
+  const ascii = parseAsciiFixture(
+    fixtureText(Array.from({ length: 14 }, (_, index) => asciiTask(index))),
+  );
+  const suppressions = parseSuppressionFixture(suppressionText());
+  const plan = buildCallPlan(ascii, suppressions);
+  assert.equal(plan.length, EXPECTED_MODEL_CALLS);
+  assert.deepEqual(
+    plan.slice(0, 6).map((call) => `${call.taskId}-${call.arm}`),
+    ['A01-hook', 'A01-baseline', 'A01-native', 'A02-baseline', 'A02-native', 'A02-hook'],
+  );
+  assert.deepEqual(parseAsciiEvaluationArguments(SAMPLE_PROBE_ARGS), EXPECTED_SAMPLE_PROBE);
 });

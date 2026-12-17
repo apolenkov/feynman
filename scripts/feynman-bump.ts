@@ -1,9 +1,14 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWrite } from '../bin/adapters/fs.ts';
+import { errorMessage } from './cleanup-error.ts';
+import {
+  runWithExitCode,
+  type ScriptCommandResult,
+  spawnScriptCommand,
+} from './command-helpers.ts';
 import {
   type PlannedWrite,
   planReleaseWrites,
@@ -40,13 +45,7 @@ export interface BumpOptions {
 export type BumpArguments =
   BumpOptions | { readonly kind: 'error'; readonly messages: readonly [string, string] };
 
-export interface CommandResult {
-  readonly status: number | null;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly error: Error | undefined;
-  readonly signal: NodeJS.Signals | null;
-}
+export type CommandResult = ScriptCommandResult;
 
 export interface BumpEnvironment {
   readonly readFile: (relativePath: string) => string;
@@ -84,31 +83,36 @@ function commandOutput(result: CommandResult): string {
 function processFailure(result: CommandResult): string | null {
   if (result.error !== undefined) return result.error.message;
   if (result.signal !== null) return `terminated by signal ${result.signal}`;
-  if (result.status !== 0) return `exit ${result.status ?? 'unavailable'}`;
+  if (result.status !== 0) return `exit ${String(result.status ?? 'unavailable')}`;
   return null;
 }
 
-function runChecked(
-  environment: BumpEnvironment,
-  command: string,
-  args: readonly string[],
-  failure: string,
-): string {
-  const result = environment.run(command, args);
+interface CheckedCommandSpec {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly failure: string;
+}
+
+function runChecked(environment: BumpEnvironment, spec: CheckedCommandSpec): string {
+  const result = environment.run(spec.command, spec.args);
   const detail = processFailure(result);
   if (detail !== null) {
     environment.writeError(commandOutput(result));
-    throw new Error(`${failure} (${detail})`);
+    throw new Error(`${spec.failure} (${detail})`);
   }
   return result.stdout.trim();
 }
 
 function git(environment: BumpEnvironment, args: readonly string[]): string {
-  return runChecked(environment, 'git', args, `git ${args.join(' ')} failed`);
+  return runChecked(environment, { command: 'git', args, failure: `git ${args.join(' ')} failed` });
 }
 
 function npmRun(environment: BumpEnvironment, script: string): string {
-  return runChecked(environment, 'npm', ['run', '--silent', script], `npm run ${script} failed`);
+  return runChecked(environment, {
+    command: 'npm',
+    args: ['run', '--silent', script],
+    failure: `npm run ${script} failed`,
+  });
 }
 
 function preflight(options: BumpOptions, environment: BumpEnvironment): void {
@@ -189,34 +193,21 @@ function commitRelease(environment: BumpEnvironment, message: string): string {
   return sha;
 }
 
-/* eslint-disable-next-line max-lines-per-function -- Snapshot, restore, Git and npm execution stay
-   with executeBump per target-architecture; rollback is characterized. Test:
-   tests/bump-lifecycle.test.ts. */
-export function executeBump(options: BumpOptions, environment: BumpEnvironment): void {
-  preflight(options, environment);
-  const snapshots = options.dryRun ? null : snapshotReleaseFiles(environment);
-  const packageJson =
-    snapshots === null
-      ? environment.readFile('package.json')
-      : snapshotContents(snapshots, 'package.json');
-  const current = readManifestVersion(packageJson, 'package.json');
-  const target = resolveTarget(options.versionRequest, current);
-  if (target === current) throw new Error(`already at ${current}`);
-  environment.log(`bumping ${current} → ${target}${options.dryRun ? ' (dry-run)' : ''}`);
+const PACKAGE_MANIFEST = 'package.json';
 
-  if (options.dryRun) {
-    VERSION_MANIFESTS.forEach((relativePath) => {
-      environment.log(`  would update ${relativePath}`);
-    });
-    environment.log('  would update package-lock.json');
-    environment.log('  would regenerate CHANGELOG.md and run full CI');
-    return;
-  }
+function logDryRunPlan(environment: BumpEnvironment): void {
+  VERSION_MANIFESTS.forEach((relativePath) => {
+    environment.log(`  would update ${relativePath}`);
+  });
+  environment.log('  would update package-lock.json');
+  environment.log('  would regenerate CHANGELOG.md and run full CI');
+}
 
-  if (snapshots === null) throw new Error('release snapshots unavailable');
-  const plans = planReleaseWrites(snapshots, target);
-  prepareRelease(plans, snapshots, environment);
-
+function runGitReleaseActions(
+  options: BumpOptions,
+  target: string,
+  environment: BumpEnvironment,
+): string | null {
   const commitMessage = `chore(release): v${target}`;
   const releaseCommit = options.commit ? commitRelease(environment, commitMessage) : null;
   if (options.tag) {
@@ -228,19 +219,27 @@ export function executeBump(options: BumpOptions, environment: BumpEnvironment):
     git(environment, ['push', 'origin', 'main']);
     git(environment, ['push', 'origin', `v${target}`]);
   }
+  return releaseCommit;
+}
 
+function logNextReleaseSteps(
+  options: BumpOptions,
+  summary: Readonly<{ target: string; releaseCommit: string | null }>,
+  environment: BumpEnvironment,
+): void {
+  const { target, releaseCommit } = summary;
   environment.log('\ndone. next:');
   if (releaseCommit === null) {
     environment.log(`  review the prepared v${target} release files, then run:`);
     environment.log(`  git add ${RELEASE_FILES.join(' ')}`);
-    environment.log(`  git commit -m "${commitMessage}"`);
+    environment.log(`  git commit -m "chore(release): v${target}"`);
   }
   if (!options.tag) {
-    environment.log(
+    const tagHint =
       releaseCommit === null
         ? `  once the v${target} release commit is at the tip of main, tag it:`
-        : `  once the v${target} release commit is on main, tag it explicitly:`,
-    );
+        : `  once the v${target} release commit is on main, tag it explicitly:`;
+    environment.log(tagHint);
     environment.log(`  git tag -a v${target} -m v${target} ${releaseCommit ?? 'main'}`);
   }
   if (!options.push) {
@@ -253,19 +252,32 @@ export function executeBump(options: BumpOptions, environment: BumpEnvironment):
   environment.log(`  https://github.com/apolenkov/feynman/releases/tag/v${target}`);
 }
 
+export function executeBump(options: BumpOptions, environment: BumpEnvironment): void {
+  preflight(options, environment);
+  const snapshots = options.dryRun ? null : snapshotReleaseFiles(environment);
+  const packageJson =
+    snapshots === null
+      ? environment.readFile(PACKAGE_MANIFEST)
+      : snapshotContents(snapshots, PACKAGE_MANIFEST);
+  const current = readManifestVersion(packageJson, PACKAGE_MANIFEST);
+  const target = resolveTarget(options.versionRequest, current);
+  if (target === current) throw new Error(`already at ${current}`);
+  environment.log(`bumping ${current} → ${target}${options.dryRun ? ' (dry-run)' : ''}`);
+  if (snapshots === null) {
+    logDryRunPlan(environment);
+    return;
+  }
+  prepareRelease(planReleaseWrites(snapshots, target), snapshots, environment);
+  const releaseCommit = runGitReleaseActions(options, target, environment);
+  logNextReleaseSteps(options, { target, releaseCommit }, environment);
+}
+
 export function runSystemCommand(
   command: string,
   args: readonly string[],
   root: string,
 ): CommandResult {
-  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8' });
-  return {
-    status: result.status,
-    stdout: result.stdout || '',
-    stderr: result.stderr || '',
-    error: result.error,
-    signal: result.signal,
-  };
+  return spawnScriptCommand(command, args, { cwd: root, encoding: 'utf8' });
 }
 
 export function createBumpEnvironment(
@@ -287,10 +299,6 @@ export function createBumpEnvironment(
   };
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function bumpExitCode(
   argv: readonly string[] = process.argv.slice(2),
   environment: BumpEnvironment = createBumpEnvironment(DEFAULT_ROOT),
@@ -302,23 +310,16 @@ export function bumpExitCode(
     });
     return 2;
   }
-  try {
+  return runWithExitCode(() => {
     executeBump(parsed, environment);
-    return 0;
-  } catch (error) {
-    console.error('error:', errorMessage(error));
-    return 1;
-  }
+  });
 }
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary assigns the validated command
-   outcome to process status. Test: tests/maintenance-scripts.test.ts. */
 export function bumpMain(
   argv: readonly string[] = process.argv.slice(2),
   environment: BumpEnvironment = createBumpEnvironment(DEFAULT_ROOT),
 ): void {
   process.exitCode = bumpExitCode(argv, environment);
 }
-/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) bumpMain();

@@ -1,0 +1,7 @@
+{
+  "scripts": ["format", "lint", "typecheck", "layers", "ls-lint", "unused", "copies", "spell"],
+  "hooks": {
+    "pre-commit": ["format", "lint", "typecheck", "ls-lint", "spell"],
+    "pre-push": ["format", "lint", "typecheck", "layers", "ls-lint", "unused", "copies", "spell"]
+  }
+}

@@ -1,24 +1,23 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { errorFromUnknown } from './cleanup-error.ts';
+import {
+  commandDidFail,
+  formatCommandFailure,
+  type ScriptCommandResult,
+  spawnScriptCommand,
+} from './command-helpers.ts';
 
 interface PackedTarball {
   readonly filename: string;
   readonly size: number;
   readonly entryCount: number;
 }
-export interface CommandResult {
-  readonly status: number | null;
-  readonly signal: NodeJS.Signals | null;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly error: Error | undefined;
-}
+export type CommandResult = ScriptCommandResult;
 export type CommandRunner = (
   command: string,
   args: readonly string[],
@@ -37,13 +36,14 @@ function isStringEntry(entry: readonly [string, unknown]): entry is [string, str
   return typeof entry[1] === 'string';
 }
 
+function packedCandidates(parsed: unknown): readonly unknown[] {
+  if (Array.isArray(parsed)) return parsed;
+  return isRecord(parsed) ? Object.values(parsed) : [];
+}
+
 function parsePackedTarball(output: string): PackedTarball {
   const parsed: unknown = JSON.parse(output);
-  const candidates: readonly unknown[] = Array.isArray(parsed)
-    ? parsed
-    : isRecord(parsed)
-      ? Object.values(parsed)
-      : [];
+  const candidates = packedCandidates(parsed);
   const packed = candidates.find(isRecord);
   if (packed === undefined) throw new Error('npm pack output contains no package metadata');
   const filename = packed['filename'];
@@ -55,56 +55,62 @@ function parsePackedTarball(output: string): PackedTarball {
   return { filename, size, entryCount };
 }
 
-function textOutput(value: string | Buffer | null): string {
-  return typeof value === 'string' ? value : (value?.toString() ?? '');
-}
-
 export function runCommand(
   command: string,
   args: readonly string[],
   options: Readonly<{ cwd: string; env: NodeJS.ProcessEnv }>,
 ): CommandResult {
-  const result = spawnSync(command, args, { ...options, encoding: 'utf8' });
-  return {
-    status: result.status,
-    signal: result.signal,
-    stdout: textOutput(result.stdout),
-    stderr: textOutput(result.stderr),
-    error: result.error,
-  };
+  return spawnScriptCommand(command, args, { ...options, encoding: 'utf8' });
 }
 
-function checkedCommand(
-  runner: CommandRunner,
-  command: string,
-  args: readonly string[],
-  options: Readonly<{ cwd: string; env: NodeJS.ProcessEnv }>,
-): string {
-  const result = runner(command, args, options);
-  if (result.status !== 0 || result.error !== undefined || result.signal !== null) {
+const EXECUTABLE_MODE = 0o755;
+const STATIC_ASSETS = [
+  'rules',
+  'docs/lint-rules.md',
+  'docs/lint-rules-structure.md',
+  'examples',
+  '.agents',
+  'plugins',
+  'LICENSE',
+  'README.md',
+  'CHANGELOG.md',
+  'CONTRIBUTING.md',
+  'SECURITY.md',
+  'PRIVACY.md',
+] as const;
+
+interface CheckedCommandSpec {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly env: NodeJS.ProcessEnv;
+}
+
+function checkedCommand(runner: CommandRunner, spec: CheckedCommandSpec): string {
+  const result = runner(spec.command, spec.args, { cwd: spec.cwd, env: spec.env });
+  if (commandDidFail(result)) {
     throw new Error(
-      [
-        `command failed: ${command} ${args.join(' ')}`,
-        result.error?.message ?? '',
-        result.signal === null ? '' : `terminated by signal: ${result.signal}`,
-        result.stdout,
-        result.stderr,
-      ]
-        .filter((part) => part.length > 0)
-        .join('\n'),
+      formatCommandFailure(`command failed: ${spec.command} ${spec.args.join(' ')}`, result),
     );
   }
   return result.stdout;
 }
 
+function copyDirEntry(
+  entry: fs.Dirent,
+  paths: Readonly<{ src: string; dest: string }>,
+  keep: (name: string) => boolean,
+): void {
+  const source = path.join(paths.src, entry.name);
+  const destination = path.join(paths.dest, entry.name);
+  if (entry.isDirectory()) copyDir(source, destination, keep);
+  else fs.copyFileSync(source, destination);
+}
+
 function copyDir(src: string, dest: string, keep: (name: string) => boolean = () => true): void {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (!keep(entry.name)) continue;
-    const source = path.join(src, entry.name);
-    const destination = path.join(dest, entry.name);
-    if (entry.isDirectory()) copyDir(source, destination, keep);
-    else fs.copyFileSync(source, destination);
+    if (keep(entry.name)) copyDirEntry(entry, { src, dest }, keep);
   }
 }
 
@@ -117,6 +123,16 @@ export function declarationImports(text: string): string {
   );
 }
 
+function rewriteLibDeclarations(libDir: string): void {
+  if (!fs.existsSync(libDir)) return;
+  for (const name of fs.readdirSync(libDir, { recursive: true, encoding: 'utf8' })) {
+    if (name.endsWith('.d.ts')) {
+      const file = path.join(libDir, name);
+      fs.writeFileSync(file, declarationImports(fs.readFileSync(file, 'utf8')));
+    }
+  }
+}
+
 // Only lib/ is the API behind package.json main, so only its declarations are shipped.
 export function stageCompiled(buildDir: string, staging: string): void {
   for (const dir of ['hooks', 'bin', 'lib']) {
@@ -124,13 +140,15 @@ export function stageCompiled(buildDir: string, staging: string): void {
     const keep = (name: string): boolean => dir === 'lib' || !name.endsWith('.d.ts');
     if (fs.existsSync(source)) copyDir(source, path.join(staging, dir), keep);
   }
-  const lib = path.join(staging, 'lib');
-  if (!fs.existsSync(lib)) return;
-  for (const name of fs.readdirSync(lib, { recursive: true, encoding: 'utf8' })) {
-    const file = path.join(lib, name);
-    if (name.endsWith('.d.ts'))
-      fs.writeFileSync(file, declarationImports(fs.readFileSync(file, 'utf8')));
-  }
+  rewriteLibDeclarations(path.join(staging, 'lib'));
+}
+
+function mainManifestFields(main: unknown): Readonly<Record<string, string>> {
+  if (typeof main !== 'string') return {};
+  return {
+    main: main.replace(/\.ts$/, '.js'),
+    ...(main.endsWith('.ts') ? { types: main.replace(/\.ts$/, '.d.ts') } : {}),
+  };
 }
 
 export function packageManifest(root: string): Record<string, unknown> {
@@ -143,15 +161,7 @@ export function packageManifest(root: string): Record<string, unknown> {
   const bin = Object.fromEntries(
     entries.map(([name, value]) => [name, value.replace(/\.ts$/, '.js')]),
   );
-  const main = parsed['main'];
-  return {
-    ...parsed,
-    bin,
-    ...(typeof main === 'string' ? { main: main.replace(/\.ts$/, '.js') } : {}),
-    ...(typeof main === 'string' && main.endsWith('.ts')
-      ? { types: main.replace(/\.ts$/, '.d.ts') }
-      : {}),
-  };
+  return { ...parsed, bin, ...mainManifestFields(parsed['main']) };
 }
 
 function rewriteTs(src: string, dest: string): void {
@@ -164,12 +174,104 @@ function rewriteTs(src: string, dest: string): void {
   fs.writeFileSync(dest, content);
 }
 
-/* eslint-disable feynman/no-local-mutation -- The local catch slot retains the primary failure
-   while finally independently attempts both cleanups; combined errors preserve original
-   diagnostics. Test: tests/packaging-failures.test.ts. */
-/* eslint-disable-next-line max-lines-per-function -- Long failure and cleanup path; the standard
-   keeps try/finally at the operation boundary and extracts private result checks only. Test:
-   tests/packaging-failures.test.ts. */
+function stageAsset(root: string, staging: string, item: string): void {
+  const source = path.join(root, item);
+  if (!fs.existsSync(source)) return;
+  const destination = path.join(staging, item);
+  if (item === '.agents') {
+    fs.cpSync(source, destination, {
+      recursive: true,
+      filter: (entry) => !path.matchesGlob(path.relative(source, entry), 'skills/openspec-*'),
+    });
+    return;
+  }
+  if (fs.statSync(source).isDirectory()) copyDir(source, destination);
+  else fs.cpSync(source, destination); // creates docs/ for the lint rules reference
+}
+
+function stageShellScripts(root: string, staging: string): void {
+  for (const script of ['install.sh', 'uninstall.sh']) {
+    const source = path.join(root, script);
+    if (fs.existsSync(source)) {
+      const destination = path.join(staging, script);
+      rewriteTs(source, destination);
+      fs.chmodSync(destination, EXECUTABLE_MODE);
+    }
+  }
+}
+
+interface PackPaths {
+  readonly root: string;
+  readonly staging: string;
+  readonly buildDir: string;
+  readonly dist: string;
+}
+
+function stageBuildDirectory(runner: CommandRunner, paths: PackPaths): void {
+  checkedCommand(runner, {
+    command: 'npx',
+    args: ['tsc', '--project', path.join(paths.root, 'tsconfig.build.json')],
+    cwd: paths.root,
+    env: { ...process.env },
+  });
+  stageCompiled(paths.buildDir, paths.staging);
+  for (const item of STATIC_ASSETS) stageAsset(paths.root, paths.staging, item);
+  fs.writeFileSync(
+    path.join(paths.staging, 'package.json'),
+    `${JSON.stringify(packageManifest(paths.root), null, 2)}\n`,
+  );
+  stageShellScripts(paths.root, paths.staging);
+}
+
+function packStagedTarball(runner: CommandRunner, paths: PackPaths, npmCache: string): string {
+  stageBuildDirectory(runner, paths);
+  fs.rmSync(paths.dist, { recursive: true, force: true });
+  fs.mkdirSync(paths.dist, { recursive: true });
+  const output = checkedCommand(runner, {
+    command: 'npm',
+    args: ['pack', '--pack-destination', paths.dist, '--json'],
+    cwd: paths.staging,
+    env: { ...process.env, NO_COLOR: '1', npm_config_cache: npmCache },
+  });
+  const packed = parsePackedTarball(output);
+  const tarball = path.join(paths.dist, packed.filename);
+  if (!fs.existsSync(tarball)) throw new Error(`expected tarball missing: ${tarball}`);
+  fs.writeFileSync(path.join(paths.dist, 'TARBALL.txt'), `${path.relative(paths.root, tarball)}\n`);
+  console.log(
+    `built ${path.relative(paths.root, tarball)} (${String(packed.size)} bytes, ${String(packed.entryCount)} files)`,
+  );
+  return tarball;
+}
+
+function removeDirectoryError(target: string): Error[] {
+  try {
+    fs.rmSync(target, { recursive: true, force: true });
+    return [];
+  } catch (error) {
+    return [errorFromUnknown(error)];
+  }
+}
+
+function cleanupFailureError(
+  cleanupErrors: readonly Error[],
+  primaryError: Error | undefined,
+): AggregateError {
+  if (primaryError === undefined) {
+    return new AggregateError(cleanupErrors, 'failed to clean packaging temporary directories');
+  }
+  return new AggregateError(
+    [primaryError, ...cleanupErrors],
+    `${errorMessage(primaryError)}; cleanup also failed`,
+    { cause: primaryError },
+  );
+}
+
+function finalizeBuildCleanup(targets: readonly string[], primaryError: Error | undefined): void {
+  const cleanupErrors = targets.flatMap(removeDirectoryError);
+  if (cleanupErrors.length > 0) throw cleanupFailureError(cleanupErrors, primaryError);
+  if (primaryError !== undefined) throw primaryError;
+}
+
 export function buildPackage(options: Readonly<BuildPackageOptions> = {}): string {
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const temporaryRoot = options.temporaryRoot ?? os.tmpdir();
@@ -182,90 +284,17 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
   let primaryError: Error | undefined;
   let tarball = '';
   try {
-    checkedCommand(runner, 'npx', ['tsc', '--project', path.join(root, 'tsconfig.build.json')], {
-      cwd: root,
-      env: { ...process.env },
-    });
-    stageCompiled(buildDir, staging);
-    for (const item of [
-      'rules',
-      'docs/lint-rules.md',
-      'docs/lint-rules-structure.md',
-      'examples',
-      '.agents',
-      'plugins',
-      'LICENSE',
-      'README.md',
-      'CHANGELOG.md',
-      'CONTRIBUTING.md',
-      'SECURITY.md',
-      'PRIVACY.md',
-    ]) {
-      const source = path.join(root, item);
-      if (!fs.existsSync(source)) continue;
-      const destination = path.join(staging, item);
-      if (item === '.agents') {
-        fs.cpSync(source, destination, {
-          recursive: true,
-          filter: (entry) => !path.matchesGlob(path.relative(source, entry), 'skills/openspec-*'),
-        });
-      } else if (fs.statSync(source).isDirectory()) copyDir(source, destination);
-      else fs.cpSync(source, destination); // creates docs/ for the lint rules reference
-    }
-    fs.writeFileSync(
-      path.join(staging, 'package.json'),
-      `${JSON.stringify(packageManifest(root), null, 2)}\n`,
-    );
-    for (const script of ['install.sh', 'uninstall.sh']) {
-      const source = path.join(root, script);
-      if (!fs.existsSync(source)) continue;
-      const destination = path.join(staging, script);
-      rewriteTs(source, destination);
-      fs.chmodSync(destination, 0o755);
-    }
-    fs.rmSync(dist, { recursive: true, force: true });
-    fs.mkdirSync(dist, { recursive: true });
-    const output = checkedCommand(runner, 'npm', ['pack', '--pack-destination', dist, '--json'], {
-      cwd: staging,
-      env: { ...process.env, NO_COLOR: '1', npm_config_cache: npmCache },
-    });
-    const packed = parsePackedTarball(output);
-    tarball = path.join(dist, packed.filename);
-    if (!fs.existsSync(tarball)) throw new Error(`expected tarball missing: ${tarball}`);
-    fs.writeFileSync(path.join(dist, 'TARBALL.txt'), `${path.relative(root, tarball)}\n`);
-    console.log(
-      `built ${path.relative(root, tarball)} (${packed.size} bytes, ${packed.entryCount} files)`,
-    );
+    tarball = packStagedTarball(runner, { root, staging, buildDir, dist }, npmCache);
   } catch (error) {
     primaryError = errorFromUnknown(error);
   }
-  const cleanupErrors = [staging, buildDir].flatMap((target): Error[] => {
-    try {
-      fs.rmSync(target, { recursive: true, force: true });
-      return [];
-    } catch (error) {
-      return [errorFromUnknown(error)];
-    }
-  });
-  if (cleanupErrors.length > 0) {
-    throw new AggregateError(
-      primaryError === undefined ? cleanupErrors : [primaryError, ...cleanupErrors],
-      primaryError === undefined
-        ? 'failed to clean packaging temporary directories'
-        : `${errorMessage(primaryError)}; cleanup also failed`,
-      { cause: primaryError },
-    );
-  }
-  if (primaryError !== undefined) throw primaryError;
+  finalizeBuildCleanup([staging, buildDir], primaryError);
   return tarball;
 }
-/* eslint-enable feynman/no-local-mutation */
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary records failure only after build
-   cleanup has completed. Test: tests/packaging-behavior.test.ts. */
 export function buildPackageMain(options: Readonly<BuildPackageOptions> = {}): void {
   try {
     buildPackage(options);
@@ -274,7 +303,6 @@ export function buildPackageMain(options: Readonly<BuildPackageOptions> = {}): v
     process.exitCode = 1;
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   buildPackageMain();

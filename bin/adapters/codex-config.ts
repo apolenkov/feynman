@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { atomicWrite } from './fs.ts';
+import { atomicWrite, errorCode } from './fs.ts';
 import { reconcileState, statePaths } from './state-store.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -64,12 +64,6 @@ export function fatal(message: string): never {
 // unparseable" (a trailing comma, a comment, or a truncated write). Returning {}
 // in the latter case would silently DESTROY the user's settings on the next
 // write, so we refuse and exit instead.
-function errorCode(error: unknown): string | undefined {
-  return error instanceof Error && 'code' in error && typeof error.code === 'string'
-    ? error.code
-    : undefined;
-}
-
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -178,59 +172,109 @@ export function hasAnyFeynmanHook(settings: ValidatedCodexConfig): boolean {
   );
 }
 
-/** Read literal shell words without executing expansions or accepting compound commands. */
-/* eslint-disable feynman/no-local-mutation -- Owned lexical state and word buffer scan literal
-   shell quoting and escapes once; no command execution or caller object mutation. Test:
-   tests/hook-command.test.ts. */
-function literalShellWords(command: string): string[] | null {
-  const words: string[] = [];
-  let word = '';
-  let quote: string | null = null;
-  let escaped = false;
-  let started = false;
-  for (const character of command.trim()) {
-    if (escaped) {
-      if (quote === '"' && !'$`"\\\n'.includes(character)) word += '\\';
-      if (character !== '\n') word += character;
-      escaped = false;
-      continue;
-    }
-    if (quote === "'") {
-      if (character === "'") quote = null;
-      else word += character;
-      continue;
-    }
-    if (character === '\\') {
-      escaped = true;
-      started = true;
-      continue;
-    }
-    if (quote === '"') {
-      if (character === '"') quote = null;
-      else if ('$`'.includes(character)) return null;
-      else word += character;
-      continue;
-    }
-    if (character === "'" || character === '"') {
-      quote = character;
-      started = true;
-      continue;
-    }
-    if ('$`;&|<>(){}*?[]~\n\r'.includes(character)) return null;
-    if (/\s/.test(character)) {
-      if (started) words.push(word);
-      word = '';
-      started = false;
-    } else {
-      word += character;
-      started = true;
-    }
-  }
-  if (quote !== null || escaped) return null;
-  if (started) words.push(word);
-  return words;
+interface ShellWordState {
+  readonly words: readonly string[];
+  readonly word: string;
+  readonly quote: "'" | '"' | null;
+  readonly escaped: boolean;
+  readonly started: boolean;
 }
-/* eslint-enable feynman/no-local-mutation */
+
+const INITIAL_SHELL_WORD_STATE: ShellWordState = {
+  words: [],
+  word: '',
+  quote: null,
+  escaped: false,
+  started: false,
+};
+
+const DOUBLE_QUOTE_ESCAPABLE = '$`"\\\n';
+const DISALLOWED_UNQUOTED_SHELL_CHARS = '$`;&|<>(){}*?[]~\n\r';
+const ENV_ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
+
+function flushShellWord(state: ShellWordState): ShellWordState {
+  return {
+    ...state,
+    words: state.started ? [...state.words, state.word] : state.words,
+    word: '',
+    started: false,
+  };
+}
+
+function stepEscapedChar(state: ShellWordState, character: string): ShellWordState {
+  const prefix = state.quote === '"' && !DOUBLE_QUOTE_ESCAPABLE.includes(character) ? '\\' : '';
+  const suffix = character === '\n' ? '' : character;
+  return { ...state, word: state.word + prefix + suffix, escaped: false };
+}
+
+function stepSingleQuotedChar(state: ShellWordState, character: string): ShellWordState {
+  if (character === "'") return { ...state, quote: null };
+  return { ...state, word: state.word + character };
+}
+
+function stepDoubleQuotedChar(state: ShellWordState, character: string): ShellWordState | null {
+  if (character === '"') return { ...state, quote: null };
+  if ('$`'.includes(character)) return null;
+  return { ...state, word: state.word + character };
+}
+
+function stepUnquotedChar(state: ShellWordState, character: string): ShellWordState | null {
+  if (character === "'" || character === '"') {
+    return { ...state, quote: character, started: true };
+  }
+  if (DISALLOWED_UNQUOTED_SHELL_CHARS.includes(character)) return null;
+  if (/\s/.test(character)) return flushShellWord(state);
+  return { ...state, word: state.word + character, started: true };
+}
+
+function stepShellWord(state: ShellWordState, character: string): ShellWordState | null {
+  if (state.escaped) return stepEscapedChar(state, character);
+  if (state.quote === "'") return stepSingleQuotedChar(state, character);
+  if (character === '\\') return { ...state, escaped: true, started: true };
+  if (state.quote === '"') return stepDoubleQuotedChar(state, character);
+  return stepUnquotedChar(state, character);
+}
+
+/** Read literal shell words without executing expansions or accepting compound commands. */
+function literalShellWords(command: string): readonly string[] | null {
+  let state: ShellWordState | null = INITIAL_SHELL_WORD_STATE;
+  for (const character of command.trim()) {
+    state = stepShellWord(state, character);
+    if (state === null) return null;
+  }
+  if (state.quote !== null || state.escaped) return null;
+  return flushShellWord(state).words;
+}
+
+export interface LiteralShellCommand {
+  readonly env: Readonly<Record<string, string>>;
+  readonly executable: string;
+  readonly args: readonly string[];
+}
+
+function parseEnvPrefix(words: readonly string[]): {
+  readonly env: Readonly<Record<string, string>>;
+  readonly offset: number;
+} {
+  const env: Record<string, string> = {};
+  let offset = 0;
+  for (const word of words) {
+    const match = ENV_ASSIGNMENT.exec(word);
+    if (match?.[1] === undefined || match[2] === undefined) break;
+    env[match[1]] = match[2];
+    offset += 1;
+  }
+  return { env, offset };
+}
+
+export function parseLiteralShellCommand(command: string): LiteralShellCommand | null {
+  const words = literalShellWords(command);
+  if (words === null || words.length === 0) return null;
+  const { env, offset } = parseEnvPrefix(words);
+  const executable = words[offset];
+  if (executable === undefined) return null;
+  return { env, executable, args: words.slice(offset + 1) };
+}
 
 export function extractHookScriptPath(command: string, scriptName: string): string | null {
   const words = literalShellWords(command);

@@ -27,10 +27,13 @@ function attemptCleanup(cleanup: () => void): Error | undefined {
 export function finishCleanup(
   primaryError: Error | undefined,
   cleanup: () => void,
-  describe: (error: Error) => string,
-  label: string,
-  includeCleanupDetail: boolean,
+  ...rest: readonly [
+    describe: (error: Error) => string,
+    label: string,
+    includeCleanupDetail: boolean,
+  ]
 ): void {
+  const [describe, label, includeCleanupDetail] = rest;
   const cleanupError = attemptCleanup(cleanup);
   if (primaryError === undefined) {
     if (cleanupError === undefined) return;

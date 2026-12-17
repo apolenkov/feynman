@@ -45,6 +45,24 @@ for (const mode of [0o640, 0o666]) {
   });
 }
 
+function assertAtomicWriteFaultPreserves(
+  root: string,
+  target: string,
+  method: 'writeFileSync' | 'fsyncSync' | 'renameSync',
+): void {
+  const failure = mock.method(fs, method, () => {
+    throw new Error('simulated disk failure');
+  });
+  try {
+    assert.throws(() => {
+      atomicWrite(target, '{"replacement":true}');
+    }, /simulated disk failure/);
+  } finally {
+    failure.mock.restore();
+  }
+  assert.deepEqual(fs.readdirSync(root), ['hooks.json']);
+}
+
 it('preserves user bytes and cleans staging after write, sync, or rename failure', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-atomic-'));
   const target = path.join(root, 'hooks.json');
@@ -52,18 +70,8 @@ it('preserves user bytes and cleans staging after write, sync, or rename failure
   try {
     fs.writeFileSync(target, original);
     for (const method of ['writeFileSync', 'fsyncSync', 'renameSync'] as const) {
-      const failure = mock.method(fs, method, () => {
-        throw new Error('simulated disk failure');
-      });
-      try {
-        assert.throws(() => {
-          atomicWrite(target, '{"replacement":true}');
-        }, /simulated disk failure/);
-      } finally {
-        failure.mock.restore();
-      }
+      assertAtomicWriteFaultPreserves(root, target, method);
       assert.equal(fs.readFileSync(target, 'utf8'), original);
-      assert.deepEqual(fs.readdirSync(root), ['hooks.json']);
     }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, it } from 'node:test';
+import { test } from 'node:test';
 
 import {
   buildCallPlan,
@@ -16,6 +16,7 @@ import {
 } from '../scripts/ascii-comparison-plan.ts';
 import { newManifest, sourceFileHashes } from '../scripts/ascii-evidence.ts';
 import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
+import { STANDARD_NATIVE_ACTIVATION } from './helpers/ascii-transport.ts';
 
 const ROOT = path.join(import.meta.dirname, '..');
 
@@ -63,40 +64,32 @@ function manifest(
   });
 }
 
-describe('manifest activation per mode', () => {
-  const asciiTasks = parseAsciiFixture(readAsciiFixture(ROOT));
-  const suppressionTasks = parseSuppressionFixture(readFixture('evals', 'evals.json'));
+const asciiTasks = parseAsciiFixture(readAsciiFixture(ROOT));
 
-  it('records every U and A skill call of the comparison as explicitly activated', () => {
-    const unseenTasks = parseUnseenFixture(unseenFixtureText());
-    const plan = buildComparisonCallPlan(unseenTasks, asciiTasks, suppressionTasks);
-    assert.deepEqual(manifest(plan, true).nativeActivation, {
-      explicitMainTaskIds: [...UNSEEN_TASK_IDS, ...asciiTasks.map((task) => task.id)],
-      automaticMainTaskIds: [],
-      suppression: 'explicit',
-    });
-  });
+const suppressionTasks = parseSuppressionFixture(readFixture('evals', 'evals.json'));
 
-  it('records only the skill arm as the source of explicit comparison activation', () => {
-    const unseenTasks = parseUnseenFixture(unseenFixtureText());
-    const plan = buildComparisonCallPlan(unseenTasks, asciiTasks, suppressionTasks);
-    const baselineOnly = plan.filter((call) => call.arm === 'baseline');
-    assert.deepEqual(manifest(baselineOnly, true).nativeActivation, {
-      explicitMainTaskIds: [],
-      automaticMainTaskIds: [],
-      suppression: 'explicit',
-    });
+test('manifest activation per mode: records every U and A skill call of the comparison as explicitly activated', () => {
+  const unseenTasks = parseUnseenFixture(unseenFixtureText());
+  const plan = buildComparisonCallPlan(unseenTasks, asciiTasks, suppressionTasks);
+  assert.deepEqual(manifest(plan, true).nativeActivation, {
+    explicitMainTaskIds: [...UNSEEN_TASK_IDS, ...asciiTasks.map((task) => task.id)],
+    automaticMainTaskIds: [],
+    suppression: 'explicit',
   });
+});
 
-  it('keeps the standard 67-call activation untouched', () => {
-    const plan = buildCallPlan(asciiTasks, suppressionTasks);
-    assert.deepEqual(manifest(plan, false).nativeActivation, {
-      explicitMainTaskIds: Array.from(
-        { length: 10 },
-        (_, index) => `A${String(index + 1).padStart(2, '0')}`,
-      ),
-      automaticMainTaskIds: ['A11', 'A12', 'A13', 'A14'],
-      suppression: 'explicit',
-    });
+test('manifest activation per mode: records only the skill arm as the source of explicit comparison activation', () => {
+  const unseenTasks = parseUnseenFixture(unseenFixtureText());
+  const plan = buildComparisonCallPlan(unseenTasks, asciiTasks, suppressionTasks);
+  const baselineOnly = plan.filter((call) => call.arm === 'baseline');
+  assert.deepEqual(manifest(baselineOnly, true).nativeActivation, {
+    explicitMainTaskIds: [],
+    automaticMainTaskIds: [],
+    suppression: 'explicit',
   });
+});
+
+test('manifest activation per mode: keeps the standard 67-call activation untouched', () => {
+  const plan = buildCallPlan(asciiTasks, suppressionTasks);
+  assert.deepEqual(manifest(plan, false).nativeActivation, STANDARD_NATIVE_ACTIVATION);
 });

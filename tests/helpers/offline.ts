@@ -10,16 +10,25 @@ const offlineCodes = new Set([
   'UND_ERR_CONNECT_TIMEOUT',
 ]);
 
+function isOfflineObject(value: object): boolean {
+  if ('name' in value && (value.name === 'TimeoutError' || value.name === 'AbortError')) {
+    return true;
+  }
+  return 'code' in value && typeof value.code === 'string' && offlineCodes.has(value.code);
+}
+
+function nextErrorObject(value: unknown, seen: Set<object>): object | undefined {
+  if (typeof value !== 'object' || value === null || seen.has(value)) return undefined;
+  seen.add(value);
+  return value;
+}
+
 function isOfflineError(error: unknown): boolean {
   const seen = new Set<object>();
-  let current = error;
-  while (typeof current === 'object' && current !== null && !seen.has(current)) {
-    seen.add(current);
-    if ('name' in current && (current.name === 'TimeoutError' || current.name === 'AbortError'))
-      return true;
-    if ('code' in current && typeof current.code === 'string' && offlineCodes.has(current.code))
-      return true;
-    current = 'cause' in current ? current.cause : undefined;
+  let current = nextErrorObject(error, seen);
+  while (current !== undefined) {
+    if (isOfflineObject(current)) return true;
+    current = 'cause' in current ? nextErrorObject(current.cause, seen) : undefined;
   }
   return false;
 }

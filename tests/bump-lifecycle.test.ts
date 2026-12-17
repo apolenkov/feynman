@@ -51,19 +51,20 @@ const commands = [
   ['git', 'push', 'origin', 'v1.3.0'],
 ];
 
-function releaseFixture(t: TestContext, interrupt?: 'changelog' | 'ci' | 'tag') {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bump-trace-'));
-  t.after(() => {
-    fs.rmSync(root, { recursive: true, force: true });
-  });
-  fs.mkdirSync(path.dirname(path.join(root, plugin)), { recursive: true });
-  for (const [file, bytes] of Object.entries(originals))
-    fs.writeFileSync(path.join(root, file), bytes);
-  const calls: string[][] = [];
-  const errors: string[] = [];
+function runnerStdout(args: readonly string[]): string {
+  if (args.includes('--abbrev-ref')) return 'main\n';
+  if (args.includes('--short')) return 'abc123\n';
+  return '';
+}
+
+function createFakeBumpRunner(
+  root: string,
+  calls: string[][],
+  interrupt?: 'changelog' | 'ci' | 'tag',
+): BumpRunner {
   const readFiles = () =>
     Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
-  const runner: BumpRunner = (command, args, cwd) => {
+  return (command, args, cwd) => {
     assert.equal(cwd, root);
     calls.push([command, ...args]);
     const action = command === 'git' ? args[0] : args.at(-1);
@@ -78,15 +79,24 @@ function releaseFixture(t: TestContext, interrupt?: 'changelog' | 'ci' | 'tag') 
         stderr: `${action} interrupted\n`,
       };
     }
-    const stdout = args.includes('--abbrev-ref')
-      ? 'main\n'
-      : args.includes('--short')
-        ? 'abc123\n'
-        : '';
-    return { status: 0, signal: null, error: undefined, stdout, stderr: '' };
+    return { status: 0, signal: null, error: undefined, stdout: runnerStdout(args), stderr: '' };
   };
+}
+
+function releaseFixture(t: TestContext, interrupt?: 'changelog' | 'ci' | 'tag') {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bump-trace-'));
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  fs.mkdirSync(path.dirname(path.join(root, plugin)), { recursive: true });
+  for (const [file, bytes] of Object.entries(originals))
+    fs.writeFileSync(path.join(root, file), bytes);
+  const calls: string[][] = [];
+  const errors: string[] = [];
+  const readFiles = () =>
+    Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
   const env = {
-    ...createBumpEnvironment(root, runner),
+    ...createBumpEnvironment(root, createFakeBumpRunner(root, calls, interrupt)),
     log: () => undefined,
     writeError: (message: string) => {
       errors.push(message);

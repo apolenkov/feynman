@@ -1,5 +1,9 @@
 export const EXPECTED_MODEL_CALLS = 67;
 
+const ASCII_TASK_COUNT = 14;
+const ORIGINAL_EVAL_COUNT = 20;
+const SUPPRESSION_TASK_COUNT = 8;
+const FIRST_SUPPRESSION_ID = 13;
 const SETTINGS_TASK_ID = 'A02';
 
 export const NATIVE_INVOCATION_PREFIX = 'Use $feynman for this request.';
@@ -46,45 +50,51 @@ export interface GenerationCall {
   readonly nativeActivation: 'explicit' | 'automatic' | null;
 }
 
+function validateAsciiTask(value: unknown, index: number): AsciiTask {
+  const expectedId = `A${String(index + 1).padStart(2, '0')}`;
+  if (
+    !isRecord(value) ||
+    value['id'] !== expectedId ||
+    typeof value['prompt'] !== 'string' ||
+    value['prompt'].length === 0 ||
+    typeof value['source'] !== 'string' ||
+    value['source'].length === 0 ||
+    typeof value['maxColumns'] !== 'number' ||
+    !Number.isSafeInteger(value['maxColumns']) ||
+    value['maxColumns'] <= 0 ||
+    !Array.isArray(value['facts']) ||
+    value['facts'].length === 0 ||
+    !Array.isArray(value['questions']) ||
+    value['questions'].length === 0
+  ) {
+    throw new Error(`Invalid ASCII transformation task ${expectedId}`);
+  }
+  return {
+    id: expectedId,
+    prompt: value['prompt'],
+    source: value['source'],
+    maxColumns: value['maxColumns'],
+  };
+}
+
 export function parseAsciiFixture(text: string): readonly AsciiTask[] {
   const parsed: unknown = JSON.parse(text);
   if (!isRecord(parsed) || parsed['version'] !== 1 || !Array.isArray(parsed['tasks'])) {
     throw new Error('Invalid evals/ascii-transformation task set: expected version 1 and tasks');
   }
-  if (parsed['tasks'].length !== 14) {
+  if (parsed['tasks'].length !== ASCII_TASK_COUNT) {
     throw new Error('Invalid evals/ascii-transformation task set: expected exactly 14 tasks');
   }
-  return parsed['tasks'].map((value: unknown, index): AsciiTask => {
-    const expectedId = `A${String(index + 1).padStart(2, '0')}`;
-    if (
-      !isRecord(value) ||
-      value['id'] !== expectedId ||
-      typeof value['prompt'] !== 'string' ||
-      value['prompt'].length === 0 ||
-      typeof value['source'] !== 'string' ||
-      value['source'].length === 0 ||
-      typeof value['maxColumns'] !== 'number' ||
-      !Number.isSafeInteger(value['maxColumns']) ||
-      value['maxColumns'] <= 0 ||
-      !Array.isArray(value['facts']) ||
-      value['facts'].length === 0 ||
-      !Array.isArray(value['questions']) ||
-      value['questions'].length === 0
-    ) {
-      throw new Error(`Invalid ASCII transformation task ${expectedId}`);
-    }
-    return {
-      id: expectedId,
-      prompt: value['prompt'],
-      source: value['source'],
-      maxColumns: value['maxColumns'],
-    };
-  });
+  return parsed['tasks'].map(validateAsciiTask);
 }
 
 export function parseSuppressionFixture(text: string): readonly SuppressionTask[] {
   const parsed: unknown = JSON.parse(text);
-  if (!isRecord(parsed) || !Array.isArray(parsed['evals']) || parsed['evals'].length !== 20) {
+  if (
+    !isRecord(parsed) ||
+    !Array.isArray(parsed['evals']) ||
+    parsed['evals'].length !== ORIGINAL_EVAL_COUNT
+  ) {
     throw new Error('Invalid evals/evals.json: expected the frozen 20-task set');
   }
   const selected = parsed['evals'].flatMap((value: unknown): readonly SuppressionTask[] => {
@@ -98,20 +108,26 @@ export function parseSuppressionFixture(text: string): readonly SuppressionTask[
     ) {
       throw new Error('Invalid original suppression task');
     }
-    return [{ id: `R${value['id']}`, prompt: value['prompt'] }];
+    return [{ id: `R${String(value['id'])}`, prompt: value['prompt'] }];
   });
-  if (selected.length !== 8 || selected.some((task, index) => task.id !== `R${index + 13}`)) {
+  if (
+    selected.length !== SUPPRESSION_TASK_COUNT ||
+    selected.some((task, index) => task.id !== `R${String(index + FIRST_SUPPRESSION_ID)}`)
+  ) {
     throw new Error('Invalid evals/evals.json: expected suppression tasks R13-R20');
   }
   return selected;
 }
 
 export function generationPrompt(task: AsciiTask): string {
-  return `${task.prompt}\n\n${task.source}\n\nMaximum diagram width: ${task.maxColumns} display columns. ASCII means ASCII structural marks with source-language Unicode labels permitted. Preserve names and use fenced monospaced text for the visual.`;
+  return `${task.prompt}\n\n${task.source}\n\nMaximum diagram width: ${String(task.maxColumns)} display columns. ASCII means ASCII structural marks with source-language Unicode labels permitted. Preserve names and use fenced monospaced text for the visual.`;
 }
 
+const ASCII_SUITE = 'ascii-transformation';
+const SUPPRESSION_SUITE = 'original-suppression';
+
 function nativeActivation(taskId: string, suite: Suite): 'explicit' | 'automatic' {
-  if (suite === 'original-suppression') return 'explicit';
+  if (suite === SUPPRESSION_SUITE) return 'explicit';
   return EXPLICIT_NATIVE_TASKS.includes(taskId) ? 'explicit' : 'automatic';
 }
 
@@ -130,53 +146,53 @@ export function rotated<T>(values: readonly T[], offset: number): readonly T[] {
   return [...values.slice(start), ...values.slice(0, start)];
 }
 
-/* eslint-disable-next-line max-lines-per-function -- The target architecture retains a pure plan
-   builder. It constructs transformation, suppression and settings schedules, concatenates them in
-   order and checks the total. Test: tests/ascii-evaluation-runner.test.ts. */
-export function buildCallPlan(
-  asciiTasks: readonly AsciiTask[],
+function buildTransformationCalls(asciiTasks: readonly AsciiTask[]): readonly GenerationCall[] {
+  const threeArms: readonly Arm[] = ['baseline', 'native', 'hook'];
+  return asciiTasks.flatMap((task, index) =>
+    rotated(threeArms, index + 2).map((arm): GenerationCall => {
+      const activation = arm === 'native' ? nativeActivation(task.id, ASCII_SUITE) : null;
+      return {
+        id: `${task.id}-${arm}`,
+        taskId: task.id,
+        suite: ASCII_SUITE,
+        arm,
+        prompt: armPrompt(arm, generationPrompt(task), activation),
+        maxColumns: task.maxColumns,
+        setting: null,
+        nativeActivation: activation,
+      };
+    }),
+  );
+}
+
+function buildSuppressionCalls(
   suppressionTasks: readonly SuppressionTask[],
 ): readonly GenerationCall[] {
-  const threeArms: readonly Arm[] = ['baseline', 'native', 'hook'];
   const twoArms: readonly Arm[] = ['native', 'hook'];
-  const transformations = asciiTasks.flatMap((task, index) =>
-    rotated(threeArms, index + 2).map((arm): GenerationCall => ({
-      id: `${task.id}-${arm}`,
-      taskId: task.id,
-      suite: 'ascii-transformation',
-      arm,
-      prompt: armPrompt(
+  return suppressionTasks.flatMap((task, index) =>
+    rotated(twoArms, index).map((arm): GenerationCall => {
+      const activation = arm === 'native' ? nativeActivation(task.id, SUPPRESSION_SUITE) : null;
+      return {
+        id: `${task.id}-${arm}`,
+        taskId: task.id,
+        suite: SUPPRESSION_SUITE,
         arm,
-        generationPrompt(task),
-        arm === 'native' ? nativeActivation(task.id, 'ascii-transformation') : null,
-      ),
-      maxColumns: task.maxColumns,
-      setting: null,
-      nativeActivation: arm === 'native' ? nativeActivation(task.id, 'ascii-transformation') : null,
-    })),
+        prompt: armPrompt(arm, task.prompt, activation),
+        maxColumns: null,
+        setting: null,
+        nativeActivation: activation,
+      };
+    }),
   );
-  const suppressions = suppressionTasks.flatMap((task, index) =>
-    rotated(twoArms, index).map((arm): GenerationCall => ({
-      id: `${task.id}-${arm}`,
-      taskId: task.id,
-      suite: 'original-suppression',
-      arm,
-      prompt: armPrompt(
-        arm,
-        task.prompt,
-        arm === 'native' ? nativeActivation(task.id, 'original-suppression') : null,
-      ),
-      maxColumns: null,
-      setting: null,
-      nativeActivation: arm === 'native' ? nativeActivation(task.id, 'original-suppression') : null,
-    })),
-  );
+}
+
+function buildSettingsMatrixCalls(asciiTasks: readonly AsciiTask[]): readonly GenerationCall[] {
   const settingsTask = asciiTasks.find((task) => task.id === SETTINGS_TASK_ID);
   if (settingsTask === undefined)
     throw new Error(`Missing settings probe task ${SETTINGS_TASK_ID}`);
   const intensities: readonly Intensity[] = ['lite', 'full', 'ultra'];
   const styles: readonly OutputStyle[] = ['short', 'middle', 'full'];
-  const settings = intensities.flatMap((intensity) =>
+  return intensities.flatMap((intensity) =>
     styles.map((outputStyle): GenerationCall => ({
       id: `SET-${intensity}-${outputStyle}`,
       taskId: `SET-${intensity}-${outputStyle}`,
@@ -188,10 +204,20 @@ export function buildCallPlan(
       nativeActivation: null,
     })),
   );
-  const plan = [...transformations, ...suppressions, ...settings];
+}
+
+export function buildCallPlan(
+  asciiTasks: readonly AsciiTask[],
+  suppressionTasks: readonly SuppressionTask[],
+): readonly GenerationCall[] {
+  const plan = [
+    ...buildTransformationCalls(asciiTasks),
+    ...buildSuppressionCalls(suppressionTasks),
+    ...buildSettingsMatrixCalls(asciiTasks),
+  ];
   if (plan.length !== EXPECTED_MODEL_CALLS) {
     throw new Error(
-      `Internal error: expected ${EXPECTED_MODEL_CALLS} model calls, got ${plan.length}`,
+      `Internal error: expected ${String(EXPECTED_MODEL_CALLS)} model calls, got ${String(plan.length)}`,
     );
   }
   return plan;

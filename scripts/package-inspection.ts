@@ -1,10 +1,12 @@
-export interface CommandResult {
-  readonly status: number | null;
-  readonly signal: NodeJS.Signals | null;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly error: Error | undefined;
-}
+import {
+  commandDidFail,
+  formatCommandFailure,
+  type ScriptCommandResult,
+} from './command-helpers.ts';
+
+const PLUGIN_BRAND_COLOR = '#2563EB';
+
+export type CommandResult = ScriptCommandResult;
 
 export interface CommandOptions {
   readonly cwd: string;
@@ -20,107 +22,69 @@ export type ReleaseCommandRunner = (
   options: Readonly<CommandOptions>,
 ) => CommandResult;
 
+export interface TarballTarget {
+  readonly runner: ReleaseCommandRunner;
+  readonly root: string;
+  readonly tarball: string;
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function verifyTarballManifest(
-  runner: ReleaseCommandRunner,
-  root: string,
-  tarball: string,
-  filesField: readonly string[],
-): void {
-  const result = runner('tar', ['-tzf', tarball], { cwd: root, env: { ...process.env } });
-  if (result.status !== 0 || result.error !== undefined || result.signal !== null)
-    throw new Error(
-      [
-        'failed to list tarball contents',
-        result.error?.message ?? '',
-        result.signal === null ? '' : `terminated by signal: ${result.signal}`,
-        result.stderr,
-      ]
-        .filter((part) => part.length > 0)
-        .join('\n'),
-    );
-  const entries = new Set(
-    result.stdout.split('\n').map((e) => e.replace(/^package\//, '').replace(/\/$/, '')),
-  );
-  for (const entry of filesField) {
-    const name = entry.replace(/\/$/, '');
-    if (entry.endsWith('/')) {
-      if (![...entries].some((e) => e === name || e.startsWith(name + '/'))) {
-        throw new Error(`tarball missing files[] directory: ${entry}`);
-      }
-    } else {
-      if (!entries.has(name)) {
-        throw new Error(`tarball missing files[] entry: ${entry}`);
-      }
-    }
+function assertTarballEntryPresent(entries: ReadonlySet<string>, entry: string): void {
+  const name = entry.replace(/\/$/, '');
+  if (entry.endsWith('/')) {
+    const hasPrefix = [...entries].some((item) => item === name || item.startsWith(`${name}/`));
+    if (!hasPrefix) throw new Error(`tarball missing files[] directory: ${entry}`);
+    return;
   }
+  if (!entries.has(name)) throw new Error(`tarball missing files[] entry: ${entry}`);
 }
 
-function readTarballEntry(
-  runner: ReleaseCommandRunner,
-  root: string,
-  tarball: string,
-  entry: string,
-): string {
-  const result = runner('tar', ['-xOf', tarball, `package/${entry}`], {
-    cwd: root,
+export function verifyTarballManifest(target: TarballTarget, filesField: readonly string[]): void {
+  const result = target.runner('tar', ['-tzf', target.tarball], {
+    cwd: target.root,
+    env: { ...process.env },
+  });
+  if (commandDidFail(result))
+    throw new Error(formatCommandFailure('failed to list tarball contents', result, false));
+  const entries = new Set(
+    result.stdout.split('\n').map((entry) => entry.replace(/^package\//, '').replace(/\/$/, '')),
+  );
+  for (const entry of filesField) assertTarballEntryPresent(entries, entry);
+}
+
+function readTarballEntry(target: TarballTarget, entry: string): string {
+  const result = target.runner('tar', ['-xOf', target.tarball, `package/${entry}`], {
+    cwd: target.root,
     env: { ...process.env },
   });
   const { stdout } = result;
-  if (
-    result.status !== 0 ||
-    result.error !== undefined ||
-    result.signal !== null ||
-    stdout.length === 0
-  ) {
+  if (commandDidFail(result) || stdout.length === 0) {
     throw new Error(
-      [
-        `tarball entry missing or unreadable: ${entry}`,
-        result.error?.message ?? '',
-        result.signal === null ? '' : `terminated by signal: ${result.signal}`,
-        result.stderr,
-      ]
-        .filter((part) => part.length > 0)
-        .join('\n'),
+      formatCommandFailure(`tarball entry missing or unreadable: ${entry}`, result, false),
     );
   }
   return stdout;
 }
 
-/** Verify the installable artifact, not merely the source-tree plugin files. */
-export function verifyNativePlugin(
-  runner: ReleaseCommandRunner,
-  root: string,
-  tarball: string,
-  packageVersion: string,
-): void {
-  const manifestValue: unknown = JSON.parse(
-    readTarballEntry(runner, root, tarball, 'plugins/feynman/.codex-plugin/plugin.json'),
-  );
+function verifyNativeManifest(manifestValue: unknown, packageVersion: string): void {
   if (!isRecord(manifestValue))
     throw new Error('packed native Codex plugin manifest must contain an object');
-  const manifest = manifestValue;
-  const interfaceMeta = manifest['interface'];
-  if (
-    manifest['name'] !== 'feynman' ||
-    manifest['version'] !== packageVersion ||
-    manifest['skills'] !== './skills/' ||
-    !isRecord(interfaceMeta) ||
-    interfaceMeta['brandColor'] !== '#2563EB'
-  ) {
+  const interfaceMeta = manifestValue['interface'];
+  const validManifest =
+    manifestValue['name'] === 'feynman' &&
+    manifestValue['version'] === packageVersion &&
+    manifestValue['skills'] === './skills/' &&
+    isRecord(interfaceMeta) &&
+    interfaceMeta['brandColor'] === PLUGIN_BRAND_COLOR;
+  if (!validManifest) {
     throw new Error('packed native Codex plugin manifest is incomplete or out of sync');
   }
+}
 
-  const skill = readTarballEntry(runner, root, tarball, 'plugins/feynman/skills/feynman/SKILL.md');
-  const settings = readTarballEntry(
-    runner,
-    root,
-    tarball,
-    'plugins/feynman/skills/feynman/references/settings.md',
-  );
+function verifyNativeSkillFiles(skill: string, settings: string): void {
   if (
     !skill.includes('](references/settings.md)') ||
     !settings.includes('feynman state [status|on|off')
@@ -133,4 +97,18 @@ export function verifyNativePlugin(
   if (/disable-model-invocation/i.test(skill)) {
     throw new Error('packed native Codex skill contains non-discoverable metadata');
   }
+}
+
+/** Verify the installable artifact, not merely the source-tree plugin files. */
+export function verifyNativePlugin(target: TarballTarget, packageVersion: string): void {
+  const manifestValue: unknown = JSON.parse(
+    readTarballEntry(target, 'plugins/feynman/.codex-plugin/plugin.json'),
+  );
+  verifyNativeManifest(manifestValue, packageVersion);
+  const skill = readTarballEntry(target, 'plugins/feynman/skills/feynman/SKILL.md');
+  const settings = readTarballEntry(
+    target,
+    'plugins/feynman/skills/feynman/references/settings.md',
+  );
+  verifyNativeSkillFiles(skill, settings);
 }

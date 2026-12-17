@@ -59,26 +59,34 @@ function withWidthViolation(score: ArmScore, violation: unknown): ArmScore {
     : score;
 }
 
+interface PairMeta {
+  readonly taskId: string;
+  readonly factIds: readonly string[];
+  readonly questionTask: boolean;
+}
+
+interface PairCondition {
+  readonly labels: Readonly<Record<Arm, Label>>;
+  readonly condition: Record<string, unknown>;
+}
+
 function scorePair(
   judge: ReturnType<typeof parseLockFile>,
-  taskId: string,
-  factIds: readonly string[],
-  questionTask: boolean,
-  labels: Readonly<Record<Arm, Label>>,
-  condition: Record<string, unknown>,
+  meta: PairMeta,
+  context: PairCondition,
 ): Readonly<{ outcome: Outcome; X: ArmScore; Y: ArmScore }> {
-  const scored = judge.tasks[taskId];
-  if (!scored) throw new Error(`Missing score for ${taskId}`);
+  const scored = judge.tasks[meta.taskId];
+  if (!scored) throw new Error(`Missing score for ${meta.taskId}`);
   const X = withWidthViolation(
-    validateArmScore(scored.X, factIds, questionTask),
-    condition['widthViolationX'],
+    validateArmScore(scored.X, meta.factIds, meta.questionTask),
+    context.condition['widthViolationX'],
   );
   const Y = withWidthViolation(
-    validateArmScore(scored.Y, factIds, questionTask),
-    condition['widthViolationY'],
+    validateArmScore(scored.Y, meta.factIds, meta.questionTask),
+    context.condition['widthViolationY'],
   );
   return {
-    outcome: outcome(labels.baseline === 'X' ? X : Y, labels.skill === 'X' ? X : Y),
+    outcome: outcome(context.labels.baseline === 'X' ? X : Y, context.labels.skill === 'X' ? X : Y),
     X,
     Y,
   };
@@ -151,11 +159,25 @@ function judgeLocks(packetDir: string) {
   ] as const;
 }
 
+function validateConditionEntry(entry: unknown, taskId: string, frozenSeed: string): void {
+  const labels = mappedLabels(entry, taskId);
+  const expectedOrder = deterministicOrder(frozenSeed, taskId);
+  if (
+    !isRecord(entry) ||
+    entry['taskId'] !== taskId ||
+    labels.baseline === labels.skill ||
+    entry['X'] !== expectedOrder[0] ||
+    entry['Y'] !== expectedOrder[1] ||
+    typeof entry['widthViolationX'] !== 'boolean' ||
+    typeof entry['widthViolationY'] !== 'boolean'
+  )
+    throw new Error(`Invalid randomized condition entry for ${taskId}`);
+}
+
 function validateConditionMap(
   value: unknown,
   taskIds: readonly string[],
-  frozenSeed: string,
-  frozenHash: string,
+  frozen: Readonly<{ seed: string; sha256: string }>,
 ): Record<string, unknown> {
   if (!isRecord(value) || !isRecord(value['mapping']) || typeof value['sha256'] !== 'string') {
     throw new Error('Missing randomized condition lock');
@@ -163,26 +185,12 @@ function validateConditionMap(
   const mapping = value['mapping'];
   if (
     value['sha256'] !== hash('sha256', JSON.stringify(mapping), 'hex') ||
-    value['seed'] !== frozenSeed ||
-    value['freezeHash'] !== frozenHash ||
+    value['seed'] !== frozen.seed ||
+    value['freezeHash'] !== frozen.sha256 ||
     JSON.stringify(Object.keys(mapping).toSorted()) !== JSON.stringify(taskIds.toSorted())
   )
     throw new Error('Condition lock digest or task set is invalid');
-  for (const taskId of taskIds) {
-    const labels = mappedLabels(mapping[taskId], taskId);
-    const entry = mapping[taskId];
-    const expectedOrder = deterministicOrder(frozenSeed, taskId);
-    if (
-      !isRecord(entry) ||
-      entry['taskId'] !== taskId ||
-      labels.baseline === labels.skill ||
-      entry['X'] !== expectedOrder[0] ||
-      entry['Y'] !== expectedOrder[1] ||
-      typeof entry['widthViolationX'] !== 'boolean' ||
-      typeof entry['widthViolationY'] !== 'boolean'
-    )
-      throw new Error(`Invalid randomized condition entry for ${taskId}`);
-  }
+  for (const taskId of taskIds) validateConditionEntry(mapping[taskId], taskId, frozen.seed);
   return mapping;
 }
 
@@ -193,34 +201,35 @@ interface EvaluatedTask {
   readonly reading: Readonly<{ baseline: number; skill: number }>;
 }
 
-function scoreTask(
-  root: string,
-  taskId: string,
-  locks: ReturnType<typeof judgeLocks>,
-  mapping: Record<string, unknown>,
-): EvaluatedTask {
-  const unseen = taskId.startsWith('U');
-  const fixturePath = unseen ? UNSEEN_FIXTURE_DIR : ASCII_FIXTURE_DIR;
+function readFrozenTask(root: string, taskId: string): Record<string, unknown> {
+  const fixturePath = taskId.startsWith('U') ? UNSEEN_FIXTURE_DIR : ASCII_FIXTURE_DIR;
   const fixture: unknown = JSON.parse(renderFixture(root, fixturePath));
   if (!isRecord(fixture) || !Array.isArray(fixture['tasks']))
     throw new Error(`Invalid task fixture ${fixturePath}`);
-  const rows = fixture['tasks'].filter(isRecord);
-  const task = rows.find((entry) => entry['id'] === taskId);
+  const task = fixture['tasks'].filter(isRecord).find((entry) => entry['id'] === taskId);
   if (!task) throw new Error(`Unknown task ${taskId}`);
-  const condition = mapping[taskId];
+  return task;
+}
+
+function scoreTask(
+  root: string,
+  taskId: string,
+  context: Readonly<{ locks: ReturnType<typeof judgeLocks>; mapping: Record<string, unknown> }>,
+): EvaluatedTask {
+  const task = readFrozenTask(root, taskId);
+  const condition = context.mapping[taskId];
   if (!isRecord(condition)) throw new Error(`Missing condition entry ${taskId}`);
   const labels = mappedLabels(condition, taskId);
   const factIds = checkFactKeys(task['facts']);
   if (!Array.isArray(task['questions'])) throw new Error(`Missing frozen questions for ${taskId}`);
-  const questions: readonly unknown[] = task['questions'];
-  const firstQuestion = questions[0];
+  const firstQuestion: unknown = task['questions'][0];
   const questionTask = isRecord(firstQuestion) && firstQuestion['question'] === task['prompt'];
-  const judgeResults = locks.map((lock) =>
-    scorePair(lock, taskId, factIds, questionTask, labels, condition),
+  const judgeResults = context.locks.map((lock) =>
+    scorePair(lock, { taskId, factIds, questionTask }, { labels, condition }),
   );
   return {
     id: taskId,
-    group: unseen ? 'U' : 'A',
+    group: taskId.startsWith('U') ? 'U' : 'A',
     result: taskRecord(judgeResults, labels),
     reading: taskReading(judgeResults, labels),
   };
@@ -270,6 +279,15 @@ function scoreFileHashes(packetDir: string): Readonly<{ judge1: string; judge2: 
   return { judge1: hashFile('judge-1'), judge2: hashFile('judge-2') };
 }
 
+const REPORT_FILE_MODE = 0o600;
+
+function writeJudgeReport(stateDir: string, report: Readonly<Record<string, unknown>>): void {
+  fs.writeFileSync(path.join(stateDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`, {
+    flag: 'wx',
+    mode: REPORT_FILE_MODE,
+  });
+}
+
 export function finishJudgeScores(packetDir: string, stateDir: string, root: string): void {
   const conditionFile = read(path.join(stateDir, 'conditions.locked.json'));
   const freeze = verifyStoredFreeze(stateDir, root);
@@ -283,29 +301,19 @@ export function finishJudgeScores(packetDir: string, stateDir: string, root: str
     taskIds,
     suppression.map((task) => task.id),
   );
-  const mapping = validateConditionMap(conditionFile, taskIds, freeze.seed, freeze.sha256);
-  const evaluated = taskIds.map((taskId) => scoreTask(root, taskId, locks, mapping));
-  const taskRecords = Object.fromEntries(evaluated.map((task) => [task.id, task.result]));
-  const sums = { U: totalsFor('U', evaluated), A: totalsFor('A', evaluated) };
+  const mapping = validateConditionMap(conditionFile, taskIds, freeze);
+  const evaluated = taskIds.map((taskId) => scoreTask(root, taskId, { locks, mapping }));
+  const taskOutcomes = Object.fromEntries(evaluated.map((task) => [task.id, task.result]));
+  const totals = { U: totalsFor('U', evaluated), A: totalsFor('A', evaluated) };
   const suppressionByTask = suppressionResults(locks, suppression);
-  const allRecords = Object.values(taskRecords);
-  const gates = reportGates(sums.U, sums.A, allRecords, suppressionByTask);
-  const pass = Object.values(gates).every(Boolean);
-  fs.writeFileSync(
-    path.join(stateDir, 'report.json'),
-    `${JSON.stringify(
-      {
-        protocol: 1,
-        taskOutcomes: taskRecords,
-        suppression: suppressionByTask,
-        totals: sums,
-        gates,
-        pass,
-        scoreFiles: scoreFileHashes(packetDir),
-      },
-      null,
-      2,
-    )}\n`,
-    { flag: 'wx', mode: 0o600 },
-  );
+  const gates = reportGates(totals, Object.values(taskOutcomes), suppressionByTask);
+  writeJudgeReport(stateDir, {
+    protocol: 1,
+    taskOutcomes,
+    suppression: suppressionByTask,
+    totals,
+    gates,
+    pass: Object.values(gates).every(Boolean),
+    scoreFiles: scoreFileHashes(packetDir),
+  });
 }

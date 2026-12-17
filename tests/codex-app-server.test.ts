@@ -3,12 +3,11 @@
 // observed, so it does not depend on a successful model request.
 
 import assert from 'node:assert/strict';
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import { spawn, spawnSync } from 'node:child_process';
+import { type ChildProcessWithoutNullStreams, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, it } from 'node:test';
+import { test } from 'node:test';
 
 import {
   assertDefined,
@@ -17,23 +16,15 @@ import {
   assertUnknownArray,
   isRecord,
 } from './helpers/assertions.ts';
+import { normalizeSpawnResult, REPO_ROOT as REPO_DIR, rmrf } from './helpers/test-utils.ts';
 
-const REPO_DIR = path.resolve(import.meta.dirname, '..');
 const FEYNMAN_JS = path.join(REPO_DIR, 'bin', 'feynman.ts');
 const TEST_MODEL = 'gpt-5.4-mini';
 
 function makeTempHome(): string {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-codex-app-'));
+  const home = fs.mkdtempSync(path.join(tmpdir(), 'feynman-codex-app-'));
   fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
   return home;
-}
-
-function rmrf(dir: string): void {
-  try {
-    fs.rmSync(dir, { recursive: true, force: true });
-  } catch (_) {
-    // Best-effort cleanup of a temporary directory.
-  }
 }
 
 function codexAppServerAvailable(): boolean {
@@ -53,7 +44,7 @@ function codexAppServerAvailable(): boolean {
 async function codexAppServerReachable(): Promise<boolean> {
   if (!codexAppServerAvailable()) return false;
   const tmpHome = makeTempHome();
-  const client = new CodexAppServerClient(tmpHome);
+  const client = createCodexAppServerClient(tmpHome);
   try {
     client.start();
     await client.initialize();
@@ -70,20 +61,13 @@ function runFeynman(
   tmpHome: string,
   args: string[],
 ): { status: number; stdout: string; stderr: string } {
-  const result = spawnSync(process.execPath, [FEYNMAN_JS, ...args], {
-    cwd: REPO_DIR,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      HOME: tmpHome,
-      NO_COLOR: '1',
-    },
-  });
-  return {
-    status: result.status ?? 1,
-    stdout: result.stdout || '',
-    stderr: result.stderr || '',
-  };
+  return normalizeSpawnResult(
+    spawnSync(process.execPath, [FEYNMAN_JS, ...args], {
+      cwd: REPO_DIR,
+      encoding: 'utf8',
+      env: { ...process.env, HOME: tmpHome, NO_COLOR: '1' },
+    }),
+  );
 }
 
 function writeCodexConfig(codexHome: string): void {
@@ -115,186 +99,238 @@ interface NotificationWaiter {
   timeout: ReturnType<typeof setTimeout> | null;
 }
 
-class CodexAppServerClient {
-  tmpHome: string;
-  codexHome: string;
-  nextId: number;
-  buffer: string;
-  pendingResponses: Map<number, PendingWaiter>;
-  notificationWaiters: NotificationWaiter[];
-  stderr: string;
-  child: ChildProcessWithoutNullStreams | undefined;
-
-  constructor(tmpHome: string) {
-    this.tmpHome = tmpHome;
-    this.codexHome = path.join(tmpHome, '.codex');
-    this.nextId = 1;
-    this.buffer = '';
-    this.pendingResponses = new Map();
-    this.notificationWaiters = [];
-    this.stderr = '';
-  }
-
-  start(): void {
-    this.child = spawn('codex', ['app-server', '--listen', 'stdio://'], {
-      cwd: REPO_DIR,
-      env: {
-        ...process.env,
-        HOME: this.tmpHome,
-        CODEX_HOME: this.codexHome,
-        NO_COLOR: '1',
-        OPENAI_API_KEY: 'feynman-test-key',
-      },
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-
-    this.child.stdout.on('data', (chunk: Buffer) => {
-      this.onStdout(chunk);
-    });
-    this.child.stderr.on('data', (chunk: Buffer) => {
-      this.stderr += chunk.toString();
-    });
-    this.child.on('exit', (code: number | null, signal: string | null) => {
-      const error = new Error(
-        `codex app-server exited: code=${String(code)} signal=${String(signal)}\n${this.stderr}`,
-      );
-      for (const waiter of this.pendingResponses.values()) {
-        waiter.reject(error);
-      }
-      this.pendingResponses.clear();
-      for (const waiter of this.notificationWaiters) {
-        waiter.reject(error);
-      }
-      this.notificationWaiters = [];
-    });
-  }
-
-  onStdout(chunk: Buffer): void {
-    this.buffer += chunk.toString();
-    let newlineIndex: number;
-    while ((newlineIndex = this.buffer.indexOf('\n')) !== -1) {
-      const line = this.buffer.slice(0, newlineIndex);
-      this.buffer = this.buffer.slice(newlineIndex + 1);
-      if (!line.trim()) continue;
-      const message: unknown = JSON.parse(line);
-      assertRecord(message, 'app-server message must be an object');
-      const id = message['id'];
-      if (typeof id === 'number' && this.pendingResponses.has(id)) {
-        const waiter = this.pendingResponses.get(id);
-        assertDefined(waiter);
-        this.pendingResponses.delete(id);
-        const error = message['error'];
-        if (error !== undefined) {
-          waiter.reject(new Error(JSON.stringify(error)));
-        } else {
-          waiter.resolve(message['result']);
-        }
-      }
-      const method = message['method'];
-      if (typeof method === 'string') {
-        this.resolveNotificationWaiters({ method, params: message['params'] });
-      }
-    }
-  }
-
-  resolveNotificationWaiters(message: { method?: string; params?: unknown }): void {
-    const remaining: NotificationWaiter[] = [];
-    for (const waiter of this.notificationWaiters) {
-      if (waiter.method === message.method && waiter.predicate(message.params)) {
-        if (waiter.timeout !== null) clearTimeout(waiter.timeout);
-        waiter.resolve(message.params);
-      } else {
-        remaining.push(waiter);
-      }
-    }
-    this.notificationWaiters = remaining;
-  }
-
-  request(method: string, params: unknown): Promise<unknown> {
-    const id = this.nextId++;
-    const payload = { jsonrpc: '2.0', id, method, params };
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        this.pendingResponses.delete(id);
-        reject(new Error(`timed out waiting for ${method}; stderr:\n${this.stderr}`));
-      }, 5000);
-      this.pendingResponses.set(id, {
-        resolve: (value: unknown) => {
-          clearTimeout(timeout);
-          resolve(value);
-        },
-        reject: (error: Error) => {
-          clearTimeout(timeout);
-          reject(error);
-        },
-      });
-      const child = this.child;
-      assertDefined(child, 'client must be started before sending a request');
-      child.stdin.write(`${JSON.stringify(payload)}\n`);
-    });
-  }
-
-  waitForNotification(
+interface CodexAppServerClient {
+  readonly start: () => void;
+  readonly request: (method: string, params: unknown) => Promise<unknown>;
+  readonly waitForNotification: (
     method: string,
     predicate: (params: unknown) => boolean,
-    timeoutMs = 5000,
-  ): Promise<unknown> {
-    return new Promise((resolve, reject) => {
-      const waiter: NotificationWaiter = {
-        method,
-        predicate,
-        resolve,
-        reject,
-        timeout: null,
-      };
-      waiter.timeout = setTimeout(() => {
-        this.notificationWaiters = this.notificationWaiters.filter((item) => item !== waiter);
-        reject(new Error(`timed out waiting for ${method}; stderr:\n${this.stderr}`));
-      }, timeoutMs);
-      this.notificationWaiters.push(waiter);
-    });
-  }
+    timeoutMs?: number,
+  ) => Promise<unknown>;
+  readonly initialize: () => Promise<void>;
+  readonly close: () => void;
+}
 
-  async initialize(): Promise<void> {
-    await this.request('initialize', {
-      clientInfo: { name: 'feynman-test', version: '0.0.0' },
-      capabilities: { experimentalApi: true },
-    });
-  }
+interface ClientRuntime {
+  readonly tmpHome: string;
+  readonly codexHome: string;
+  readonly pendingResponses: Map<number, PendingWaiter>;
+  readonly getNotificationWaiters: () => readonly NotificationWaiter[];
+  readonly setNotificationWaiters: (next: NotificationWaiter[]) => void;
+  readonly appendStderr: (text: string) => void;
+  readonly getStderr: () => string;
+  readonly takeBufferLines: (chunk: Buffer) => string[];
+  readonly nextRequestId: () => number;
+  readonly getChild: () => ChildProcessWithoutNullStreams | undefined;
+  readonly setChild: (child: ChildProcessWithoutNullStreams) => void;
+}
 
-  close(): void {
-    if (this.child === undefined || this.child.killed) return;
-    this.child.kill('SIGTERM');
+function splitLines(buffer: string): { lines: string[]; remainder: string } {
+  const parts = buffer.split('\n');
+  const remainder = parts.pop() ?? '';
+  return { lines: parts, remainder };
+}
+
+function createClientRuntime(tmpHome: string): ClientRuntime {
+  let nextId = 1;
+  let buffer = '';
+  let notificationWaiters: NotificationWaiter[] = [];
+  let stderr = '';
+  let child: ChildProcessWithoutNullStreams | undefined;
+  return {
+    tmpHome,
+    codexHome: path.join(tmpHome, '.codex'),
+    pendingResponses: new Map(),
+    getNotificationWaiters: () => notificationWaiters,
+    setNotificationWaiters: (next) => {
+      notificationWaiters = next;
+    },
+    appendStderr: (text) => {
+      stderr += text;
+    },
+    getStderr: () => stderr,
+    takeBufferLines: (chunk) => {
+      const split = splitLines(buffer + chunk.toString());
+      buffer = split.remainder;
+      return split.lines;
+    },
+    nextRequestId: () => nextId++,
+    getChild: () => child,
+    setChild: (spawned) => {
+      child = spawned;
+    },
+  };
+}
+
+function rejectAllWaiters(runtime: ClientRuntime, error: Error): void {
+  for (const waiter of runtime.pendingResponses.values()) waiter.reject(error);
+  runtime.pendingResponses.clear();
+  for (const waiter of runtime.getNotificationWaiters()) waiter.reject(error);
+  runtime.setNotificationWaiters([]);
+}
+
+function matchNotificationWaiter(
+  waiter: NotificationWaiter,
+  message: Readonly<{ method?: string; params?: unknown }>,
+): boolean {
+  if (waiter.method !== message.method || !waiter.predicate(message.params)) return false;
+  if (waiter.timeout !== null) clearTimeout(waiter.timeout);
+  waiter.resolve(message.params);
+  return true;
+}
+
+function resolveNotificationWaiters(
+  runtime: ClientRuntime,
+  message: Readonly<{ method?: string; params?: unknown }>,
+): void {
+  const remaining = runtime
+    .getNotificationWaiters()
+    .filter((waiter) => !matchNotificationWaiter(waiter, message));
+  runtime.setNotificationWaiters(remaining);
+}
+
+function resolvePendingResponse(
+  pendingResponses: Map<number, PendingWaiter>,
+  id: number,
+  message: Record<string, unknown>,
+): void {
+  const waiter = pendingResponses.get(id);
+  if (waiter === undefined) return;
+  pendingResponses.delete(id);
+  const error = message['error'];
+  if (error !== undefined) waiter.reject(new Error(JSON.stringify(error)));
+  else waiter.resolve(message['result']);
+}
+
+function dispatchMessageLine(runtime: ClientRuntime, line: string): void {
+  if (!line.trim()) return;
+  const message: unknown = JSON.parse(line);
+  assertRecord(message, 'app-server message must be an object');
+  const id = message['id'];
+  if (typeof id === 'number') resolvePendingResponse(runtime.pendingResponses, id, message);
+  const method = message['method'];
+  if (typeof method === 'string') {
+    resolveNotificationWaiters(runtime, { method, params: message['params'] });
   }
 }
 
-async function trustCodexHooks(
-  client: CodexAppServerClient,
-): Promise<{ command: string; trustStatus: string; eventName: string }> {
-  const initial = await client.request('hooks/list', { cwd: REPO_DIR });
-  const hooks = hookList(initial);
-  assert.ok(hooks.length >= 1, 'expected at least one Feynman hook (SessionStart)');
+function startAppServer(runtime: ClientRuntime): void {
+  const child = spawn('codex', ['app-server', '--listen', 'stdio://'], {
+    cwd: REPO_DIR,
+    env: {
+      ...process.env,
+      HOME: runtime.tmpHome,
+      CODEX_HOME: runtime.codexHome,
+      NO_COLOR: '1',
+      OPENAI_API_KEY: 'feynman-test-key',
+    },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  runtime.setChild(child);
+  child.stdout.on('data', (chunk: Buffer) => {
+    for (const line of runtime.takeBufferLines(chunk)) dispatchMessageLine(runtime, line);
+  });
+  child.stderr.on('data', (chunk: Buffer) => {
+    runtime.appendStderr(chunk.toString());
+  });
+  child.on('exit', (code: number | null, signal: string | null) => {
+    rejectAllWaiters(
+      runtime,
+      new Error(
+        `codex app-server exited: code=${String(code)} signal=${String(signal)}\n${runtime.getStderr()}`,
+      ),
+    );
+  });
+}
 
+function sendAppServerRequest(
+  runtime: ClientRuntime,
+  method: string,
+  params: unknown,
+): Promise<unknown> {
+  const id = runtime.nextRequestId();
+  const payload = { jsonrpc: '2.0', id, method, params };
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      runtime.pendingResponses.delete(id);
+      reject(new Error(`timed out waiting for ${method}; stderr:\n${runtime.getStderr()}`));
+    }, 5000);
+    runtime.pendingResponses.set(id, {
+      resolve: (value: unknown) => {
+        clearTimeout(timeout);
+        resolve(value);
+      },
+      reject: (error: Error) => {
+        clearTimeout(timeout);
+        reject(error);
+      },
+    });
+    const child = runtime.getChild();
+    assertDefined(child, 'client must be started before sending a request');
+    child.stdin.write(`${JSON.stringify(payload)}\n`);
+  });
+}
+
+function createWaitForNotification(
+  runtime: ClientRuntime,
+): CodexAppServerClient['waitForNotification'] {
+  return (method, predicate, timeoutMs = 5000) =>
+    new Promise((resolve, reject) => {
+      const waiter: NotificationWaiter = { method, predicate, resolve, reject, timeout: null };
+      waiter.timeout = setTimeout(() => {
+        runtime.setNotificationWaiters(
+          runtime.getNotificationWaiters().filter((item) => item !== waiter),
+        );
+        reject(new Error(`timed out waiting for ${method}; stderr:\n${runtime.getStderr()}`));
+      }, timeoutMs);
+      runtime.setNotificationWaiters([...runtime.getNotificationWaiters(), waiter]);
+    });
+}
+
+function createCodexAppServerClient(tmpHome: string): CodexAppServerClient {
+  const runtime = createClientRuntime(tmpHome);
+  const request = (method: string, params: unknown): Promise<unknown> =>
+    sendAppServerRequest(runtime, method, params);
+  return {
+    start: () => {
+      startAppServer(runtime);
+    },
+    request,
+    waitForNotification: createWaitForNotification(runtime),
+    initialize: async () => {
+      await request('initialize', {
+        clientInfo: { name: 'feynman-test', version: '0.0.0' },
+        capabilities: { experimentalApi: true },
+      });
+    },
+    close: () => {
+      const child = runtime.getChild();
+      if (child === undefined || child.killed) return;
+      child.kill('SIGTERM');
+    },
+  };
+}
+
+function buildTrustState(hooks: readonly ListedHook[]): Record<string, { trusted_hash: string }> {
   const trustState: Record<string, { trusted_hash: string }> = {};
   for (const hook of hooks) {
     assertString(hook.key);
     assertString(hook.currentHash);
     trustState[hook.key] = { trusted_hash: hook.currentHash };
   }
+  return trustState;
+}
 
+async function trustCodexHooks(
+  client: CodexAppServerClient,
+): Promise<{ command: string; trustStatus: string; eventName: string }> {
+  const hooks = hookList(await client.request('hooks/list', { cwd: REPO_DIR }));
+  assert.ok(hooks.length >= 1, 'expected at least one Feynman hook (SessionStart)');
   await client.request('config/batchWrite', {
-    edits: [
-      {
-        keyPath: 'hooks.state',
-        value: trustState,
-        mergeStrategy: 'upsert',
-      },
-    ],
+    edits: [{ keyPath: 'hooks.state', value: buildTrustState(hooks), mergeStrategy: 'upsert' }],
     reloadUserConfig: true,
   });
-
-  const verified = await client.request('hooks/list', { cwd: REPO_DIR });
-  const trustedHooks = hookList(verified);
+  const trustedHooks = hookList(await client.request('hooks/list', { cwd: REPO_DIR }));
   const sessionHook = trustedHooks.find((hook) => hook.eventName === 'sessionStart');
   assert.ok(sessionHook, 'SessionStart hook should be listed');
   assertString(sessionHook.trustStatus);
@@ -345,143 +381,152 @@ function hookList(value: unknown): ListedHook[] {
   });
 }
 
-describe('Codex app-server hook visibility contract', () => {
-  it('installs the native marketplace plugin and discovers its skill without CLI bootstrap', async (t) => {
-    if (!(await codexAppServerReachable())) {
-      assert.notEqual(process.env['CI'], 'true', 'A responsive Codex app-server is required in CI');
-      t.skip('codex app-server unavailable; native discovery is unverified');
-      return;
-    }
-    const tmpHome = makeTempHome();
-    const codexHome = path.join(tmpHome, '.codex');
-    const client = new CodexAppServerClient(tmpHome);
-    try {
-      for (const args of [
-        ['plugin', 'marketplace', 'add', REPO_DIR, '--json'],
-        ['plugin', 'add', 'feynman@feynman', '--json'],
-      ]) {
-        const installed = spawnSync('codex', args, {
-          cwd: tmpHome,
-          encoding: 'utf8',
-          env: { PATH: process.env['PATH'], HOME: tmpHome, CODEX_HOME: codexHome, NO_COLOR: '1' },
-          timeout: 15_000,
-        });
-        assert.equal(installed.status, 0, installed.stderr);
-      }
-      client.start();
-      await client.initialize();
-      const result = await client.request('skills/list', { cwds: [tmpHome], forceReload: true });
-      assertRecord(result);
-      const entries = result['data'];
-      assertUnknownArray(entries);
-      const skills = entries.flatMap((entry) => {
-        assertRecord(entry);
-        assert.deepEqual(entry['errors'], []);
-        const entrySkills = entry['skills'];
-        assertUnknownArray(entrySkills);
-        return entrySkills;
-      });
-      const skill = skills.find((entry) => {
-        assertRecord(entry);
-        return entry['pluginId'] === 'feynman@feynman';
-      });
-      assertDefined(skill, 'installed plugin must be discoverable');
-      assertRecord(skill);
-      assert.equal(skill['name'], 'feynman:feynman');
-      assert.equal(skill['enabled'], true);
-      const skillPath = skill['path'];
-      assertString(skillPath);
-      assert.ok(skillPath.startsWith(fs.realpathSync(codexHome) + path.sep));
-      assert.equal(
-        fs.readFileSync(skillPath, 'utf8'),
-        fs.readFileSync(path.join(REPO_DIR, 'plugins/feynman/skills/feynman/SKILL.md'), 'utf8'),
-      );
-      assert.equal(
-        fs.readFileSync(path.join(path.dirname(skillPath), 'references/settings.md'), 'utf8'),
-        fs.readFileSync(
-          path.join(REPO_DIR, 'plugins/feynman/skills/feynman/references/settings.md'),
-          'utf8',
-        ),
-      );
-      assert.equal(fs.existsSync(path.join(codexHome, '.feynman')), false);
-      assert.equal(fs.existsSync(path.join(codexHome, 'hooks.json')), false);
-    } finally {
-      client.close();
-      rmrf(tmpHome);
-    }
+function installNativeMarketplacePlugin(tmpHome: string, codexHome: string): void {
+  for (const args of [
+    ['plugin', 'marketplace', 'add', REPO_DIR, '--json'],
+    ['plugin', 'add', 'feynman@feynman', '--json'],
+  ]) {
+    const installed = spawnSync('codex', args, {
+      cwd: tmpHome,
+      encoding: 'utf8',
+      env: { PATH: process.env['PATH'], HOME: tmpHome, CODEX_HOME: codexHome, NO_COLOR: '1' },
+      timeout: 15_000,
+    });
+    assert.equal(installed.status, 0, installed.stderr);
+  }
+}
+
+function findFeynmanSkill(result: unknown): Record<string, unknown> {
+  assertRecord(result);
+  const entries = result['data'];
+  assertUnknownArray(entries);
+  const skills = entries.flatMap((entry) => {
+    assertRecord(entry);
+    assert.deepEqual(entry['errors'], []);
+    const entrySkills = entry['skills'];
+    assertUnknownArray(entrySkills);
+    return entrySkills;
   });
-
-  it('exposes Feynman SessionStart output as hook context entries', async (t) => {
-    if (!(await codexAppServerReachable())) {
-      assert.notEqual(process.env['CI'], 'true', 'A responsive Codex app-server is required in CI');
-      t.skip('codex app-server did not respond within probe timeout — server unavailable');
-      return;
-    }
-    const tmpHome = makeTempHome();
-    const codexHome = path.join(tmpHome, '.codex');
-    const client = new CodexAppServerClient(tmpHome);
-    try {
-      const install = runFeynman(tmpHome, ['install', '--force']);
-      assert.equal(install.status, 0, `install failed: ${install.stderr}`);
-      writeCodexConfig(codexHome);
-
-      client.start();
-      await client.initialize();
-      const sessionHook = await trustCodexHooks(client);
-      assert.match(sessionHook.command, /feynman-session-start\.ts/);
-
-      const hookCompleted = client.waitForNotification('hook/completed', (params) => {
-        if (!isRecord(params)) return false;
-        const run = property(params, 'run');
-        return (
-          typeof run === 'object' &&
-          run !== null &&
-          !Array.isArray(run) &&
-          isRecord(run) &&
-          property(run, 'eventName') === 'sessionStart'
-        );
-      });
-
-      const started = await client.request('thread/start', {
-        cwd: REPO_DIR,
-        ephemeral: true,
-        model: TEST_MODEL,
-        approvalPolicy: 'never',
-        sandbox: 'danger-full-access',
-      });
-      assertRecord(started);
-      const thread = started['thread'];
-      assertRecord(thread);
-      const threadId = thread['id'];
-      assertString(threadId);
-      await client.request('turn/start', {
-        threadId,
-        input: [{ type: 'text', text: 'feynman hook probe' }],
-      });
-
-      const completed = await hookCompleted;
-      assertRecord(completed);
-      const run = completed['run'];
-      assertRecord(run);
-      assert.equal(run['status'], 'completed');
-      assert.equal(run['handlerType'], 'command');
-      const runEntries = run['entries'];
-      assertUnknownArray(runEntries);
-      assert.ok(
-        runEntries.some((entry) => {
-          assertRecord(entry);
-          const text = entry['text'];
-          return (
-            entry['kind'] === 'context' &&
-            typeof text === 'string' &&
-            /<triggers>|<contract>|→|├──/.test(text)
-          );
-        }),
-        'Codex should expose Feynman rule-file diagram tokens in SessionStart hook/completed entries',
-      );
-    } finally {
-      client.close();
-      rmrf(tmpHome);
-    }
+  const skill = skills.find((entry) => {
+    assertRecord(entry);
+    return entry['pluginId'] === 'feynman@feynman';
   });
+  assertDefined(skill, 'installed plugin must be discoverable');
+  assertRecord(skill);
+  return skill;
+}
+
+function assertDiscoveredSkillFiles(skill: Record<string, unknown>, codexHome: string): void {
+  assert.equal(skill['name'], 'feynman:feynman');
+  assert.equal(skill['enabled'], true);
+  const skillPath = skill['path'];
+  assertString(skillPath);
+  assert.ok(skillPath.startsWith(fs.realpathSync(codexHome) + path.sep));
+  assert.equal(
+    fs.readFileSync(skillPath, 'utf8'),
+    fs.readFileSync(path.join(REPO_DIR, 'plugins/feynman/skills/feynman/SKILL.md'), 'utf8'),
+  );
+  assert.equal(
+    fs.readFileSync(path.join(path.dirname(skillPath), 'references/settings.md'), 'utf8'),
+    fs.readFileSync(
+      path.join(REPO_DIR, 'plugins/feynman/skills/feynman/references/settings.md'),
+      'utf8',
+    ),
+  );
+}
+
+test('Codex app-server hook visibility contract: installs the native marketplace plugin and discovers its skill without CLI bootstrap', async (t) => {
+  if (!(await codexAppServerReachable())) {
+    assert.notEqual(process.env['CI'], 'true', 'A responsive Codex app-server is required in CI');
+    t.skip('codex app-server unavailable; native discovery is unverified');
+    return;
+  }
+  const tmpHome = makeTempHome();
+  const codexHome = path.join(tmpHome, '.codex');
+  const client = createCodexAppServerClient(tmpHome);
+  try {
+    installNativeMarketplacePlugin(tmpHome, codexHome);
+    client.start();
+    await client.initialize();
+    const result = await client.request('skills/list', { cwds: [tmpHome], forceReload: true });
+    assertDiscoveredSkillFiles(findFeynmanSkill(result), codexHome);
+    assert.equal(fs.existsSync(path.join(codexHome, '.feynman')), false);
+    assert.equal(fs.existsSync(path.join(codexHome, 'hooks.json')), false);
+  } finally {
+    client.close();
+    rmrf(tmpHome);
+  }
+});
+
+function isSessionStartHookCompleted(params: unknown): boolean {
+  if (!isRecord(params)) return false;
+  const run = property(params, 'run');
+  return isRecord(run) && property(run, 'eventName') === 'sessionStart';
+}
+
+async function triggerHookProbeTurn(client: CodexAppServerClient): Promise<void> {
+  const started = await client.request('thread/start', {
+    cwd: REPO_DIR,
+    ephemeral: true,
+    model: TEST_MODEL,
+    approvalPolicy: 'never',
+    sandbox: 'danger-full-access',
+  });
+  assertRecord(started);
+  const thread = started['thread'];
+  assertRecord(thread);
+  const threadId = thread['id'];
+  assertString(threadId);
+  await client.request('turn/start', {
+    threadId,
+    input: [{ type: 'text', text: 'feynman hook probe' }],
+  });
+}
+
+function assertHookCompletedHasDiagramTokens(completed: unknown): void {
+  assertRecord(completed);
+  const run = completed['run'];
+  assertRecord(run);
+  assert.equal(run['status'], 'completed');
+  assert.equal(run['handlerType'], 'command');
+  const runEntries = run['entries'];
+  assertUnknownArray(runEntries);
+  assert.ok(
+    runEntries.some((entry) => {
+      assertRecord(entry);
+      const text = entry['text'];
+      return (
+        entry['kind'] === 'context' &&
+        typeof text === 'string' &&
+        /<triggers>|<contract>|→|├──/.test(text)
+      );
+    }),
+    'Codex should expose Feynman rule-file diagram tokens in SessionStart hook/completed entries',
+  );
+}
+
+test('Codex app-server hook visibility contract: exposes Feynman SessionStart output as hook context entries', async (t) => {
+  if (!(await codexAppServerReachable())) {
+    assert.notEqual(process.env['CI'], 'true', 'A responsive Codex app-server is required in CI');
+    t.skip('codex app-server did not respond within probe timeout — server unavailable');
+    return;
+  }
+  const tmpHome = makeTempHome();
+  const codexHome = path.join(tmpHome, '.codex');
+  const client = createCodexAppServerClient(tmpHome);
+  try {
+    const install = runFeynman(tmpHome, ['install', '--force']);
+    assert.equal(install.status, 0, `install failed: ${install.stderr}`);
+    writeCodexConfig(codexHome);
+    client.start();
+    await client.initialize();
+    const sessionHook = await trustCodexHooks(client);
+    assert.match(sessionHook.command, /feynman-session-start\.ts/);
+    const hookCompleted = client.waitForNotification('hook/completed', isSessionStartHookCompleted);
+    await triggerHookProbeTurn(client);
+    assertHookCompletedHasDiagramTokens(await hookCompleted);
+  } finally {
+    client.close();
+    rmrf(tmpHome);
+  }
 });

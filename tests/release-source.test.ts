@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, it } from 'node:test';
+import { test } from 'node:test';
 
 import { gitFixtureEnvironment } from './helpers/git-environment.ts';
 
@@ -90,67 +90,83 @@ function runGate(
   }
 }
 
-describe('release source gate', () => {
-  const workflow = fs.readFileSync(WORKFLOW_PATH, 'utf8');
-  const gate = releaseSourceGate(workflow);
+const workflow = fs.readFileSync(WORKFLOW_PATH, 'utf8');
 
-  it('runs before every external-write step', () => {
-    const gatePosition = workflow.indexOf('- name: Validate release source');
-    for (const step of [
-      '- name: Upload package artifact',
-      '- name: Update GitHub release notes',
-      '- name: Publish to npm via OIDC',
-    ]) {
-      assert.ok(gatePosition < workflow.indexOf(step), `${step} must follow the source gate`);
-    }
-  });
+const gate = releaseSourceGate(workflow);
 
-  it('accepts matching lightweight and annotated tags for allowed publish events', () => {
-    for (const tag of ['matching', 'annotated'] as const) {
-      const result = runGate(gate, { event: 'release', releaseTag: 'v3.4.5', tag });
-      assert.equal(result.status, 0, result.output);
-    }
-    const dispatch = runGate(gate, { event: 'workflow_dispatch', tag: 'matching' });
-    assert.equal(dispatch.status, 0, dispatch.output);
-  });
-
-  it('rejects an existing version tag on another commit for both publish events', () => {
-    for (const event of ['release', 'workflow_dispatch'] as const) {
-      const result = runGate(gate, { event, releaseTag: 'v3.4.5', tag: 'mismatch' });
-      assert.notEqual(result.status, 0);
-      assert.match(result.output, /Release source mismatch/);
-    }
-  });
-
-  it('rejects a release name that differs from package.json', () => {
-    const result = runGate(gate, {
-      event: 'release',
-      releaseTag: 'v9.9.9',
-      tag: 'matching',
-    });
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /Release tag mismatch/);
-  });
-
-  it('allows a dispatch without a tag so the workflow can create it', () => {
-    const result = runGate(gate, { event: 'workflow_dispatch', tag: 'none' });
-    assert.equal(result.status, 0, result.output);
-  });
-
-  it('rejects a release event whose fetched tag is missing', () => {
-    const result = runGate(gate, { event: 'release', releaseTag: 'v3.4.5', tag: 'none' });
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /Release tag is missing/);
-  });
-
-  it('rejects a release event without a tag name', () => {
-    const result = runGate(gate, { event: 'release', tag: 'matching' });
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /missing its tag name/);
-  });
+test('release source gate: runs before every external-write step', () => {
+  const gatePosition = workflow.indexOf('- name: Validate release source');
+  for (const step of [
+    '- name: Upload package artifact',
+    '- name: Update GitHub release notes',
+    '- name: Publish to npm via OIDC',
+  ]) {
+    assert.ok(gatePosition < workflow.indexOf(step), `${step} must follow the source gate`);
+  }
 });
 
-it('checks the bundled npm version before release', async (t) => {
+test('release source gate: accepts matching lightweight and annotated tags for allowed publish events', () => {
+  for (const tag of ['matching', 'annotated'] as const) {
+    const result = runGate(gate, { event: 'release', releaseTag: 'v3.4.5', tag });
+    assert.equal(result.status, 0, result.output);
+  }
+  const dispatch = runGate(gate, { event: 'workflow_dispatch', tag: 'matching' });
+  assert.equal(dispatch.status, 0, dispatch.output);
+});
+
+test('release source gate: rejects an existing version tag on another commit for both publish events', () => {
+  for (const event of ['release', 'workflow_dispatch'] as const) {
+    const result = runGate(gate, { event, releaseTag: 'v3.4.5', tag: 'mismatch' });
+    assert.notEqual(result.status, 0);
+    assert.match(result.output, /Release source mismatch/);
+  }
+});
+
+test('release source gate: rejects a release name that differs from package.json', () => {
+  const result = runGate(gate, {
+    event: 'release',
+    releaseTag: 'v9.9.9',
+    tag: 'matching',
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.output, /Release tag mismatch/);
+});
+
+test('release source gate: allows a dispatch without a tag so the workflow can create it', () => {
+  const result = runGate(gate, { event: 'workflow_dispatch', tag: 'none' });
+  assert.equal(result.status, 0, result.output);
+});
+
+test('release source gate: rejects a release event whose fetched tag is missing', () => {
+  const result = runGate(gate, { event: 'release', releaseTag: 'v3.4.5', tag: 'none' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.output, /Release tag is missing/);
+});
+
+test('release source gate: rejects a release event without a tag name', () => {
+  const result = runGate(gate, { event: 'release', tag: 'matching' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.output, /missing its tag name/);
+});
+
+function runReleaseNpmCheck(bin: string, version: string) {
+  return spawnSync('bash', [path.join(ROOT, '.github/scripts/check-release-npm.sh')], {
+    env: {
+      PATH: [bin, '/usr/bin', '/bin'].join(path.delimiter),
+      STUB_NPM_VERSION: version,
+    },
+    encoding: 'utf8',
+  });
+}
+
+const RELEASE_NPM_VERSION_CASES = [
+  ...['11.5.0', '11.4.99', '10.9.4', '11.6.0-pre.1', '', 'v11.19.1', '11.5'].map(
+    (version) => [1, version] as const,
+  ),
+  ...['11.5.1', '11.10.0', '11.19.1', '12.0.0'].map((version) => [0, version] as const),
+] as const;
+
+test('checks the bundled npm version before release', async (t) => {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-release-npm-'));
   t.after(() => {
     fs.rmSync(bin, { recursive: true, force: true });
@@ -160,26 +176,11 @@ it('checks the bundled npm version before release', async (t) => {
     '#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = --version ] || exit 2\nprintf "%s\\n" "$STUB_NPM_VERSION"\n',
     { mode: 0o700 },
   );
-
-  for (const [status, versions] of [
-    [1, ['11.5.0', '11.4.99', '10.9.4', '11.6.0-pre.1', '', 'v11.19.1', '11.5']],
-    [0, ['11.5.1', '11.10.0', '11.19.1', '12.0.0']],
-  ] as const) {
-    for (const version of versions) {
-      await t.test(`${status === 0 ? 'accepts' : 'rejects'} ${JSON.stringify(version)}`, () => {
-        const result = spawnSync(
-          'bash',
-          [path.join(ROOT, '.github/scripts/check-release-npm.sh')],
-          {
-            env: {
-              PATH: [bin, '/usr/bin', '/bin'].join(path.delimiter),
-              STUB_NPM_VERSION: version,
-            },
-            encoding: 'utf8',
-          },
-        );
-        assert.equal(result.status, status, result.stderr);
-      });
-    }
+  for (const [status, version] of RELEASE_NPM_VERSION_CASES) {
+    const verb = status === 0 ? 'accepts' : 'rejects';
+    await t.test(`${verb} ${JSON.stringify(version)}`, () => {
+      const result = runReleaseNpmCheck(bin, version);
+      assert.equal(result.status, status, result.stderr);
+    });
   }
 });

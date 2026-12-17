@@ -11,18 +11,11 @@ export interface FramePair<K> {
   readonly key: K;
 }
 
-/**
- * Pair rows with one walk back and one walk forward. `opens` and `closes`
- * give a row's key, or undefined when the row does not open or close a frame.
- */
-/* eslint-disable feynman/no-local-mutation -- One walk back records the nearest later closer for
-   each key in a local map, one walk forward yields frames with a cursor that skips frames inside a
-   closed frame, so every row is read twice. Test: tests/lint-bounded-work.test.ts. */
-export function* pairFrames<K>(
+function collectFramePairs<K>(
   lines: readonly string[],
   opens: (line: string) => K | undefined,
   closes: (line: string) => K | undefined,
-): Generator<FramePair<K>, void, unknown> {
+): FramePair<K>[] {
   const nearestCloser = new Map<K, number>();
   const pairs: FramePair<K>[] = [];
   // Walking back makes the nearest later closer known for each key. A row is
@@ -34,14 +27,27 @@ export function* pairFrames<K>(
     const closeKey = closes(line);
     if (closeKey !== undefined) nearestCloser.set(closeKey, li);
   }
+  return pairs;
+}
+
+/**
+ * Pair rows with one walk back and one walk forward. `opens` and `closes`
+ * give a row's key, or undefined when the row does not open or close a frame.
+ */
+export function* pairFrames<K>(
+  lines: readonly string[],
+  opens: (line: string) => K | undefined,
+  closes: (line: string) => K | undefined,
+): Generator<FramePair<K>, void, unknown> {
+  const pairs = collectFramePairs(lines, opens, closes);
   let cursor = 0;
   for (const pair of pairs.toReversed()) {
-    if (pair.topLi < cursor) continue;
-    yield pair;
-    cursor = pair.closeLi === -1 ? pair.topLi + 1 : pair.closeLi + 1;
+    if (pair.topLi >= cursor) {
+      yield pair;
+      cursor = Math.max(pair.topLi, pair.closeLi) + 1;
+    }
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 export interface FrameInfo {
   readonly topLi: number;
@@ -69,10 +75,6 @@ export function isBottomBorderRow(line: string): boolean {
 }
 
 /** Whole-row frames keyed by indent, in source order. */
-/* eslint-disable feynman/no-local-mutation -- Each yielded frame declares one local memo slot for
-   its inner rows; pairing and order come from pairFrames. Test: tests/lint-bounded-work.test.ts.
-   Nested inner: The accessor filters the frame rows once and memoizes them, so the overlapping rows
-   after unclosed openers are read only on request. Test: tests/lint-bounded-work.test.ts. */
 export function* iterateFrames(lines: readonly string[]): Generator<FrameInfo, void, unknown> {
   const closes = (line: string) => BOT_RE.exec(line)?.[1];
   for (const { topLi, closeLi, key } of pairFrames(lines, frameIndent, closes)) {
@@ -90,4 +92,3 @@ export function* iterateFrames(lines: readonly string[]): Generator<FrameInfo, v
     };
   }
 }
-/* eslint-enable feynman/no-local-mutation */
