@@ -103,7 +103,7 @@ export function cmdUninstall(): void {
   }
   const cfg = readSettings();
   const hadHook = hasAnyFeynmanHook(cfg);
-  writeSettings(removeFeynmanHooks(cfg));
+  if (hadHook) writeSettings(removeFeynmanHooks(cfg));
   removeActiveFlag(tc.rootDir);
   console.log(
     hadHook
