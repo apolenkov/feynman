@@ -1,70 +1,228 @@
+import fs from 'node:fs';
+
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
-import js from '@eslint/js';
-import security from 'eslint-plugin-security';
-import simpleImportSort from 'eslint-plugin-simple-import-sort';
-import sonarjs from 'eslint-plugin-sonarjs';
-import { builtinRules } from 'eslint/use-at-your-own-risk';
-import tseslint from 'typescript-eslint';
+import type { Rule } from 'eslint';
+import { defineConfig } from 'eslint/config';
+import * as eslintInternal from 'eslint/use-at-your-own-risk';
 
-const LATIN_IDENTIFIER = '^[A-Za-z_$][A-Za-z0-9_$]*$';
+import { standardEslintConfig } from './standards/eslint.ts';
 
-// Size gate for implementation code. Tests and generated files stay outside.
-// A reviewed exception is an eslint-disable-next-line directive above the
-// function, or an eslint-disable directive at the top of the file, with its
-// reason and protecting test after `--`.
-export const SIZE_RULES = {
-  'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
-  'max-lines-per-function': [
-    'error',
-    { max: 50, skipBlankLines: true, skipComments: true, IIFEs: true },
-  ],
+interface LocalMutationException {
+  readonly file: string;
+  readonly owner: string;
+  readonly reason: string;
+  readonly test: string;
+}
+
+interface SyntaxSelector {
+  readonly selector: string;
+  readonly message: string;
+}
+
+const MAX_FILE_LINES = 300;
+const NAMED_EXPORT = { selector: 'ExportDefaultDeclaration', message: 'Use a named export.' };
+const NAMED_COLOR = {
+  selector:
+    ':matches(FunctionDeclaration, ArrowFunctionExpression) Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
+  message: 'Use a named constant for colors.',
 };
-
-export const SIZE_RULE_FILES = ['bin/**/*.ts', 'hooks/**/*.ts', 'lib/**/*.ts', 'scripts/**/*.ts'];
-
+const EXIT_CODE_ONLY_IN_MAIN = {
+  selector:
+    "AssignmentExpression[left.object.name='process'][left.property.name='exitCode']:not(FunctionDeclaration[id.name=/main$/i] *)",
+  message: 'Set process.exitCode only in a function whose name ends in main.',
+};
+const NO_DYNAMIC_IMPORT = {
+  selector: 'ImportExpression',
+  message: 'Core dependencies must be static so architecture checks can inspect them.',
+};
 const MUTATOR_METHODS =
   '/^(copyWithin|fill|pop|push|reverse|shift|sort|splice|unshift|set|add|delete|clear|update)$/';
 
-// Local mutation in implementation code is an exception. A retained owner is
-// wrapped in an eslint-disable/eslint-enable pair for this rule, with its
-// reason and protecting test after `--`. The rule is the built-in
-// no-restricted-syntax under its own name, so these directives cannot switch
-// off the dynamic-import restriction in lib.
-export const LOCAL_MUTATION_SELECTORS = [
-  { selector: "VariableDeclaration[kind='let'] > VariableDeclarator", message: 'let' },
-  { selector: "VariableDeclaration[kind='var'] > VariableDeclarator", message: 'var' },
-  { selector: 'AssignmentExpression', message: 'assignment' },
-  { selector: 'UpdateExpression', message: 'increment or decrement' },
-  { selector: "UnaryExpression[operator='delete']", message: 'delete' },
-  {
-    selector: `CallExpression[callee.type='MemberExpression'][callee.computed=false][callee.property.name=${MUTATOR_METHODS}]`,
-    message: 'mutator call',
-  },
-  {
-    selector: `CallExpression[callee.type='MemberExpression'][callee.computed=true][callee.property.value=${MUTATOR_METHODS}]`,
-    message: 'mutator call',
-  },
-].map(({ selector, message }) => ({
-  selector,
-  message: `Local mutation (${message}) needs a reviewed exception; see CONTRIBUTING.md.`,
-}));
-
-export default [
-  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
-
-  // Every directive names its reason; a disable has its enable.
-  comments.recommended,
-  {
-    rules: {
-      '@eslint-community/eslint-comments/require-description': [
-        'error',
-        { ignore: ['eslint-enable'] },
-      ],
-      '@eslint-community/eslint-comments/disable-enable-pair': ['error', { allowWholeFile: false }],
+// Local mutation in implementation code is an exception reviewed in local-mutation-exceptions.json.
+// The rule is built-in no-restricted-syntax under its own name so exceptions cannot weaken lib rules.
+export const MUTATION_OWNERS_SETTING = 'feynman/mutation-owners';
+export const LOCAL_MUTATION_SELECTORS: readonly SyntaxSelector[] = Object.freeze(
+  [
+    { selector: "VariableDeclaration[kind='let'] > VariableDeclarator", message: 'let' },
+    { selector: "VariableDeclaration[kind='var'] > VariableDeclarator", message: 'var' },
+    { selector: 'AssignmentExpression', message: 'assignment' },
+    { selector: 'UpdateExpression', message: 'increment or decrement' },
+    { selector: "UnaryExpression[operator='delete']", message: 'delete' },
+    {
+      selector: `CallExpression[callee.type='MemberExpression'][callee.computed=false][callee.property.name=${MUTATOR_METHODS}]`,
+      message: 'mutator call',
     },
-  },
+    {
+      selector: `CallExpression[callee.type='MemberExpression'][callee.computed=true][callee.property.value=${MUTATOR_METHODS}]`,
+      message: 'mutator call',
+    },
+  ].map(({ selector, message }) =>
+    Object.freeze({
+      selector,
+      message: `Local mutation (${message}) needs a reviewed exception; see CONTRIBUTING.md.`,
+    }),
+  ),
+);
 
-  // Ignores
+const SOURCE_FILES = ['**/*.ts', '.dependency-cruiser.ts'];
+const IMPLEMENTATION_FILES = ['bin/**/*.ts', 'hooks/**/*.ts', 'lib/**/*.ts', 'scripts/**/*.ts'];
+const CONFIG_FILES = [
+  'eslint.config.ts',
+  'knip.ts',
+  '.dependency-cruiser.ts',
+  'prettier.config.ts',
+  'commitlint.config.ts',
+];
+
+function isRuleModule(value: unknown): value is Rule.RuleModule {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'create' in value &&
+    typeof value.create === 'function'
+  );
+}
+
+function loadNoRestrictedSyntaxRule(): Rule.RuleModule {
+  // Reflect avoids the deprecated named export while keeping the exact built-in rule.
+  const rules: unknown = Reflect.get(eslintInternal, 'builtinRules');
+  const rule: unknown = rules instanceof Map ? rules.get('no-restricted-syntax') : undefined;
+  if (!isRuleModule(rule)) throw new Error('ESLint built-in no-restricted-syntax rule is absent.');
+  return rule;
+}
+
+function readStringField(record: Readonly<Record<string, unknown>>, key: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`local-mutation-exceptions.json entry has invalid "${key}" field.`);
+  }
+  return value;
+}
+
+function parseExceptionEntry(value: unknown): LocalMutationException {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('local-mutation-exceptions.json entry must be an object.');
+  }
+  const record: Readonly<Record<string, unknown>> = Object.fromEntries(Object.entries(value));
+  return Object.freeze({
+    file: readStringField(record, 'file'),
+    owner: readStringField(record, 'owner'),
+    reason: readStringField(record, 'reason'),
+    test: readStringField(record, 'test'),
+  });
+}
+
+function loadLocalMutationExceptions(): readonly LocalMutationException[] {
+  const raw = fs.readFileSync(new URL('./local-mutation-exceptions.json', import.meta.url), 'utf8');
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error('local-mutation-exceptions.json must be an array.');
+  return Object.freeze(parsed.map(parseExceptionEntry));
+}
+
+function isFunctionNode(node: Rule.Node): boolean {
+  return /^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/.test(node.type);
+}
+
+function readField(value: unknown, field: string): unknown {
+  return typeof value === 'object' && value !== null ? Reflect.get(value, field) : undefined;
+}
+
+// Identifiers carry `name`; quoted and numeric keys carry `value`.
+function identifierName(key: unknown): string {
+  const name = readField(key, 'name') ?? readField(key, 'value');
+  return typeof name === 'string' || typeof name === 'number' ? String(name) : '';
+}
+
+function isRuleNode(value: unknown): value is Rule.Node {
+  return typeof value === 'object' && value !== null && 'type' in value && 'parent' in value;
+}
+
+function nodeType(node: unknown): string {
+  return String(readField(node, 'type'));
+}
+
+const MEMBER = /^(?:MethodDefinition|Property|PropertyDefinition)$/;
+const MEMBER_HOLDER = /^(?:ClassBody|ClassExpression|ObjectExpression|TS\w+Expression)$/;
+const NAMED_HOLDER = /^(?:ClassDeclaration|VariableDeclarator)$/;
+
+// `Other#run` for a method, property or accessor, so it never equals a plain function name.
+function memberPath(node: unknown): string {
+  const type = nodeType(node);
+  if (NAMED_HOLDER.test(type)) return identifierName(readField(node, 'id'));
+  const parent = readField(node, 'parent');
+  if (MEMBER.test(type)) return `${memberPath(parent)}#${identifierName(readField(node, 'key'))}`;
+  return MEMBER_HOLDER.test(type) ? memberPath(parent) : '';
+}
+
+// A plain name is reserved for the module level or a function body; other blocks add `{}`.
+function declaredName(declaration: unknown, name: string): string {
+  const parent = readField(declaration, 'parent');
+  if (nodeType(parent) === 'ExportNamedDeclaration') return declaredName(parent, name);
+  const inFunction = nodeType(readField(parent, 'parent')).includes('Function');
+  return nodeType(parent) === 'Program' || inFunction ? name : `{}${name}`;
+}
+
+// The name a function is declared or stored under; anonymous callbacks have none.
+function functionName(node: Rule.Node): string {
+  const own = identifierName(readField(node, 'id'));
+  if (node.type === 'FunctionDeclaration') return declaredName(node, own);
+  const { parent } = node;
+  if (nodeType(parent) === 'VariableDeclarator') {
+    return declaredName(readField(parent, 'parent'), identifierName(readField(parent, 'id')));
+  }
+  if (MEMBER.test(nodeType(parent))) return memberPath(parent);
+  return own === '' ? '' : `#${own}`;
+}
+
+// Named functions around a node from the module level inwards, for example `createSettler.settle`.
+function ownerPath(node: Rule.Node): readonly string[] {
+  if (node.type === 'Program') return [];
+  const name = isFunctionNode(node) ? functionName(node) : '';
+  return [...ownerPath(node.parent), ...(name === '' ? [] : [name])];
+}
+
+function isRuleContext(value: unknown): value is Rule.RuleContext {
+  return typeof value === 'object' && value !== null && 'report' in value && 'options' in value;
+}
+
+// Runs no-restricted-syntax and drops a report only when its exact owner path is listed for the file.
+function loadLocalMutationRule(): Rule.RuleModule {
+  const rule = loadNoRestrictedSyntaxRule();
+  return {
+    ...rule,
+    create(context): Rule.RuleListener {
+      const owners: unknown = context.settings[MUTATION_OWNERS_SETTING];
+      const allowed = new Set<unknown>(Array.isArray(owners) ? owners : []);
+      const report = (descriptor: Rule.ReportDescriptor): void => {
+        const node: unknown = 'node' in descriptor ? descriptor.node : undefined;
+        if (!isRuleNode(node) || !allowed.has(ownerPath(node).join('.')))
+          context.report(descriptor);
+      };
+      const filtered: unknown = Object.create(context, { report: { value: report } });
+      if (!isRuleContext(filtered)) throw new Error('ESLint rule context is unavailable.');
+      return rule.create(filtered);
+    },
+  };
+}
+
+export const LOCAL_MUTATION_EXCEPTIONS: readonly LocalMutationException[] =
+  loadLocalMutationExceptions();
+
+export const NO_LOCAL_MUTATION_RULE = loadLocalMutationRule();
+
+const LOCAL_MUTATION_FILE_OVERRIDES = Array.from(
+  new Set(LOCAL_MUTATION_EXCEPTIONS.map((entry) => entry.file)),
+).map((file) => {
+  const owners = LOCAL_MUTATION_EXCEPTIONS.filter((entry) => entry.file === file).map(
+    (entry) => entry.owner,
+  );
+  return {
+    files: [file],
+    settings: { [MUTATION_OWNERS_SETTING]: owners },
+  };
+});
+
+export default defineConfig([
   {
     ignores: [
       'node_modules/**',
@@ -74,48 +232,23 @@ export default [
       'feynman-rules-workspace/**',
       'eval/**',
       'evals/**',
-      'eslint.config.ts',
       '.worktrees/**',
+      'standards/**',
     ],
   },
 
-  {
-    ...js.configs.recommended,
-    files: ['**/*.ts', '.dependency-cruiser.ts'],
-  },
-
-  // These opinionated presets are part of the recorded project contract.
-  // Lockfile updates must review changes to the effective rule set.
-  ...(['strictTypeChecked', 'stylisticTypeChecked'] as const).flatMap((name) => {
-    const preset = tseslint.configs[name];
-    const configs = Array.isArray(preset) ? preset : [preset];
-    return configs.map((config) => ({
-      ...config,
-      files: ['**/*.ts', '.dependency-cruiser.ts'],
-    }));
+  ...standardEslintConfig({
+    rootDir: import.meta.dirname,
+    configFiles: CONFIG_FILES,
   }),
 
-  // Override: restrict linting to project source globs only
+  // Reject any eslint-comment directives if inline config is ever evaluated.
+  comments.recommended,
+
   {
-    files: ['**/*.ts', '.dependency-cruiser.ts'],
-    languageOptions: {
-      ecmaVersion: 2023,
-      sourceType: 'module',
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-    },
-    plugins: { security, sonarjs, 'simple-import-sort': simpleImportSort },
+    files: SOURCE_FILES,
     rules: {
-      // TypeScript already checks these; keep the base preset from duplicating them.
-      'no-undef': 'off',
-      'no-unused-vars': 'off',
-      'no-redeclare': 'off',
-      eqeqeq: 'error',
-      'no-labels': 'error',
-      'no-warning-comments': ['error', { terms: ['prettier-ignore'], location: 'anywhere' }],
-      'no-param-reassign': ['error', { props: true }],
-      'simple-import-sort/imports': 'error',
-      'simple-import-sort/exports': 'error',
-      // Comments are in English. Russian data belongs in strings and regular expressions.
+      // Stricter than the shared standard: forbid all Cyrillic in comments.
       'sonarjs/comment-regex': [
         'error',
         {
@@ -123,32 +256,6 @@ export default [
           message: 'Comments must be in English: move Russian text out of the comment.',
         },
       ],
-      'sonarjs/no-ignored-return': 'error',
-      'sonarjs/anchor-precedence': 'error',
-      'sonarjs/duplicates-in-character-class': 'error',
-      'sonarjs/stateful-regex': 'error',
-      'sonarjs/no-inverted-boolean-check': 'error',
-      // Reject bidi spoofing, command injection, dynamic eval and weak random bytes.
-      'security/detect-bidi-characters': 'error',
-      'security/detect-child-process': 'error',
-      'security/detect-eval-with-expression': 'error',
-      'security/detect-pseudoRandomBytes': 'error',
-      '@typescript-eslint/ban-ts-comment': [
-        'error',
-        { 'ts-ignore': true, 'ts-nocheck': true, 'ts-expect-error': true, 'ts-check': false },
-      ],
-      '@typescript-eslint/consistent-type-imports': 'error',
-      '@typescript-eslint/explicit-module-boundary-types': 'error',
-      '@typescript-eslint/naming-convention': [
-        'error',
-        {
-          selector: 'typeLike',
-          format: ['PascalCase'],
-          custom: { regex: LATIN_IDENTIFIER, match: true },
-        },
-      ],
-      // Identifiers in code are Latin only; strings and non-declaration properties stay free.
-      'id-match': ['error', LATIN_IDENTIFIER, { onlyDeclarations: true, properties: false }],
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
@@ -162,93 +269,43 @@ export default [
           allowNullableNumber: false,
         },
       ],
-      '@typescript-eslint/switch-exhaustiveness-check': [
-        'error',
-        { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: false },
-      ],
       '@typescript-eslint/use-unknown-in-catch-callback-variable': 'error',
       '@typescript-eslint/prefer-readonly': 'error',
       '@typescript-eslint/prefer-for-of': 'error',
       '@typescript-eslint/no-confusing-void-expression': 'error',
       '@typescript-eslint/no-misused-spread': 'error',
-      '@typescript-eslint/restrict-template-expressions': [
-        'error',
-        {
-          allowNumber: true,
-          allowAny: false,
-          allowBoolean: false,
-          allowNullish: false,
-          allowRegExp: false,
-          allowNever: false,
-        },
-      ],
       '@typescript-eslint/no-unnecessary-boolean-literal-compare': 'error',
-      // Underscore-prefixed identifiers are intentional "unused" markers;
-      // unused catch bindings (`catch (e) {}`) are an accepted pattern.
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrors: 'none',
-        },
-      ],
     },
   },
+
   {
-    files: SIZE_RULE_FILES,
+    files: IMPLEMENTATION_FILES,
     ignores: ['**/*.d.ts'],
     plugins: {
-      feynman: { rules: { 'no-local-mutation': builtinRules.get('no-restricted-syntax') } },
+      feynman: {
+        rules: {
+          'no-local-mutation': NO_LOCAL_MUTATION_RULE,
+        },
+      },
     },
-    rules: { ...SIZE_RULES, 'feynman/no-local-mutation': ['error', ...LOCAL_MUTATION_SELECTORS] },
+    rules: {
+      'max-lines': ['error', { max: MAX_FILE_LINES, skipBlankLines: true, skipComments: true }],
+      'feynman/no-local-mutation': ['error', ...LOCAL_MUTATION_SELECTORS],
+    },
   },
+
+  ...LOCAL_MUTATION_FILE_OVERRIDES,
+
   {
     // Only a main function outside lib sets the exit code; lib cannot reach process.
     files: ['bin/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            "AssignmentExpression[left.object.name='process'][left.property.name='exitCode']:not(FunctionDeclaration[id.name=/main$/i] *)",
-          message: 'Set process.exitCode only in a function whose name ends in main.',
-        },
-      ],
+      'no-restricted-syntax': ['error', NAMED_EXPORT, NAMED_COLOR, EXIT_CODE_ONLY_IN_MAIN],
     },
   },
-  {
-    files: ['tests/**/*.ts'],
-    rules: {
-      // node:test owns test registration and reports rejected test callbacks.
-      // Other promises, including asynchronous test helpers, must be handled.
-      '@typescript-eslint/no-floating-promises': [
-        'error',
-        {
-          allowForKnownSafeCalls: [
-            { from: 'package', package: 'node:test', name: ['describe', 'it', 'test'] },
-          ],
-        },
-      ],
-      'sonarjs/assertions-in-tests': 'error',
-      'sonarjs/no-exclusive-tests': 'error',
-      'sonarjs/no-skipped-tests': 'error',
-      'sonarjs/no-duplicate-test-title': 'error',
-      'sonarjs/no-empty-test-title': 'error',
-      'sonarjs/no-trivial-assertions': 'error',
-      'sonarjs/inverted-assertion-arguments': 'error',
-      'sonarjs/no-incomplete-assertions': 'error',
-      'sonarjs/assertions-in-test-cases': 'error',
-      'sonarjs/async-test-assertions': 'error',
-      'sonarjs/no-incompatible-assertion-types': 'error',
-      'sonarjs/hooks-before-test-cases': 'error',
-    },
-  },
+
   {
     files: ['lib/**/*.ts'],
-    languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-    },
     rules: {
       '@typescript-eslint/prefer-readonly-parameter-types': [
         'error',
@@ -275,13 +332,7 @@ export default [
         'globalThis',
         'global',
       ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'ImportExpression',
-          message: 'Core dependencies must be static so architecture checks can inspect them.',
-        },
-      ],
+      'no-restricted-syntax': ['error', NAMED_EXPORT, NAMED_COLOR, NO_DYNAMIC_IMPORT],
     },
   },
-];
+]);

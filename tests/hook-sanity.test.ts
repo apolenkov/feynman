@@ -4,25 +4,23 @@
 // core — no child-process spawn needed.
 
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { test } from 'node:test';
 
 import { assertTagPairs } from '../lib/state/index.ts';
 
-describe('assertTagPairs', () => {
-  it('returns true for well-formed rules file with matching tag pairs', () => {
-    const content = [
-      '<intensity name="lite">rules lite</intensity>',
-      '<intensity name="full">rules full</intensity>',
-      '<intensity name="ultra">rules ultra</intensity>',
-    ].join('\n');
-    assert.equal(assertTagPairs(content), true);
-  });
+test('assertTagPairs: returns true for well-formed rules file with matching tag pairs', () => {
+  const content = [
+    '<intensity name="lite">rules lite</intensity>',
+    '<intensity name="full">rules full</intensity>',
+    '<intensity name="ultra">rules ultra</intensity>',
+  ].join('\n');
+  assert.equal(assertTagPairs(content), true);
+});
 
-  it('returns false for malformed file with unmatched opening tag', () => {
-    const content = [
-      '<intensity name="lite">rules lite</intensity>',
-      '<intensity name="full">rules full without closing tag',
-    ].join('\n');
-    assert.equal(assertTagPairs(content), false);
-  });
+test('assertTagPairs: returns false for malformed file with unmatched opening tag', () => {
+  const content = [
+    '<intensity name="lite">rules lite</intensity>',
+    '<intensity name="full">rules full without closing tag',
+  ].join('\n');
+  assert.equal(assertTagPairs(content), false);
 });

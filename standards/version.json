@@ -1,0 +1,15 @@
+{
+  "version": "1.2.0",
+  "hash": "e6dd9032e7e03fe4f34d71f86c84c0faa741176733e901c1b7f9b678a12bb325",
+  "files": {
+    "checks.json": "d2fae6bcc8029eeddfebb67df140d7da7fd01115e51cb86822504fd4b18d7266",
+    "cspell.json": "ccdd4cd9270accc1afb746330b82e90104c5a074ea652a8282165b51e4a26dae",
+    "eslint.ts": "e3ccb91de135b4dd72852b3227842df9101738c59abc6ee0a019c8fea069958c",
+    "jscpd.json": "f5a46714cd0aa3a952b7ce09d930e200a51881582fce2d983c1061633cf958fd",
+    "prettier.json": "6b380994ae171521d31a3e92447de7e80a8cfdff7ced1e4787a26ce98dcfe6ae",
+    "README.md": "ccbfcccd2942ef9c37ee194387c634afe58522668c6fb01d1cf99ad4daf56d5a",
+    "test-syntax.ts": "da3099cea3637ed04d2923db039a5ab68023e09a8a4c13a5d7ab4c84608c7192",
+    "tsconfig-base.json": "3aa61671c80270cdb0ef75b9e9999404a8bc6dd3ee25a7e223147bdf9236e926",
+    "verify-hash.ts": "90b97ed706fc1fa2db80953592c1e0711f761027876d3e41da788c5a4dddac1c"
+  }
+}

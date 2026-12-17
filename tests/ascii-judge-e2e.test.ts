@@ -60,6 +60,18 @@ function createGitFixture(args: readonly string[]): string {
   }).trim();
 }
 
+function unseenQuestions(id: string, prompt: string, questionTask: boolean) {
+  const hidden = {
+    question: `Synthetic hidden question ${id}?`,
+    answer: `Synthetic hidden answer ${id}.`,
+  };
+  if (questionTask) return [{ question: prompt, answer: `Synthetic key ${id}.` }, hidden];
+  return [
+    hidden,
+    { question: `Second synthetic hidden question ${id}?`, answer: `Second hidden answer ${id}.` },
+  ];
+}
+
 function unseenTasks() {
   return Array.from({ length: 12 }, (_, index) => {
     const id = `U${String(index + 1).padStart(2, '0')}`;
@@ -74,24 +86,7 @@ function unseenTasks() {
         { id: 'F1', text: `Synthetic fact one for ${id}.` },
         { id: 'F2', text: `Synthetic fact two for ${id}.` },
       ],
-      questions: questionTask
-        ? [
-            { question: prompt, answer: `Synthetic key ${id}.` },
-            {
-              question: `Synthetic hidden question ${id}?`,
-              answer: `Synthetic hidden answer ${id}.`,
-            },
-          ]
-        : [
-            {
-              question: `Synthetic hidden question ${id}?`,
-              answer: `Synthetic hidden answer ${id}.`,
-            },
-            {
-              question: `Second synthetic hidden question ${id}?`,
-              answer: `Second hidden answer ${id}.`,
-            },
-          ],
+      questions: unseenQuestions(id, prompt, questionTask),
     };
   });
 }
@@ -118,9 +113,9 @@ function sourceFiles(): Readonly<Record<string, string>> {
   const suppressions = Array.from({ length: 20 }, (_, index) => ({
     id: index + 1,
     category: index < 12 ? 'other' : 'should-not-trigger',
-    prompt: `Synthetic suppression prompt R${index + 1}?`,
-    answer_key: `Synthetic suppression key R${index + 1}.`,
-    required_facts: [`Synthetic suppression fact R${index + 1}.`],
+    prompt: `Synthetic suppression prompt R${String(index + 1)}?`,
+    answer_key: `Synthetic suppression key R${String(index + 1)}.`,
+    required_facts: [`Synthetic suppression fact R${String(index + 1)}.`],
   }));
   return {
     'evals/unseen-tasks/U01-U04.json': JSON.stringify(unseen.slice(0, 4)),
@@ -132,7 +127,7 @@ function sourceFiles(): Readonly<Record<string, string>> {
   };
 }
 
-function setupFrozenProject(): void {
+function writeFrozenProjectFiles(): void {
   mkdirSync(repoRoot);
   mkdirSync(isolatedHome);
   mkdirSync(stubBin);
@@ -146,6 +141,10 @@ function setupFrozenProject(): void {
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, files[file] ?? `Synthetic frozen input ${file}.\n`);
   }
+}
+
+function setupFrozenProject(): void {
+  writeFrozenProjectFiles();
   createGitFixture(['init', '-b', 'main']);
   createGitFixture(['config', 'user.name', 'Synthetic Test']);
   createGitFixture(['config', 'user.email', 'synthetic@example.invalid']);
@@ -187,46 +186,53 @@ function score(
   };
 }
 
-function scoresFor(
-  judge: string,
-  ids: readonly string[],
-  mapping: Readonly<Record<string, { X: 'baseline' | 'skill'; Y: 'baseline' | 'skill' }>>,
+type ConditionMapping = Readonly<
+  Record<string, { X: 'baseline' | 'skill'; Y: 'baseline' | 'skill' }>
+>;
+
+function baselineFactState(fact: string, skillWins: boolean): string {
+  return skillWins && fact === 'F1' ? 'missing' : 'present';
+}
+
+function pickConditionScore(
+  arm: 'baseline' | 'skill',
+  pair: Readonly<{ baseline: ReturnType<typeof score>; skill: ReturnType<typeof score> }>,
 ) {
+  return arm === 'baseline' ? pair.baseline : pair.skill;
+}
+
+function scoreEntryForTask(id: string, mapping: ConditionMapping) {
+  const isUnseen = id.startsWith('U');
+  const num = Number(id.slice(1));
+  const skillWins = isUnseen && num <= 7;
+  const finalAnswer = isUnseen && num >= 7 ? true : null;
+  const facts = isUnseen ? ['F1', 'F2'] : ['F1'];
+  const pair = {
+    baseline: score(
+      Object.fromEntries(facts.map((fact) => [fact, baselineFactState(fact, skillWins)])),
+      1,
+      finalAnswer,
+    ),
+    skill: score(
+      Object.fromEntries(facts.map((fact) => [fact, 'present'])),
+      skillWins ? 2 : 1,
+      finalAnswer,
+    ),
+  };
+  const condition = mapping[id];
+  assert.ok(condition, `missing condition mapping for ${id}`);
+  return { X: pickConditionScore(condition.X, pair), Y: pickConditionScore(condition.Y, pair) };
+}
+
+function scoresFor(judge: string, ids: readonly string[], mapping: ConditionMapping) {
   return {
     protocol: 1,
     judge,
     lock: true,
-    tasks: Object.fromEntries(
-      ids.map((id) => {
-        const skillWins = id.startsWith('U') && Number(id.slice(1)) <= 7;
-        const isQuestion = id.startsWith('U') && Number(id.slice(1)) >= 7;
-        const facts = id.startsWith('U') ? ['F1', 'F2'] : ['F1'];
-        const baseline = score(
-          Object.fromEntries(
-            facts.map((fact) => [fact, skillWins && fact === 'F1' ? 'missing' : 'present']),
-          ),
-          1,
-          isQuestion ? true : null,
-        );
-        const skill = score(
-          Object.fromEntries(facts.map((fact) => [fact, 'present'])),
-          skillWins ? 2 : 1,
-          isQuestion ? true : null,
-        );
-        const condition = mapping[id];
-        assert.ok(condition, `missing condition mapping for ${id}`);
-        return [
-          id,
-          {
-            X: condition.X === 'baseline' ? baseline : skill,
-            Y: condition.Y === 'baseline' ? baseline : skill,
-          },
-        ];
-      }),
-    ),
+    tasks: Object.fromEntries(ids.map((id) => [id, scoreEntryForTask(id, mapping)])),
     suppression: Object.fromEntries(
       Array.from({ length: 8 }, (_, index) => [
-        `R${index + 13}`,
+        `R${String(index + 13)}`,
         { passes: true, wrongFacts: [], instructionViolations: [], hasDiagramFrameOrTable: false },
       ]),
     ),
@@ -268,46 +274,45 @@ function readConditionMap(
   );
 }
 
-test('synthetic frozen run prepares two blind packets and enforces both judge locks', () => {
-  setupFrozenProject();
-  const ids = [...unseenTasks().map((task) => task.id), ...asciiTasks().map((task) => task.id)];
+function syntheticManifestPayload() {
+  return {
+    comparison: true,
+    mode: 'final',
+    model: COMPARISON_GENERATING_MODEL,
+    reasoning: REASONING,
+    comparisonFreezeHash: createHash('sha256').update(readFileSync(freezePath)).digest('hex'),
+    sourceHead: createGitFixture(['rev-parse', 'HEAD']),
+    sourceTree: createGitFixture(['rev-parse', 'HEAD^{tree}']),
+    sourceStatus: '',
+    generationComplete: true,
+    fullGenerationComplete: true,
+    attemptsRecorded: 60,
+    selectedModelCalls: 60,
+    selectedTaskIds: 'all',
+    selectedArms: 'all',
+  };
+}
+
+function writeSyntheticResults(): void {
   const calls = [
-    ...unseenTasks().flatMap((task) => [task.id + '-baseline', task.id + '-skill']),
-    ...asciiTasks().flatMap((task) => [task.id + '-baseline', task.id + '-skill']),
-    ...Array.from({ length: 8 }, (_, index) => `R${index + 13}-skill`),
+    ...unseenTasks().flatMap((task) => [`${task.id}-baseline`, `${task.id}-skill`]),
+    ...asciiTasks().flatMap((task) => [`${task.id}-baseline`, `${task.id}-skill`]),
+    ...Array.from({ length: 8 }, (_, index) => `R${String(index + 13)}-skill`),
   ];
   mkdirSync(results);
   for (const call of calls) {
     const [taskId, arm] = call.split('-');
-    if (taskId === undefined || arm === undefined) {
+    if (taskId === undefined || arm === undefined)
       throw new Error(`Invalid synthetic call ${call}`);
-    }
     writeFileSync(
       path.join(results, `${call}.json`),
       JSON.stringify(successfulRecord(taskId, arm)),
     );
   }
-  const sourceHead = createGitFixture(['rev-parse', 'HEAD']);
-  const sourceTree = createGitFixture(['rev-parse', 'HEAD^{tree}']);
-  writeFileSync(
-    path.join(results, 'manifest.json'),
-    JSON.stringify({
-      comparison: true,
-      mode: 'final',
-      model: COMPARISON_GENERATING_MODEL,
-      reasoning: REASONING,
-      comparisonFreezeHash: createHash('sha256').update(readFileSync(freezePath)).digest('hex'),
-      sourceHead,
-      sourceTree,
-      sourceStatus: '',
-      generationComplete: true,
-      fullGenerationComplete: true,
-      attemptsRecorded: 60,
-      selectedModelCalls: 60,
-      selectedTaskIds: 'all',
-      selectedArms: 'all',
-    }),
-  );
+  writeFileSync(path.join(results, 'manifest.json'), JSON.stringify(syntheticManifestPayload()));
+}
+
+function assertPrepareGuardsAndPackets(): void {
   assert.throws(() => {
     runJudge('prepare', repoRoot, freezePath, results, packets, path.join(packets, 'private'));
   });
@@ -332,77 +337,66 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   }, /mentions the Feynman skill/u);
   writeFileSync(contaminatedRecord, pristineRecord);
   runJudge('prepare', repoRoot, freezePath, results, packets, state);
+}
 
+function assertPreparedPackets(): void {
   const uQuestion = readRecord(path.join(packets, 'judge-1', 'U07.json'));
   const uTask = uQuestion['task'];
-  assert.ok(isRecord(uTask));
-  assert.ok(isRecord(uTask['answerKey']));
+  assert.ok(
+    isRecord(uTask) && isRecord(uTask['answerKey']) && Array.isArray(uTask['hiddenQuestions']),
+  );
   assert.equal(uTask['answerKey']['question'], 'Synthetic question U07?');
-  assert.ok(Array.isArray(uTask['hiddenQuestions']));
   assert.equal(uTask['hiddenQuestions'].length, 1);
-  const serializedQuestionPacket = JSON.stringify(uQuestion);
-  assert.equal(serializedQuestionPacket.includes('synthetic-order-seed'), false);
-  assert.equal(serializedQuestionPacket.includes('baseline'), false);
-  assert.equal(serializedQuestionPacket.includes('skill'), false);
-  const conversion = readRecord(path.join(packets, 'judge-1', 'A13.json'));
-  const conversionTask = conversion['task'];
-  assert.ok(isRecord(conversionTask));
+  const serialized = JSON.stringify(uQuestion);
+  assert.equal(serialized.includes('synthetic-order-seed'), false);
+  assert.equal(serialized.includes('baseline'), false);
+  assert.equal(serialized.includes('skill'), false);
+  const conversionTask = readRecord(path.join(packets, 'judge-1', 'A13.json'))['task'];
+  assert.ok(isRecord(conversionTask) && Array.isArray(conversionTask['hiddenQuestions']));
   assert.equal(conversionTask['answerKey'], null);
-  assert.ok(Array.isArray(conversionTask['hiddenQuestions']));
   assert.equal(conversionTask['hiddenQuestions'].length, 1);
-
-  const conditionFile = readRecord(path.join(state, 'conditions.locked.json'));
   assert.equal(existsSync(path.join(packets, 'conditions.locked.json')), false);
   assert.equal(existsSync(path.join(packets, 'comparison-freeze.locked.json')), false);
-  const mapping = readConditionMap(conditionFile['mapping']);
-  const firstScores = scoresFor('judge-1', ids, mapping);
-  const secondScores = scoresFor('judge-2', ids, mapping);
-  mkdirSync(path.join(packets, 'judge-1'), { recursive: true });
-  mkdirSync(path.join(packets, 'judge-2'), { recursive: true });
-  writeFileSync(path.join(packets, 'judge-1', 'scores.locked.json'), JSON.stringify(firstScores));
+}
+
+function assertFinishRejectedWithoutReport(): void {
   assert.throws(() => {
     runJudge('finish', packets, state, repoRoot);
   });
   assert.equal(existsSync(path.join(state, 'report.json')), false);
-  writeFileSync(path.join(packets, 'judge-2', 'scores.locked.json'), JSON.stringify(secondScores));
+}
+
+function assertFinishTamperGuards(): void {
   const conditionPath = path.join(state, 'conditions.locked.json');
   const originalConditions = readFileSync(conditionPath, 'utf8');
   const frozenReadme = readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
   writeFileSync(path.join(repoRoot, 'README.md'), `${frozenReadme}edited after freeze\n`);
-  assert.throws(() => {
-    runJudge('finish', packets, state, repoRoot);
-  });
-  assert.equal(existsSync(path.join(state, 'report.json')), false);
+  assertFinishRejectedWithoutReport();
   writeFileSync(path.join(repoRoot, 'README.md'), frozenReadme);
 
   const wrongSeed: unknown = JSON.parse(originalConditions);
   assert.ok(isRecord(wrongSeed));
   wrongSeed['seed'] = 'different-seed';
   writeFileSync(conditionPath, JSON.stringify(wrongSeed));
-  assert.throws(() => {
-    runJudge('finish', packets, state, repoRoot);
-  });
-  assert.equal(existsSync(path.join(state, 'report.json')), false);
-  writeFileSync(conditionPath, originalConditions);
+  assertFinishRejectedWithoutReport();
 
-  const tamperedConditions: unknown = JSON.parse(originalConditions);
-  assert.ok(isRecord(tamperedConditions));
-  assert.ok(isRecord(tamperedConditions['mapping']));
-  const firstCondition = tamperedConditions['mapping']['U01'];
-  assert.ok(isRecord(firstCondition));
-  firstCondition['X'] = firstCondition['X'] === 'baseline' ? 'skill' : 'baseline';
-  writeFileSync(conditionPath, JSON.stringify(tamperedConditions));
-  assert.throws(() => {
-    runJudge('finish', packets, state, repoRoot);
-  });
-  assert.equal(existsSync(path.join(state, 'report.json')), false);
+  const tampered: unknown = JSON.parse(originalConditions);
+  assert.ok(isRecord(tampered) && isRecord(tampered['mapping']));
+  const first = tampered['mapping']['U01'];
+  assert.ok(isRecord(first));
+  first['X'] = first['X'] === 'baseline' ? 'skill' : 'baseline';
+  writeFileSync(conditionPath, JSON.stringify(tampered));
+  assertFinishRejectedWithoutReport();
   writeFileSync(conditionPath, originalConditions);
-  runJudge('finish', packets, state, repoRoot);
-  const report = readRecord(path.join(state, 'report.json'));
+}
+
+function assertFinalReport(report: Record<string, unknown>): void {
   assert.equal(report['pass'], true, JSON.stringify(report));
-  assert.ok(isRecord(report['totals']));
-  assert.ok(isRecord(report['totals']['U']));
-  assert.ok(isRecord(report['totals']['A']));
+  assert.ok(
+    isRecord(report['totals']) &&
+      isRecord(report['totals']['U']) &&
+      isRecord(report['totals']['A']),
+  );
   assert.deepEqual(report['totals']['U'], {
     wins: 7,
     ties: 5,
@@ -425,6 +419,31 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   );
   assert.ok(isRecord(report['scoreFiles']));
   assert.match(String(report['scoreFiles']['judge1']), /^[a-f0-9]{64}$/u);
+}
+
+test('synthetic frozen run prepares two blind packets and enforces both judge locks', () => {
+  setupFrozenProject();
+  writeSyntheticResults();
+  assertPrepareGuardsAndPackets();
+  assertPreparedPackets();
+  const ids = [...unseenTasks().map((task) => task.id), ...asciiTasks().map((task) => task.id)];
+  const mapping = readConditionMap(
+    readRecord(path.join(state, 'conditions.locked.json'))['mapping'],
+  );
+  mkdirSync(path.join(packets, 'judge-1'), { recursive: true });
+  mkdirSync(path.join(packets, 'judge-2'), { recursive: true });
+  writeFileSync(
+    path.join(packets, 'judge-1', 'scores.locked.json'),
+    JSON.stringify(scoresFor('judge-1', ids, mapping)),
+  );
+  assertFinishRejectedWithoutReport();
+  writeFileSync(
+    path.join(packets, 'judge-2', 'scores.locked.json'),
+    JSON.stringify(scoresFor('judge-2', ids, mapping)),
+  );
+  assertFinishTamperGuards();
+  runJudge('finish', packets, state, repoRoot);
+  assertFinalReport(readRecord(path.join(state, 'report.json')));
   assert.throws(() => {
     runJudge('finish', packets, state, repoRoot);
   });

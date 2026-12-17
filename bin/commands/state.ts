@@ -13,42 +13,53 @@ function printState(state: FeynmanState): void {
   const active = state.enabled ? 'on' : 'off';
   const style = state.output_style;
   console.log(
-    `feynman: ${active} · intensity ${state.intensity} · style ${style} · injections ${state.injections}`,
+    `feynman: ${active} · intensity ${state.intensity} · style ${style} · injections ${String(state.injections)}`,
   );
 }
 
+const NO_ARG_STATE_CHANGES = new Map<string, Readonly<Partial<FeynmanState>>>([
+  ['on', { enabled: true }],
+  ['start', { enabled: true }],
+  ['off', { enabled: false }],
+  ['stop', { enabled: false }],
+  ['lite', { intensity: 'lite' }],
+  ['full', { intensity: 'full' }],
+  ['ultra', { intensity: 'ultra' }],
+]);
+
+function parseStatusCommand(args: readonly string[]): StateArguments {
+  return args[1] === undefined && args.length <= 1
+    ? { kind: 'status' }
+    : { kind: 'error', message: 'state status does not accept arguments' };
+}
+
+function parseStyleCommand(args: readonly string[]): StateArguments {
+  const value = args[1];
+  if (value === undefined || value === '' || args.length !== 2 || !isOutputStyle(value)) {
+    return { kind: 'error', message: 'usage: feynman state style short|middle|full' };
+  }
+  return { kind: 'change', change: { output_style: value } };
+}
+
+function parseNoArgCommand(
+  command: string,
+  args: readonly string[],
+  change: Readonly<Partial<FeynmanState>>,
+): StateArguments {
+  return args.length === 1
+    ? { kind: 'change', change }
+    : { kind: 'error', message: `state ${command} does not accept arguments` };
+}
+
 export function parseStateArguments(args: readonly string[]): StateArguments {
-  const [command, value] = args;
+  const [command] = args;
   if (command === undefined || command === '' || command === 'status') {
-    return value === undefined && args.length <= 1
-      ? { kind: 'status' }
-      : { kind: 'error', message: 'state status does not accept arguments' };
+    return parseStatusCommand(args);
   }
-  switch (command) {
-    case 'on':
-    case 'start':
-      return args.length === 1
-        ? { kind: 'change', change: { enabled: true } }
-        : { kind: 'error', message: `state ${command} does not accept arguments` };
-    case 'off':
-    case 'stop':
-      return args.length === 1
-        ? { kind: 'change', change: { enabled: false } }
-        : { kind: 'error', message: `state ${command} does not accept arguments` };
-    case 'lite':
-    case 'full':
-    case 'ultra':
-      return args.length === 1
-        ? { kind: 'change', change: { intensity: command } }
-        : { kind: 'error', message: `state ${command} does not accept arguments` };
-    case 'style':
-      if (value === undefined || value === '' || args.length !== 2 || !isOutputStyle(value)) {
-        return { kind: 'error', message: 'usage: feynman state style short|middle|full' };
-      }
-      return { kind: 'change', change: { output_style: value } };
-    default:
-      return { kind: 'error', message: `unknown state command '${command}'` };
-  }
+  if (command === 'style') return parseStyleCommand(args);
+  const change = NO_ARG_STATE_CHANGES.get(command);
+  if (change !== undefined) return parseNoArgCommand(command, args, change);
+  return { kind: 'error', message: `unknown state command '${command}'` };
 }
 
 export function cmdState(args: readonly string[]): void {

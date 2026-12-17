@@ -28,13 +28,12 @@ function parseArm(value: string): Arm {
 export function validateFinalMode(
   development: boolean,
   sourceStatus: string,
-  taskIds: readonly string[],
-  arms: readonly Arm[],
+  filters: Readonly<{ taskIds: readonly string[]; arms: readonly Arm[] }>,
 ): void {
   if (!development && sourceStatus.length > 0) {
     throw new Error('Final ASCII evaluation requires a clean source revision');
   }
-  if (!development && (taskIds.length > 0 || arms.length > 0)) {
+  if (!development && (filters.taskIds.length > 0 || filters.arms.length > 0)) {
     throw new Error('Task and arm filters require explicit --development mode');
   }
 }
@@ -112,33 +111,43 @@ function parseValueOption(
   return null;
 }
 
-function parseOptionalArguments(
-  args: readonly string[],
+function parseFlagOption(argument: string, parsed: OptionalArguments): OptionalArguments | null {
+  if (argument === '--development') return { ...parsed, development: true };
+  if (isComparisonFlag(argument)) return { ...parsed, comparison: true };
+  return null;
+}
+
+function parseRequiredValueOption(
+  argument: string,
+  value: string | undefined,
   parsed: OptionalArguments,
 ): OptionalArguments {
-  const [argument, value, ...remaining] = args;
-  if (argument === undefined) return parsed;
-  if (argument === '--development') {
-    return parseOptionalArguments(args.slice(1), { ...parsed, development: true });
+  if (value === undefined) throw new Error(`${argument} requires a value`);
+  if (argument === '--mode') return { ...parsed, comparison: comparisonFromMode(value) };
+  const next = parseValueOption(argument, value, parsed);
+  if (next === null) throw new Error(`Unknown argument: ${argument}`);
+  return next;
+}
+
+function parseOptionalArguments(
+  args: readonly string[],
+  initial: OptionalArguments,
+): OptionalArguments {
+  let parsed = initial;
+  for (let index = 0; index < args.length;) {
+    const argument = args[index] ?? '';
+    const flagResult = parseFlagOption(argument, parsed);
+    if (flagResult !== null) {
+      parsed = flagResult;
+      index += 1;
+    } else if (isValueOption(argument)) {
+      parsed = parseRequiredValueOption(argument, args[index + 1], parsed);
+      index += 2;
+    } else {
+      throw new Error(`Unknown argument: ${argument}`);
+    }
   }
-  if (isComparisonFlag(argument)) {
-    return parseOptionalArguments(args.slice(1), { ...parsed, comparison: true });
-  }
-  if (argument === '--mode') {
-    if (value === undefined) throw new Error(`${argument} requires a value`);
-    return parseOptionalArguments(remaining, {
-      ...parsed,
-      comparison: comparisonFromMode(value),
-    });
-  }
-  if (isValueOption(argument) && value === undefined) {
-    throw new Error(`${argument} requires a value`);
-  }
-  if (value !== undefined) {
-    const next = parseValueOption(argument, value, parsed);
-    if (next !== null) return parseOptionalArguments(remaining, next);
-  }
-  throw new Error(`Unknown argument: ${argument}`);
+  return parsed;
 }
 
 export function parseAsciiEvaluationArguments(args: readonly string[]): CliArguments {

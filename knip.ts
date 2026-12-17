@@ -14,6 +14,8 @@ const config: KnipConfig = {
     'lib/state/index.ts',
     'scripts/ascii-judge.ts',
     'scripts/ascii-judge-results.ts',
+    // Standalone hash verifier copied from the shared standard.
+    'standards/verify-hash.ts',
     'tests/**/*.test.ts',
   ],
   project: ['**/*.ts'],

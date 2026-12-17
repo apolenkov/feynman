@@ -80,48 +80,35 @@ function isTerminal(result: ScanResult): result is HelpArguments | InvalidArgume
   return 'kind' in result;
 }
 
-export function parseArguments(argv: readonly string[]): ArgumentParseResult {
-  const scanned = argv.reduce<ScanResult>((current, arg) => {
-    if (isTerminal(current)) return current;
-    if (arg === '--json') return { ...current, useJson: true };
-    if (arg === '--strict') return { ...current, useStrict: true };
-    if (arg === '--fix') return { ...current, useFix: true };
-    if (arg === '--explain') return { ...current, useExplain: true };
-    if (arg === '--help') return { kind: 'help' };
-    if (arg === '-') return { ...current, useStdin: true };
-    if (arg.startsWith('-')) {
-      return {
-        kind: 'error',
-        message: `feynman-lint: unknown flag '${arg}'\n${USAGE}`,
-      };
-    }
-    return { ...current, filePaths: [...current.filePaths, arg] };
-  }, DEFAULT_ARGUMENTS);
+const FLAG_UPDATES = new Map<string, Readonly<Partial<LintArguments>>>([
+  ['--json', { useJson: true }],
+  ['--strict', { useStrict: true }],
+  ['--fix', { useFix: true }],
+  ['--explain', { useExplain: true }],
+  ['-', { useStdin: true }],
+]);
 
-  if (isTerminal(scanned)) return scanned;
-  if (scanned.filePaths.length === 0) {
-    if (!scanned.useStdin) return { kind: 'error', message: USAGE };
-    if (!scanned.useFix) {
-      return {
-        kind: 'lint',
-        useJson: scanned.useJson,
-        useStrict: scanned.useStrict,
-        useExplain: scanned.useExplain,
-        input: { kind: 'stdin' },
-      };
-    }
-    return {
-      kind: 'error',
-      message: 'feynman-lint: --fix requires a file path (not stdin)\n',
-    };
+const FIX_STDIN_ERROR: InvalidArguments = {
+  kind: 'error',
+  message: 'feynman-lint: --fix requires a file path (not stdin)\n',
+};
+
+function scanArgument(current: ScanResult, arg: string): ScanResult {
+  if (isTerminal(current)) return current;
+  if (arg === '--help') return { kind: 'help' };
+  const flagUpdate = FLAG_UPDATES.get(arg);
+  if (flagUpdate !== undefined) return { ...current, ...flagUpdate };
+  if (arg.startsWith('-')) {
+    return { kind: 'error', message: `feynman-lint: unknown flag '${arg}'\n${USAGE}` };
   }
-  if (scanned.useFix && scanned.useStdin) {
-    return {
-      kind: 'error',
-      message: 'feynman-lint: --fix requires a file path (not stdin)\n',
-    };
-  }
-  if (scanned.useFix) return { kind: 'fix', filePaths: scanned.filePaths };
+  return { ...current, filePaths: [...current.filePaths, arg] };
+}
+
+function finalizeFixArguments(scanned: LintArguments): ArgumentParseResult {
+  return scanned.useStdin ? FIX_STDIN_ERROR : { kind: 'fix', filePaths: scanned.filePaths };
+}
+
+function toLintResult(scanned: LintArguments): ParsedLintArguments {
   return {
     kind: 'lint',
     useJson: scanned.useJson,
@@ -129,4 +116,16 @@ export function parseArguments(argv: readonly string[]): ArgumentParseResult {
     useExplain: scanned.useExplain,
     input: scanned.useStdin ? { kind: 'stdin' } : { kind: 'files', paths: scanned.filePaths },
   };
+}
+
+function finalizeLintArguments(scanned: LintArguments): ArgumentParseResult {
+  if (scanned.filePaths.length === 0 && !scanned.useStdin) {
+    return { kind: 'error', message: USAGE };
+  }
+  return scanned.useFix ? finalizeFixArguments(scanned) : toLintResult(scanned);
+}
+
+export function parseArguments(argv: readonly string[]): ArgumentParseResult {
+  const scanned = argv.reduce<ScanResult>(scanArgument, DEFAULT_ARGUMENTS);
+  return isTerminal(scanned) ? scanned : finalizeLintArguments(scanned);
 }

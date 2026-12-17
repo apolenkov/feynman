@@ -4,15 +4,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { describe, it } from 'node:test';
+import { test } from 'node:test';
 
 import { renderFrame } from '../bin/cli/frame.ts';
 import { visualWidth } from '../lib/lint/width.ts';
 import { assertRecord, assertUnknownArray, parseJsonObject } from './helpers/assertions.ts';
+import { makeTempDir, REPO_ROOT as ROOT } from './helpers/test-utils.ts';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'feynman.ts');
 
 function runCli(home: string, args: readonly string[]): string {
@@ -71,69 +70,63 @@ function lintFrame(dir: string, name: string, lines: readonly string[]): void {
   );
 }
 
-describe('renderFrame', () => {
-  it('closes every row at the width of the longest row', () => {
-    const lines = renderFrame(
-      't',
-      ['a', 'a much longer row than the minimum width allows here!!'],
-      10,
-    );
-    assertClosed(lines);
-    assert.equal(
-      visualWidth(lines[0]),
-      2 + 2 + visualWidth('a much longer row than the minimum width allows here!!'),
-    );
-  });
-
-  it('honours wide characters and ANSI sequences', () => {
-    const lines = renderFrame('wide', ['日本語 text', '\x1b[32mgreen\x1b[0m'], 8);
-    assertClosed(lines);
-  });
-
-  it('widens the frame for a long title and keeps the minimum width', () => {
-    assertClosed(renderFrame('a very long title for a tiny frame', ['x'], 4));
-    assert.equal(visualWidth(renderFrame('t', ['x'], 40)[0]), 42);
-  });
+test('renderFrame: closes every row at the width of the longest row', () => {
+  const lines = renderFrame(
+    't',
+    ['a', 'a much longer row than the minimum width allows here!!'],
+    10,
+  );
+  assertClosed(lines);
+  assert.equal(
+    visualWidth(lines[0]),
+    2 + 2 + visualWidth('a much longer row than the minimum width allows here!!'),
+  );
 });
 
-describe('CLI banners', { concurrency: false }, () => {
-  it('prints install, doctor and bootstrap banners as closed frames without geometry findings', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-frame-'));
-    try {
-      const home = path.join(dir, 'home');
-      fs.mkdirSync(home);
-      const banners = {
-        install: runCli(home, ['install']),
-        doctor: runCli(home, ['doctor']),
-        bootstrap: runCli(home, ['bootstrap', '--out', path.join(dir, 'bundle')]),
-      };
-      for (const [name, output] of Object.entries(banners)) {
-        const lines = bannerLines(output);
-        assertClosed(lines);
-        lintFrame(dir, name, lines);
-      }
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
+test('renderFrame: honours wide characters and ANSI sequences', () => {
+  const lines = renderFrame('wide', ['日本語 text', '\x1b[32mgreen\x1b[0m'], 8);
+  assertClosed(lines);
 });
 
-describe('examples list', () => {
-  it('prints each entry as "  <title> — <question>" exactly once', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-examples-'));
-    try {
-      const output = runCli(dir, ['examples']);
-      assert.doesNotMatch(output, /—\s+—/);
-      const examples = path.join(ROOT, 'examples');
-      for (const name of fs.readdirSync(examples).filter((entry) => entry.endsWith('.md'))) {
-        const content = fs.readFileSync(path.join(examples, name), 'utf8');
-        const title = /^#\s*(.+)$/m.exec(content)?.[1]?.trim() ?? name;
-        const question = /^> (.*)$/m.exec(content)?.[1]?.trim() ?? '';
-        const expected = question === '' ? `  ${title}` : `  ${title} — ${question}`;
-        assert.ok(output.split('\n').includes(expected), `missing line: ${expected}`);
-      }
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+test('renderFrame: widens the frame for a long title and keeps the minimum width', () => {
+  assertClosed(renderFrame('a very long title for a tiny frame', ['x'], 4));
+  assert.equal(visualWidth(renderFrame('t', ['x'], 40)[0]), 42);
+});
+
+test('CLI banners: prints install, doctor and bootstrap banners as closed frames without geometry findings', () => {
+  const dir = makeTempDir('feynman-frame-');
+  try {
+    const home = path.join(dir, 'home');
+    fs.mkdirSync(home);
+    const banners = {
+      install: runCli(home, ['install']),
+      doctor: runCli(home, ['doctor']),
+      bootstrap: runCli(home, ['bootstrap', '--out', path.join(dir, 'bundle')]),
+    };
+    for (const [name, output] of Object.entries(banners)) {
+      const lines = bannerLines(output);
+      assertClosed(lines);
+      lintFrame(dir, name, lines);
     }
-  });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('examples list: prints each entry as "  <title> — <question>" exactly once', () => {
+  const dir = makeTempDir('feynman-examples-');
+  try {
+    const output = runCli(dir, ['examples']);
+    assert.doesNotMatch(output, /—\s+—/);
+    const examples = path.join(ROOT, 'examples');
+    for (const name of fs.readdirSync(examples).filter((entry) => entry.endsWith('.md'))) {
+      const content = fs.readFileSync(path.join(examples, name), 'utf8');
+      const title = /^#\s*(.+)$/m.exec(content)?.[1]?.trim() ?? name;
+      const question = /^> (.*)$/m.exec(content)?.[1]?.trim() ?? '';
+      const expected = question === '' ? `  ${title}` : `  ${title} — ${question}`;
+      assert.ok(output.split('\n').includes(expected), `missing line: ${expected}`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

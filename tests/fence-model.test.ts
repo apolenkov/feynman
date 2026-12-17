@@ -17,35 +17,40 @@ const block = fc.record({
   longerClose: fc.boolean(),
 });
 
+function renderFencedBlock(
+  spec: Readonly<{ ticks: number; tag: string; inner: string; longerClose: boolean }>,
+  k: number,
+): string {
+  const run = '`'.repeat(spec.ticks);
+  // A shorter inner fence line is content of the outer block.
+  const body = spec.ticks > 3 && spec.inner !== '' ? [spec.inner] : [];
+  return [
+    `Step ${String(k)}:`,
+    '',
+    run + spec.tag,
+    ...body,
+    `[x] --> [a${String(k)}]`,
+    `[yy]  --> [b${String(k)}]`,
+    spec.longerClose ? run + '`' : run,
+    '',
+  ].join('\n');
+}
+
 it('finds the same fenced blocks in lint and in --fix', () => {
   fc.assert(
     fc.property(fc.array(block, { minLength: 1, maxLength: 4 }), (blocks) => {
-      const text = blocks
-        .map(({ ticks, tag, inner, longerClose }, k) => {
-          const run = '`'.repeat(ticks);
-          // A shorter inner fence line is content of the outer block.
-          const body = ticks > 3 && inner !== '' ? [inner] : [];
-          return [
-            `Step ${k}:`,
-            '',
-            run + tag,
-            ...body,
-            `[x] --> [a${k}]`,
-            `[yy]  --> [b${k}]`,
-            longerClose ? run + '`' : run,
-            '',
-          ].join('\n');
-        })
-        .join('\n');
+      const text = blocks.map(renderFencedBlock).join('\n');
       const nodes = parse(text).map((node) => node.content);
       const fixed = autofix(text, { processFenced: true }).split('\n');
       const lines = text.split('\n');
       blocks.forEach(({ tag }, k) => {
-        const row = lines.indexOf(`[x] --> [a${k}]`);
-        const linted = nodes.some((content) => content.includes(`[a${k}]`));
-        const rewritten = fixed[row] !== lines[row];
-        assert.equal(linted, tag === '', `lint, block ${k}`);
-        assert.equal(rewritten, tag === '', `--fix, block ${k}`);
+        const row = lines.indexOf(`[x] --> [a${String(k)}]`);
+        assert.equal(
+          nodes.some((content) => content.includes(`[a${String(k)}]`)),
+          tag === '',
+          `lint, block ${String(k)}`,
+        );
+        assert.equal(fixed[row] !== lines[row], tag === '', `--fix, block ${String(k)}`);
       });
     }),
     { seed: 20261206, numRuns: 200 },

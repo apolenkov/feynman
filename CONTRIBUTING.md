@@ -38,26 +38,26 @@ assignment, `++` and `--`, `delete`, and calls of array, map, set and builder
 mutators are reported by `feynman/no-local-mutation`. Only a function whose
 name ends in `main`, outside `lib/`, may set `process.exitCode`.
 
-A reviewed exception is a directive at the code it covers, with the reason and
-the protecting suite after `--`:
+Inline `eslint-disable` comments are forbidden across the repository. A reviewed
+local-mutation exception is recorded in `local-mutation-exceptions.json` next to
+`eslint.config.ts` with `{ file, owner, reason, test }`, scoped strictly to the
+named `owner` function in `file`:
 
-- a long function: `/* eslint-disable-next-line max-lines-per-function -- <reason> Test: tests/<name>.test.ts. */`
-  directly above it;
-- a long file: `/* eslint-disable max-lines -- <reason> Test: tests/<name>.test.ts. */`
-  at the top and `/* eslint-enable max-lines */` at the end;
-- local mutation: `/* eslint-disable feynman/no-local-mutation -- <reason> Test: tests/<name>.test.ts. */`
-  directly above the function and `/* eslint-enable feynman/no-local-mutation */`
-  directly below it. A nested function with its own mutation is named in the
-  reason of the enclosing pair.
+- `file` — repository-relative path to the implementation file;
+- `owner` — exact path of one function in that file: `arrowStart` for a function of
+  the module, `createSettler.settle` for one declared inside it, `Other#run` or
+  `createFrameReader.#next` for a method, property or accessor;
+- `reason` — concrete explanation of why local mutation is retained there;
+- `test` — path to the protecting test file in `tests/`.
 
-A directive covers everything between it and its enable, at any length, so a
-reviewer checks that a pair surrounds only the function or file its reason
-names and that new mutation or growth inside it is intended.
+An entry covers only the named function and its anonymous callbacks, so a reviewer checks that new mutation
+inside that function is intended and does not leak to sibling functions.
 
-ESLint rejects a directive without a reason, a disable without its enable and a
-directive that no longer suppresses anything, so remove the directive when the
-code falls within the limit or stops mutating. Adding or widening a directive is
-the explicit review point.
+Automated tests in `tests/eslint-exceptions.test.ts` reject duplicate entries,
+missing reasons or test paths, and stale entries whose file no longer triggers
+`feynman/no-local-mutation` without that owner, so remove the entry when the
+function stops mutating. Adding or changing an entry is the explicit review
+point.
 
 Template interpolation permits numbers for diagnostic counts, but rejects
 implicit conversion of nullable values, booleans and arbitrary objects.
@@ -95,7 +95,7 @@ adapters for other assistants or IDEs.
 ## Pull request checklist
 
 - [ ] `npm run ci` passes.
-- [ ] Any new or changed `eslint-disable` directive is listed in the PR with its reason.
+- [ ] Any new or changed entry in `local-mutation-exceptions.json` is listed in the PR with its reason.
 - [ ] Changed behavior has a focused test.
 - [ ] Changed documentation passes `npm run test:docs` and product lint.
 - [ ] User-facing behavior is reflected in `README.md`.

@@ -24,6 +24,12 @@ const ARCHIVE_DIGESTS: Readonly<Record<string, string>> = Object.freeze({
 const QUEUE_DIAGNOSTIC =
   '^unexpected key "queue" for "concurrency" section\\. expected one of "cancel-in-progress", "group"$';
 
+const FETCH_TIMEOUT_MS = 30_000;
+const MAX_DOWNLOAD_ATTEMPTS = 3;
+const HTTP_SERVER_ERROR = 500;
+const MAX_ARCHIVE_BUFFER = 20_000_000;
+const EXECUTABLE_FILE_MODE = 0o700;
+
 function checkQueue(token: TemplateToken | undefined): void {
   if (token === undefined || !isMapping(token)) return;
   const queue = token.find('queue');
@@ -37,33 +43,32 @@ function checkQueue(token: TemplateToken | undefined): void {
   )
     throw new Error('queue:max requires cancel-in-progress:false');
 }
+
+function checkJobQueues(jobs: TemplateToken | undefined): void {
+  if (jobs === undefined || !isMapping(jobs)) return;
+  for (const job of jobs) {
+    if (isMapping(job.value)) checkQueue(job.value.find('concurrency'));
+  }
+}
+
 export function validateWorkflowSchema(content: string, name: string): void {
   const result = parseWorkflow({ name, content }, new NoOperationTraceWriter());
   result.context.errors.check('Official workflow parser');
   if (result.value === undefined || !isMapping(result.value))
     throw new Error('Workflow mapping absent');
   checkQueue(result.value.find('concurrency'));
-  const jobs = result.value.find('jobs');
-  if (jobs !== undefined && isMapping(jobs))
-    for (const job of jobs) if (isMapping(job.value)) checkQueue(job.value.find('concurrency'));
+  checkJobQueues(result.value.find('jobs'));
 }
 const verified: { binary?: Promise<string> | undefined; directory?: string | undefined } = {};
 // shortcut: disposal does not wait for an in-flight download; callers dispose after their last validation.
-/* eslint-disable feynman/no-local-mutation -- The checker clears its cached download and removes
-   its private tool directory after validation or at process exit. Test:
-   tests/check-workflows.test.ts. */
 export function disposeActionlint(): void {
   verified.binary = undefined;
   if (verified.directory !== undefined)
     fs.rmSync(verified.directory, { recursive: true, force: true });
   verified.directory = undefined;
 }
-/* eslint-enable feynman/no-local-mutation */
 process.once('exit', disposeActionlint);
 // One verified download per process; the private tool directory is removed by disposeActionlint or at exit.
-/* eslint-disable feynman/no-local-mutation -- One process-owned promise shares the verified
-   download across workflows. A failed download clears the promise so another call can retry. Test:
-   tests/check-workflows.test.ts. */
 export function actionlintBinary(): Promise<string> {
   verified.binary ??= downloadActionlint().catch((error: unknown) => {
     verified.binary = undefined;
@@ -71,48 +76,61 @@ export function actionlintBinary(): Promise<string> {
   });
   return verified.binary;
 }
-/* eslint-enable feynman/no-local-mutation */
-/* eslint-disable feynman/no-local-mutation -- The download buffer, response and attempt counter
-   handle up to three tries before the archive checksum is checked. Only a verified archive can
-   populate the private tool directory. Test: tests/check-workflows.test.ts. */
-async function downloadActionlint(): Promise<string> {
-  const platform = `${process.platform}_${process.arch === 'x64' ? 'amd64' : process.arch}`;
-  const expected = ARCHIVE_DIGESTS[platform];
-  if (expected === undefined)
-    throw new Error('Unsupported actionlint platform; no unverified fallback');
-  const url = `https://github.com/rhysd/actionlint/releases/download/v${RELEASE}/actionlint_${RELEASE}_${platform}.tar.gz`;
-  // A network stall or a 5xx is retried; any answer is still checked against the pinned digest below.
-  let bytes: Buffer | undefined;
-  for (let attempt = 1; bytes === undefined; attempt++) {
-    let response: Response | undefined;
-    try {
-      response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-      if (response.ok) bytes = Buffer.from(await response.arrayBuffer());
-    } catch (error: unknown) {
-      if (attempt === 3) throw error;
-      continue;
-    }
-    if (bytes === undefined) {
-      if (response.status < 500 || attempt === 3)
-        throw new Error('Pinned upstream actionlint download failed');
-      await response.body?.cancel();
-    }
+
+async function requestArchive(url: string, isFinalAttempt: boolean): Promise<Response | undefined> {
+  try {
+    return await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  } catch (error: unknown) {
+    if (isFinalAttempt) throw error;
+    return undefined;
   }
-  if (crypto.createHash('sha256').update(bytes).digest('hex') !== expected)
+}
+
+async function fetchArchiveOnce(url: string, isFinalAttempt: boolean): Promise<Buffer | undefined> {
+  const response = await requestArchive(url, isFinalAttempt);
+  if (response === undefined) return undefined;
+  if (response.ok) return Buffer.from(await response.arrayBuffer());
+  if (response.status < HTTP_SERVER_ERROR || isFinalAttempt)
+    throw new Error('Pinned upstream actionlint download failed');
+  await response.body?.cancel();
+  return undefined;
+}
+
+async function fetchPinnedArchive(url: string): Promise<Buffer> {
+  // A network stall or a 5xx is retried; any answer is still checked against the pinned digest below.
+  const attempts = Array.from({ length: MAX_DOWNLOAD_ATTEMPTS }, (_, index) => index + 1);
+  for (const attempt of attempts) {
+    const bytes = await fetchArchiveOnce(url, attempt === MAX_DOWNLOAD_ATTEMPTS);
+    if (bytes !== undefined) return bytes;
+  }
+  throw new Error('Pinned upstream actionlint download failed');
+}
+
+function writeVerifiedActionlint(bytes: Buffer, expected: string): string {
+  if (crypto.hash('sha256', bytes, 'hex') !== expected)
     throw new Error('Pinned upstream actionlint checksum mismatch');
   const executable = execFileSync('tar', ['-xzOf', '-', 'actionlint'], {
     input: bytes,
-    maxBuffer: 20_000_000,
+    maxBuffer: MAX_ARCHIVE_BUFFER,
   });
   const directory = path.resolve(import.meta.dirname, '..', '.build', 'workflow-tools');
   fs.mkdirSync(directory, { recursive: true });
   const privateDirectory = fs.mkdtempSync(path.join(directory, 'actionlint-'));
   verified.directory = privateDirectory;
   const binary = path.join(privateDirectory, 'actionlint');
-  fs.writeFileSync(binary, executable, { flag: 'wx', mode: 0o700 });
+  fs.writeFileSync(binary, executable, { flag: 'wx', mode: EXECUTABLE_FILE_MODE });
   return binary;
 }
-/* eslint-enable feynman/no-local-mutation */
+
+async function downloadActionlint(): Promise<string> {
+  const platform = `${process.platform}_${process.arch === 'x64' ? 'amd64' : process.arch}`;
+  const expected = ARCHIVE_DIGESTS[platform];
+  if (expected === undefined)
+    throw new Error('Unsupported actionlint platform; no unverified fallback');
+  const url = `https://github.com/rhysd/actionlint/releases/download/v${RELEASE}/actionlint_${RELEASE}_${platform}.tar.gz`;
+  const bytes = await fetchPinnedArchive(url);
+  return writeVerifiedActionlint(bytes, expected);
+}
 export async function validateNativeWorkflow(content: string, name: string): Promise<void> {
   validateWorkflowSchema(content, name);
   const result = spawnSync(
@@ -138,8 +156,6 @@ export async function checkWorkflows(
   }
 }
 
-/* eslint-disable feynman/no-local-mutation -- The CLI sets the process exit code when workflow
-   validation or the pinned binary download fails. Test: tests/check-workflows.test.ts. */
 async function workflowMain(): Promise<void> {
   try {
     await checkWorkflows(path.resolve(import.meta.dirname, '..', '.github', 'workflows'));
@@ -153,6 +169,5 @@ async function workflowMain(): Promise<void> {
     disposeActionlint();
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 if (process.argv[1] === import.meta.filename) await workflowMain();

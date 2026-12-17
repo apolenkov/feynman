@@ -9,7 +9,7 @@ import {
   type SuppressionTask,
 } from './ascii-call-plan.ts';
 import { readComparisonFreeze, verifyComparisonFreeze } from './ascii-comparison-freeze.ts';
-import { parseUnseenFixture } from './ascii-comparison-plan.ts';
+import { EXPECTED_COMPARISON_CALLS, parseUnseenFixture } from './ascii-comparison-plan.ts';
 import { isRecord } from './ascii-judge-core.ts';
 import { checkTaskAnswer } from './ascii-width.ts';
 import { readAsciiFixture, readUnseenFixture } from './eval-fixtures.ts';
@@ -27,15 +27,34 @@ interface Conditions {
   readonly widthViolationY: boolean;
 }
 
+const ORDER_HASH_HEX_LENGTH = 8;
+const HEX_RADIX = 16;
+const PRIVATE_FILE_MODE = 0o600;
+const PRIVATE_DIR_MODE = 0o700;
+
+export interface PrepareJudgePaths {
+  readonly root: string;
+  readonly freezePath: string;
+  readonly resultsDir: string;
+  readonly packetDir: string;
+  readonly stateDir: string;
+}
+
+interface PacketDirs {
+  readonly resultsDir: string;
+  readonly packetDir: string;
+}
+
 const read = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
 const write = (file: string, value: unknown): void => {
-  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { mode: PRIVATE_FILE_MODE });
 };
 const sha256 = (value: string): string => hash('sha256', value, 'hex');
 const safeId = (value: string): string => value.replaceAll(/[^A-Za-z0-9_-]/gu, '_');
 
 export function deterministicOrder(seed: string, id: string): readonly [Arm, Arm] {
-  return Number.parseInt(hash('sha256', `${seed}:${id}`, 'hex').slice(0, 8), 16) % 2 === 0
+  const prefix = hash('sha256', `${seed}:${id}`, 'hex').slice(0, ORDER_HASH_HEX_LENGTH);
+  return Number.parseInt(prefix, HEX_RADIX) % 2 === 0
     ? ['baseline', 'skill']
     : ['skill', 'baseline'];
 }
@@ -111,8 +130,8 @@ function validateRun(root: string, freezePath: string, resultsDir: string): stri
     manifest['sourceStatus'] !== '' ||
     manifest['generationComplete'] !== true ||
     manifest['fullGenerationComplete'] !== true ||
-    manifest['attemptsRecorded'] !== 60 ||
-    manifest['selectedModelCalls'] !== 60 ||
+    manifest['attemptsRecorded'] !== EXPECTED_COMPARISON_CALLS ||
+    manifest['selectedModelCalls'] !== EXPECTED_COMPARISON_CALLS ||
     manifest['selectedTaskIds'] !== 'all' ||
     manifest['selectedArms'] !== 'all'
   )
@@ -120,21 +139,14 @@ function validateRun(root: string, freezePath: string, resultsDir: string): stri
   return freeze.answerOrderSeed;
 }
 
-function makeTask(
+function buildTaskPacket(
   task: PreparedTask,
-  resultsDir: string,
-  packetDir: string,
-  seed: string,
-): Conditions {
-  const order = deterministicOrder(seed, task.id);
-  const [firstArm, secondArm] = order;
-  const first = resultRecord(resultsDir, task.id, firstArm);
-  const second = resultRecord(resultsDir, task.id, secondArm);
-  const firstWidth = checkTaskAnswer(task, String(first['answer']));
-  const secondWidth = checkTaskAnswer(task, String(second['answer']));
+  answers: Readonly<{ X: unknown; Y: unknown }>,
+  widths: Readonly<{ widthViolationX: boolean; widthViolationY: boolean }>,
+): Readonly<Record<string, unknown>> {
   const firstQuestion = task.questions[0];
   const isQuestionTask = firstQuestion?.question === task.prompt;
-  const packet = {
+  return {
     protocol: 1,
     task: {
       id: task.id,
@@ -144,33 +156,35 @@ function makeTask(
       facts: task.facts,
       answerKey: isQuestionTask ? firstQuestion : null,
       hiddenQuestions: isQuestionTask ? task.questions.slice(1) : task.questions,
-      widthViolationX: !firstWidth.ok,
-      widthViolationY: !secondWidth.ok,
+      widthViolationX: widths.widthViolationX,
+      widthViolationY: widths.widthViolationY,
     },
-    answers: { X: first['answer'], Y: second['answer'] },
-  };
-  for (const judge of ['judge-1', 'judge-2']) {
-    write(path.join(packetDir, judge, `${safeId(task.id)}.json`), packet);
-  }
-  return {
-    taskId: task.id,
-    X: firstArm,
-    Y: secondArm,
-    widthViolationX: !firstWidth.ok,
-    widthViolationY: !secondWidth.ok,
+    answers,
   };
 }
 
-function makeSuppression(
-  task: SuppressionTask,
-  fixture: unknown,
-  resultsDir: string,
-  packetDir: string,
-): void {
+function makeTask(task: PreparedTask, dirs: PacketDirs, seed: string): Conditions {
+  const [firstArm, secondArm] = deterministicOrder(seed, task.id);
+  const first = resultRecord(dirs.resultsDir, task.id, firstArm);
+  const second = resultRecord(dirs.resultsDir, task.id, secondArm);
+  const widthViolationX = !checkTaskAnswer(task, String(first['answer'])).ok;
+  const widthViolationY = !checkTaskAnswer(task, String(second['answer'])).ok;
+  const packet = buildTaskPacket(
+    task,
+    { X: first['answer'], Y: second['answer'] },
+    { widthViolationX, widthViolationY },
+  );
+  for (const judge of ['judge-1', 'judge-2']) {
+    write(path.join(dirs.packetDir, judge, `${safeId(task.id)}.json`), packet);
+  }
+  return { taskId: task.id, X: firstArm, Y: secondArm, widthViolationX, widthViolationY };
+}
+
+function makeSuppression(task: SuppressionTask, fixture: unknown, dirs: PacketDirs): void {
   const id = Number(task.id.slice(1));
   const source = records(fixture, 'evals').find((entry) => entry['id'] === id);
   if (!source) throw new Error(`Missing suppression metadata for ${task.id}`);
-  const record = resultRecord(resultsDir, task.id, 'skill');
+  const record = resultRecord(dirs.resultsDir, task.id, 'skill');
   const packet = {
     protocol: 1,
     task: {
@@ -182,8 +196,34 @@ function makeSuppression(
     answer: record['answer'],
   };
   for (const judge of ['judge-1', 'judge-2']) {
-    write(path.join(packetDir, judge, `${safeId(task.id)}.json`), packet);
+    write(path.join(dirs.packetDir, judge, `${safeId(task.id)}.json`), packet);
   }
+}
+
+function parseMetadataFacts(
+  rawFacts: readonly unknown[],
+  taskId: string,
+): readonly Readonly<{ id: string; text: string }>[] {
+  return rawFacts.map((fact: unknown) => {
+    if (!isRecord(fact) || typeof fact['id'] !== 'string' || typeof fact['text'] !== 'string')
+      throw new Error(`Invalid frozen fact in ${taskId}`);
+    return { id: fact['id'], text: fact['text'] };
+  });
+}
+
+function parseMetadataQuestions(
+  rawQuestions: readonly unknown[],
+  taskId: string,
+): readonly Readonly<{ question: string; answer: string }>[] {
+  return rawQuestions.map((question: unknown) => {
+    if (
+      !isRecord(question) ||
+      typeof question['question'] !== 'string' ||
+      typeof question['answer'] !== 'string'
+    )
+      throw new Error(`Invalid frozen question in ${taskId}`);
+    return { question: question['question'], answer: question['answer'] };
+  });
 }
 
 function loadTaskSet(root: string): readonly PreparedTask[] {
@@ -202,21 +242,11 @@ function loadTaskSet(root: string): readonly PreparedTask[] {
     if (!source || !Array.isArray(source['facts']) || !Array.isArray(source['questions'])) {
       throw new Error(`Missing frozen judge metadata for ${task.id}`);
     }
-    const facts = source['facts'].map((fact: unknown) => {
-      if (!isRecord(fact) || typeof fact['id'] !== 'string' || typeof fact['text'] !== 'string')
-        throw new Error(`Invalid frozen fact in ${task.id}`);
-      return { id: fact['id'], text: fact['text'] };
-    });
-    const questions = source['questions'].map((question: unknown) => {
-      if (
-        !isRecord(question) ||
-        typeof question['question'] !== 'string' ||
-        typeof question['answer'] !== 'string'
-      )
-        throw new Error(`Invalid frozen question in ${task.id}`);
-      return { question: question['question'], answer: question['answer'] };
-    });
-    return { ...task, facts, questions };
+    return {
+      ...task,
+      facts: parseMetadataFacts(source['facts'], task.id),
+      questions: parseMetadataQuestions(source['questions'], task.id),
+    };
   });
 }
 
@@ -235,14 +265,7 @@ function assertSeparateDirectories(packetDir: string, stateDir: string): void {
   }
 }
 
-export function prepareJudgePackets(
-  root: string,
-  freezePath: string,
-  resultsDir: string,
-  packetDir: string,
-  stateDir: string,
-): void {
-  const seed = validateRun(root, freezePath, resultsDir);
+function createJudgeDirectories(packetDir: string, stateDir: string): void {
   assertSeparateDirectories(packetDir, stateDir);
   if (fs.existsSync(packetDir) && fs.readdirSync(packetDir).length > 0) {
     throw new Error(`Refusing non-empty packet directory: ${packetDir}`);
@@ -250,25 +273,39 @@ export function prepareJudgePackets(
   if (fs.existsSync(stateDir) && fs.readdirSync(stateDir).length > 0) {
     throw new Error(`Refusing non-empty state directory: ${stateDir}`);
   }
-  fs.mkdirSync(path.join(packetDir, 'judge-1'), { recursive: true, mode: 0o700 });
-  fs.mkdirSync(path.join(packetDir, 'judge-2'), { recursive: true, mode: 0o700 });
-  fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
-  const conditions = loadTaskSet(root).map((task) => makeTask(task, resultsDir, packetDir, seed));
-  const fixture = read(path.join(root, 'evals/evals.json'));
-  const suppressions = parseSuppressionFixture(JSON.stringify(fixture));
-  for (const task of suppressions) makeSuppression(task, fixture, resultsDir, packetDir);
+  fs.mkdirSync(path.join(packetDir, 'judge-1'), { recursive: true, mode: PRIVATE_DIR_MODE });
+  fs.mkdirSync(path.join(packetDir, 'judge-2'), { recursive: true, mode: PRIVATE_DIR_MODE });
+  fs.mkdirSync(stateDir, { recursive: true, mode: PRIVATE_DIR_MODE });
+}
+
+function writeLockedJudgeState(
+  paths: PrepareJudgePaths,
+  seed: string,
+  conditions: readonly Conditions[],
+): void {
   const mapping = Object.fromEntries(conditions.map((entry) => [entry.taskId, entry]));
-  const frozenBytes = fs.readFileSync(freezePath);
+  const frozenBytes = fs.readFileSync(paths.freezePath);
   const freezeHash = hash('sha256', frozenBytes, 'hex');
-  fs.writeFileSync(path.join(stateDir, 'comparison-freeze.locked.json'), frozenBytes, {
+  fs.writeFileSync(path.join(paths.stateDir, 'comparison-freeze.locked.json'), frozenBytes, {
     flag: 'wx',
-    mode: 0o600,
+    mode: PRIVATE_FILE_MODE,
   });
-  write(path.join(stateDir, 'conditions.locked.json'), {
+  write(path.join(paths.stateDir, 'conditions.locked.json'), {
     protocol: 1,
     seed,
     mapping,
     freezeHash,
     sha256: sha256(JSON.stringify(mapping)),
   });
+}
+
+export function prepareJudgePackets(paths: PrepareJudgePaths): void {
+  const seed = validateRun(paths.root, paths.freezePath, paths.resultsDir);
+  createJudgeDirectories(paths.packetDir, paths.stateDir);
+  const dirs = { resultsDir: paths.resultsDir, packetDir: paths.packetDir };
+  const conditions = loadTaskSet(paths.root).map((task) => makeTask(task, dirs, seed));
+  const fixture = read(path.join(paths.root, 'evals/evals.json'));
+  const suppressions = parseSuppressionFixture(JSON.stringify(fixture));
+  for (const task of suppressions) makeSuppression(task, fixture, dirs);
+  writeLockedJudgeState(paths, seed, conditions);
 }

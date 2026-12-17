@@ -161,6 +161,42 @@ export const RULE_IDS: readonly string[] = Object.freeze(RULE_REGISTRY.map((r) =
 
 // ---------------------------------------------------------------------------
 
+function executionFailure(entry: RuleEntry, line: number, error: unknown): Issue {
+  return {
+    rule: entry.id,
+    severity: 'error',
+    line,
+    column: 1,
+    message: `Rule execution failed: ${error instanceof Error ? error.message : String(error)}`,
+  };
+}
+
+function runPerNode(entry: PerNodeRuleEntry, node: ASTNode, markdown: string): readonly Issue[] {
+  try {
+    return entry.fn(node, markdown);
+  } catch (error: unknown) {
+    return [executionFailure(entry, node.startLine, error)];
+  }
+}
+
+function runFullText(entry: FullTextRuleEntry, markdown: string): readonly Issue[] {
+  try {
+    return entry.fn(markdown);
+  } catch (error: unknown) {
+    return [executionFailure(entry, 1, error)];
+  }
+}
+
+function runRuleEntry(
+  entry: RuleEntry,
+  ast: readonly ASTNode[],
+  markdown: string,
+): readonly Issue[] {
+  return entry.scope === 'pernode'
+    ? ast.flatMap((node) => runPerNode(entry, node, markdown))
+    : runFullText(entry, markdown);
+}
+
 /**
  * Lint a markdown string for ASCII diagram issues.
  * @param {string} markdown
@@ -173,37 +209,10 @@ export function lint(markdown: unknown, options?: LintOptions): LintResult {
   }
 
   const enabledRules = options?.rules;
-
   const ast = parse(markdown);
-  const executionFailure = (entry: RuleEntry, line: number, error: unknown): Issue => ({
-    rule: entry.id,
-    severity: 'error',
-    line,
-    column: 1,
-    message: `Rule execution failed: ${error instanceof Error ? error.message : String(error)}`,
-  });
-
-  const runPerNode = (entry: PerNodeRuleEntry, node: ASTNode): readonly Issue[] => {
-    try {
-      return entry.fn(node, markdown);
-    } catch (error: unknown) {
-      return [executionFailure(entry, node.startLine, error)];
-    }
-  };
-
-  const runFullText = (entry: FullTextRuleEntry): readonly Issue[] => {
-    try {
-      return entry.fn(markdown);
-    } catch (error: unknown) {
-      return [executionFailure(entry, 1, error)];
-    }
-  };
-
   const allIssues = RULE_REGISTRY.filter(
     (entry) => enabledRules === undefined || enabledRules.includes(entry.id),
-  ).flatMap((entry) =>
-    entry.scope === 'pernode' ? ast.flatMap((node) => runPerNode(entry, node)) : runFullText(entry),
-  );
+  ).flatMap((entry) => runRuleEntry(entry, ast, markdown));
 
   // Sort into source order (line, then column, then rule id) so output is
   // deterministic and reads top-to-bottom regardless of registry dispatch
@@ -213,9 +222,27 @@ export function lint(markdown: unknown, options?: LintOptions): LintResult {
   );
 
   const errorCount = sortedIssues.filter((i) => i.severity === 'error').length;
-  const passed = errorCount === 0;
+  return { issues: sortedIssues, passed: errorCount === 0 };
+}
 
-  return { issues: sortedIssues, passed };
+interface FormatPalette {
+  readonly reset: string;
+  readonly red: string;
+  readonly yellow: string;
+  readonly bold: string;
+}
+
+const PLAIN_PALETTE: FormatPalette = { reset: '', red: '', yellow: '', bold: '' };
+const ANSI_PALETTE: FormatPalette = {
+  reset: '\x1b[0m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  bold: '\x1b[1m',
+};
+
+function formatGccLine(iss: Issue, file: string, palette: FormatPalette): string {
+  const color = iss.severity === 'error' ? palette.red : palette.yellow;
+  return `${file}:${String(iss.line)}:${String(iss.column)}: ${color}${palette.bold}${iss.rule} ${iss.severity}${palette.reset} ${iss.message}`;
 }
 
 /**
@@ -229,8 +256,7 @@ export function lint(markdown: unknown, options?: LintOptions): LintResult {
 export function format(
   issues: readonly Issue[],
   mode: 'gcc' | 'json',
-  filename?: string,
-  useColor?: boolean,
+  ...options: readonly [filename?: string, useColor?: boolean]
 ): string {
   if (mode === 'json') {
     return JSON.stringify(issues, null, 2);
@@ -239,18 +265,9 @@ export function format(
   // gcc mode: <file>:<line>:<col>: L0X severity message
   if (issues.length === 0) return '';
 
-  const RESET = useColor === true ? '\x1b[0m' : '';
-  const RED = useColor === true ? '\x1b[31m' : '';
-  const YELLOW = useColor === true ? '\x1b[33m' : '';
-  const BOLD = useColor === true ? '\x1b[1m' : '';
-
+  const [filename, useColor] = options;
+  const palette = useColor === true ? ANSI_PALETTE : PLAIN_PALETTE;
   const file = filename ?? '<input>';
 
-  return issues
-    .map((iss) => {
-      const color = iss.severity === 'error' ? RED : YELLOW;
-      const sev = iss.severity === 'error' ? 'error' : 'warn';
-      return `${file}:${iss.line}:${iss.column}: ${color}${BOLD}${iss.rule} ${sev}${RESET} ${iss.message}`;
-    })
-    .join('\n');
+  return issues.map((iss) => formatGccLine(iss, file, palette)).join('\n');
 }

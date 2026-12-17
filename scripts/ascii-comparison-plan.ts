@@ -104,32 +104,39 @@ function validatedQuestions(
   );
 }
 
-function validatedUnseenTask(value: unknown, expectedId: string): UnseenTask {
+function readUnseenTaskBase(
+  value: unknown,
+  expectedId: string,
+): Readonly<{
+  prompt: string;
+  source: string;
+  maxColumns: number;
+  record: Record<string, unknown>;
+}> {
   if (!isRecord(value) || value['id'] !== expectedId) {
     throw new Error(`Invalid unseen comparison task ${expectedId}`);
   }
-  const prompt = value['prompt'];
-  const source = value['source'];
-  const maxColumns = value['maxColumns'];
-  if (
-    !isNonEmptyString(prompt) ||
-    !isNonEmptyString(source) ||
-    typeof maxColumns !== 'number' ||
-    !Number.isSafeInteger(maxColumns) ||
-    maxColumns <= 0
-  ) {
+  const { prompt, source, maxColumns } = value;
+  const validMaxColumns =
+    typeof maxColumns === 'number' && Number.isSafeInteger(maxColumns) && maxColumns > 0;
+  if (!isNonEmptyString(prompt) || !isNonEmptyString(source) || !validMaxColumns) {
     throw new Error(`Invalid unseen comparison task ${expectedId}`);
   }
-  const facts = validatedFacts(value['facts']);
-  const questions = validatedQuestions(value['questions']);
+  return { prompt, source, maxColumns, record: value };
+}
+
+function validatedUnseenTask(value: unknown, expectedId: string): UnseenTask {
+  const base = readUnseenTaskBase(value, expectedId);
+  const facts = validatedFacts(base.record['facts']);
+  const questions = validatedQuestions(base.record['questions']);
   if (facts === null || questions === null) {
     throw new Error(`Invalid unseen comparison task ${expectedId}`);
   }
   const task: UnseenTask = {
     id: expectedId,
-    prompt,
-    source,
-    maxColumns,
+    prompt: base.prompt,
+    source: base.source,
+    maxColumns: base.maxColumns,
     facts,
     questions,
   };
@@ -210,7 +217,7 @@ export function buildComparisonCallPlan(
   ];
   if (plan.length !== EXPECTED_COMPARISON_CALLS) {
     throw new Error(
-      `Internal error: expected ${EXPECTED_COMPARISON_CALLS} comparison calls, got ${plan.length}`,
+      `Internal error: expected ${String(EXPECTED_COMPARISON_CALLS)} comparison calls, got ${String(plan.length)}`,
     );
   }
   return plan;

@@ -6,6 +6,7 @@
 import {
   cmdHelp,
   DOCTOR_HELP,
+  exitWithHelp,
   HELP,
   INSTALL_HELP,
   STATE_HELP,
@@ -19,94 +20,86 @@ import { cmdLint } from './commands/lint.ts';
 import { cmdState } from './commands/state.ts';
 import { cmdVersion } from './commands/version.ts';
 
-/** Dispatch one CLI invocation; exported so all public routes are testable. */
-/* eslint-disable-next-line max-lines-per-function -- The dispatcher delegates valid commands.
-   Install, uninstall and doctor reject extra arguments inline. CLI tests check the install and
-   doctor failures. Test: tests/cli.test.ts. */
-export function main(argv: readonly string[] = process.argv.slice(2)): void {
-  const sub = argv[0];
-  const rest = argv.slice(1);
+function runInstall(rest: readonly string[]): void {
+  if (rest.includes('--help')) exitWithHelp(INSTALL_HELP);
+  const force = rest.includes('--force');
+  const unknown = rest.filter((arg) => arg !== '--force');
+  if (unknown.length > 0) {
+    console.error(`feynman install: unexpected arguments "${unknown.join(' ')}"`);
+    process.exit(2);
+  }
+  cmdInstall({ force });
+}
 
-  // Top-level --help / -h / no args
-  if (sub === undefined || sub === '' || sub === 'help' || sub === '--help' || sub === '-h') {
-    if (sub === undefined || sub === '') {
-      // No args → help + exit 2
-      console.log(HELP);
+function runNoArgCommand(
+  name: string,
+  helpText: string,
+  action: () => void,
+): (rest: readonly string[]) => void {
+  return (rest) => {
+    if (rest.includes('--help')) exitWithHelp(helpText);
+    if (rest.length > 0) {
+      console.error(`feynman ${name}: unexpected arguments "${rest.join(' ')}"`);
       process.exit(2);
     }
-    cmdHelp();
-  }
+    action();
+  };
+}
 
-  switch (sub) {
-    case 'install': {
-      if (rest.includes('--help')) {
-        console.log(INSTALL_HELP);
-        process.exit(0);
-      }
-      const force = rest.includes('--force');
-      const unknown = rest.filter((arg) => arg !== '--force');
-      if (unknown.length > 0) {
-        console.error(`feynman install: unexpected arguments "${unknown.join(' ')}"`);
-        process.exit(2);
-      }
-      cmdInstall({ force });
-      break;
-    }
-    case 'uninstall': {
-      if (rest.includes('--help')) {
-        console.log(UNINSTALL_HELP);
-        process.exit(0);
-      }
-      if (rest.length > 0) {
-        console.error(`feynman uninstall: unexpected arguments "${rest.join(' ')}"`);
-        process.exit(2);
-      }
-      cmdUninstall();
-      break;
-    }
-    case 'doctor': {
-      if (rest.includes('--help')) {
-        console.log(DOCTOR_HELP);
-        process.exit(0);
-      }
-      if (rest.length > 0) {
-        console.error(`feynman doctor: unexpected arguments "${rest.join(' ')}"`);
-        process.exit(2);
-      }
+function runState(rest: readonly string[], isStatusAlias: boolean): void {
+  if (rest.includes('--help') || rest.includes('-h')) exitWithHelp(STATE_HELP);
+  cmdState(isStatusAlias ? ['status', ...rest] : rest);
+}
+
+const SUBCOMMANDS = new Map<string, (rest: readonly string[]) => void>([
+  ['install', runInstall],
+  ['uninstall', runNoArgCommand('uninstall', UNINSTALL_HELP, cmdUninstall)],
+  [
+    'doctor',
+    runNoArgCommand('doctor', DOCTOR_HELP, () => {
       cmdDoctor();
-      break;
-    }
-    case 'state':
-    case 'status': {
-      if (rest.includes('--help') || rest.includes('-h')) {
-        console.log(STATE_HELP);
-        process.exit(0);
-      }
-      cmdState(sub === 'status' ? ['status', ...rest] : rest);
-      break;
-    }
-    case 'lint': {
-      cmdLint(rest);
-      break;
-    }
-    case 'examples': {
-      cmdExamples(rest);
-      break;
-    }
-    case 'bootstrap': {
-      cmdBootstrap(rest);
-      break;
-    }
-    case 'version': {
-      cmdVersion(rest);
-      break;
-    }
-    default: {
-      console.error(`feynman: unknown subcommand '${sub}'`);
-      console.log(HELP);
-      process.exit(2);
-    }
+    }),
+  ],
+  [
+    'state',
+    (rest) => {
+      runState(rest, false);
+    },
+  ],
+  [
+    'status',
+    (rest) => {
+      runState(rest, true);
+    },
+  ],
+  ['lint', cmdLint],
+  ['examples', cmdExamples],
+  ['bootstrap', cmdBootstrap],
+  ['version', cmdVersion],
+]);
+
+const HELP_SUBCOMMANDS = new Set(['help', '--help', '-h']);
+
+/** Dispatch one CLI invocation; exported so all public routes are testable. */
+export function main(argv: readonly string[] = process.argv.slice(2)): void {
+  const [sub, ...rest] = argv;
+  if (sub === undefined || sub === '') {
+    // No args -> help + exit 2
+    console.log(HELP);
+    process.exit(2);
   }
+  if (HELP_SUBCOMMANDS.has(sub)) {
+    cmdHelp();
+    return;
+  }
+  const handler = SUBCOMMANDS.get(sub);
+  if (handler !== undefined) {
+    handler(rest);
+    return;
+  }
+  console.error(`feynman: unknown subcommand '${sub}'`);
+  console.log(HELP);
+  process.exit(2);
 }
 
 if (import.meta.main) main();

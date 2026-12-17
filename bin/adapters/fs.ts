@@ -3,26 +3,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const FILE_PERMISSION_MASK = 0o777;
+const DEFAULT_FILE_MODE = 0o600;
+
+function readFileBytes(fd: number, limit: number, tooLarge: () => never): Buffer {
+  if (fs.fstatSync(fd).size > limit) return tooLarge();
+  const bytes = Buffer.alloc(limit + 1);
+  let length = 0;
+  while (length <= limit) {
+    const count = fs.readSync(fd, bytes, length, bytes.length - length, null);
+    if (count === 0) return bytes.subarray(0, length);
+    length += count;
+  }
+  return tooLarge();
+}
+
 // Read one byte beyond the limit so growth after opening cannot bypass the cap.
-/* eslint-disable feynman/no-local-mutation -- An offset tracks short reads into a size-capped local
-   buffer on the same descriptor. Test: tests/bounded-file.test.ts. */
 export function readLimitedFile(file: string, limit: number, tooLarge: () => never): Buffer {
   const fd = fs.openSync(file, 'r');
   try {
-    if (fs.fstatSync(fd).size > limit) return tooLarge();
-    const bytes = Buffer.alloc(limit + 1);
-    let length = 0;
-    while (length <= limit) {
-      const count = fs.readSync(fd, bytes, length, bytes.length - length, null);
-      if (count === 0) return bytes.subarray(0, length);
-      length += count;
-    }
-    return tooLarge();
+    return readFileBytes(fd, limit, tooLarge);
   } finally {
     fs.closeSync(fd);
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 /** Replace complete file contents only after the new bytes are safely written. */
 export function atomicWrite(filePath: string, content: string): void {
@@ -32,7 +36,9 @@ export function atomicWrite(filePath: string, content: string): void {
   const temporary = fs.mkdtempSync(path.join(parent, '.feynman-write-'));
   const staged = path.join(temporary, 'content');
   try {
-    const mode = fs.existsSync(destination) ? fs.statSync(destination).mode & 0o777 : 0o600;
+    const mode = fs.existsSync(destination)
+      ? fs.statSync(destination).mode & FILE_PERMISSION_MASK
+      : DEFAULT_FILE_MODE;
     const descriptor = fs.openSync(staged, 'wx', mode);
     try {
       fs.fchmodSync(descriptor, mode);
@@ -58,36 +64,50 @@ export function copyFileIfExists(src: string, dest: string): boolean {
   return true;
 }
 
-export function copyMarkdownDir(src: string, dest: string): number {
-  if (fs.lstatSync(src, { throwIfNoEntry: false }) === undefined) return 0;
+export function errorCode(error: unknown): string | undefined {
+  return error instanceof Error && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined;
+}
+
+export function readStdin(onEnd: (contents: string) => void): void {
+  let inputBuffer = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk: string) => {
+    inputBuffer += chunk;
+  });
+  process.stdin.on('end', () => {
+    onEnd(inputBuffer);
+  });
+}
+
+function copyMatchingFiles(
+  src: string,
+  dest: string,
+  includeFile: (name: string) => boolean,
+): number {
   return fs
     .readdirSync(src, { withFileTypes: true })
     .toSorted((a, b) => a.name.localeCompare(b.name))
     .reduce((copied, entry) => {
       const sourcePath = path.join(src, entry.name);
       const destPath = path.join(dest, entry.name);
-      if (entry.isDirectory()) return copied + copyMarkdownDir(sourcePath, destPath);
-      if (!entry.isFile() || !entry.name.endsWith('.md')) return copied;
+      if (entry.isDirectory()) return copied + copyMatchingFiles(sourcePath, destPath, includeFile);
+      if (!entry.isFile() || !includeFile(entry.name)) return copied;
       ensureDir(path.dirname(destPath));
       fs.copyFileSync(sourcePath, destPath);
       return copied + 1;
     }, 0);
 }
 
+export function copyMarkdownDir(src: string, dest: string): number {
+  if (fs.lstatSync(src, { throwIfNoEntry: false }) === undefined) return 0;
+  return copyMatchingFiles(src, dest, (name) => name.endsWith('.md'));
+}
+
 /** Copy every regular file in a directory tree and return the copied-file count. */
 export function copyDirectory(src: string, dest: string): number {
-  return fs
-    .readdirSync(src, { withFileTypes: true })
-    .toSorted((a, b) => a.name.localeCompare(b.name))
-    .reduce((copied, entry) => {
-      const sourcePath = path.join(src, entry.name);
-      const destPath = path.join(dest, entry.name);
-      if (entry.isDirectory()) return copied + copyDirectory(sourcePath, destPath);
-      if (!entry.isFile()) return copied;
-      ensureDir(path.dirname(destPath));
-      fs.copyFileSync(sourcePath, destPath);
-      return copied + 1;
-    }, 0);
+  return copyMatchingFiles(src, dest, () => true);
 }
 
 export function sameDirectory(file: string, identity: fs.BigIntStats): boolean {
@@ -142,29 +162,33 @@ export function openPublicationDirectory(out: string, staging: string): number {
   }
 }
 
+export interface PublicationHandle {
+  readonly fd: number;
+  readonly out: string;
+  readonly staging: string;
+}
+
 export function closePublicationDirectory(
-  fd: number,
-  out: string,
-  staging: string,
+  handle: PublicationHandle,
   identity: fs.BigIntStats,
 ): void {
   try {
-    fs.closeSync(fd);
+    fs.closeSync(handle.fd);
   } catch (error) {
     failPublication(error, () => {
-      removePartialDirectory(out, staging, identity);
+      removePartialDirectory(handle.out, handle.staging, identity);
     });
   }
 }
 
-export function abortPublication(out: string, staging: string, fd: number, error: unknown): never {
+export function abortPublication(handle: PublicationHandle, error: unknown): never {
   failPublication(
     error,
     () => {
-      removePartialDirectory(out, staging, fs.fstatSync(fd, { bigint: true }));
+      removePartialDirectory(handle.out, handle.staging, fs.fstatSync(handle.fd, { bigint: true }));
     },
     () => {
-      fs.closeSync(fd);
+      fs.closeSync(handle.fd);
     },
   );
 }

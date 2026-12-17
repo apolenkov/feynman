@@ -33,45 +33,41 @@ function scoreDimension(value: unknown): value is 0 | 1 | 2 {
   return value === 0 || value === 1 || value === 2;
 }
 
-export function validateArmScore(
-  value: unknown,
+function validateFactMarks(
+  factValue: Record<string, unknown>,
   factIds: readonly string[],
-  questionTask: boolean,
-): ArmScore {
-  if (!isRecord(value) || !isRecord(value['facts'])) throw new Error('Invalid arm score');
-  const factValue = value['facts'];
+): Readonly<Record<string, FactMark>> {
   const factEntries = Object.entries(factValue);
   if (
     factEntries.length !== factIds.length ||
     factIds.some((id) => !['present', 'missing', 'wrong'].includes(String(factValue[id])))
   )
     throw new Error('Every frozen fact must be marked present, missing or wrong');
-  const facts = Object.fromEntries(factIds.map((id) => [id, factMark(factValue[id])]));
-  const finalAnswerCorrect = value['finalAnswerCorrect'];
-  const validAnswerKey = questionTask
-    ? typeof finalAnswerCorrect === 'boolean'
-    : finalAnswerCorrect === null;
+  return Object.fromEntries(factIds.map((id) => [id, factMark(factValue[id])]));
+}
+
+function validFinalAnswer(value: unknown, questionTask: boolean): value is boolean | null {
+  return questionTask ? typeof value === 'boolean' : value === null;
+}
+
+export function validateArmScore(
+  value: unknown,
+  factIds: readonly string[],
+  questionTask: boolean,
+): ArmScore {
+  if (!isRecord(value) || !isRecord(value['facts'])) throw new Error('Invalid arm score');
+  const facts = validateFactMarks(value['facts'], factIds);
+  const { finalAnswerCorrect, unsupportedAdditions, instructionViolations } = value;
+  const { comprehension, readability } = value;
   if (
-    !stringArray(value['unsupportedAdditions']) ||
-    !stringArray(value['instructionViolations']) ||
-    !validAnswerKey ||
-    !scoreDimension(value['comprehension']) ||
-    !scoreDimension(value['readability'])
-  )
-    throw new Error('Invalid arm score fields');
-  const unsupportedAdditions = value['unsupportedAdditions'];
-  const instructionViolations = value['instructionViolations'];
-  const comprehension = value['comprehension'];
-  const readability = value['readability'];
-  if (typeof finalAnswerCorrect !== 'boolean' && finalAnswerCorrect !== null)
-    throw new Error('Invalid answer-key score');
-  if (
+    !validFinalAnswer(finalAnswerCorrect, questionTask) ||
     !stringArray(unsupportedAdditions) ||
     !stringArray(instructionViolations) ||
     !scoreDimension(comprehension) ||
     !scoreDimension(readability)
-  )
-    throw new Error('Invalid score fields');
+  ) {
+    throw new Error('Invalid arm score fields');
+  }
   return {
     facts,
     unsupportedAdditions,
@@ -166,20 +162,31 @@ function readingScore(arm: ArmScore): number {
   return arm.comprehension + arm.readability;
 }
 
+const MIN_UNSEEN_WINS = 7;
+
+function outcomeFromFacts(baseline: ArmScore, skill: ArmScore, factDifference: number): Outcome {
+  const skillAhead = factDifference > 0;
+  const winner = skillAhead ? skill : baseline;
+  const loser = skillAhead ? baseline : skill;
+  if (readingScore(winner) < readingScore(loser)) return 'tie';
+  return skillAhead ? 'win' : 'loss';
+}
+
+function outcomeFromReading(baseline: ArmScore, skill: ArmScore): Outcome {
+  const diff = readingScore(skill) - readingScore(baseline);
+  if (diff === 0) return 'tie';
+  return diff > 0 ? 'win' : 'loss';
+}
+
 export function outcome(baseline: ArmScore, skill: ArmScore): Outcome {
   const baselineViolation = baseline.instructionViolations.length > 0;
   const skillViolation = skill.instructionViolations.length > 0;
   if (baselineViolation !== skillViolation) return skillViolation ? 'loss' : 'win';
-  if (baselineViolation && skillViolation) return 'tie';
+  if (baselineViolation) return 'tie';
   const factDifference = factScore(skill) - factScore(baseline);
-  if (factDifference !== 0) {
-    const winner = factDifference > 0 ? skill : baseline;
-    const loser = factDifference > 0 ? baseline : skill;
-    if (readingScore(winner) < readingScore(loser)) return 'tie';
-    return factDifference > 0 ? 'win' : 'loss';
-  }
-  if (readingScore(skill) === readingScore(baseline)) return 'tie';
-  return readingScore(skill) > readingScore(baseline) ? 'win' : 'loss';
+  return factDifference !== 0
+    ? outcomeFromFacts(baseline, skill, factDifference)
+    : outcomeFromReading(baseline, skill);
 }
 
 export interface ReportTotals {
@@ -196,13 +203,13 @@ export interface ReportTaskRecord {
 }
 
 export function reportGates(
-  U: ReportTotals,
-  A: ReportTotals,
+  totals: Readonly<{ U: ReportTotals; A: ReportTotals }>,
   records: readonly ReportTaskRecord[],
   suppression: Readonly<Record<string, { passes: boolean; hasInstructionViolation: boolean }>>,
 ): Readonly<Record<string, boolean>> {
+  const { U, A } = totals;
   return {
-    unseenOutcomes: U.wins >= 7 && U.losses <= 2,
+    unseenOutcomes: U.wins >= MIN_UNSEEN_WINS && U.losses <= 2,
     unseenReadingNonreduction: U.skillReading >= U.baselineReading,
     seenRegression: A.losses <= A.wins,
     suppression: Object.values(suppression).every((item) => item.passes),

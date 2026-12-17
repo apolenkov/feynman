@@ -11,43 +11,64 @@ import { parse } from '../lib/lint/parser.ts';
 import { visualWidth } from '../lib/lint/width.ts';
 import { assertBoundedWork } from './helpers/scan-work.ts';
 
+const CONVERSION_MODES = [false, true].flatMap((convertL11) =>
+  [false, true].map((convertL15) => Object.freeze({ processFenced: true, convertL11, convertL15 })),
+);
+
+function buildUnicodeFrame(script: string, scriptIndex: number, count: number) {
+  const labels = Array.from(
+    { length: count },
+    (_, index) => `${script}_${String(count)}_${String(index)}`,
+  );
+  const title = `${script} status`;
+  const width = Math.max(Math.max(...labels.map(visualWidth)) + 2, visualWidth(title) + 4);
+  const indent = ' '.repeat(scriptIndex % 3);
+  const rows = labels.map(
+    (label) => `${indent}│ ${label}${' '.repeat(width - visualWidth(label) - 1)}│`,
+  );
+  const frame = [
+    `${indent}┌─ ${title} ${'─'.repeat(width - visualWidth(title) - 3)}┐`,
+    ...rows,
+    `${indent}└${'─'.repeat(width)}┘`,
+  ].join('\n');
+  return { labels, title, indent, rows, frame };
+}
+
+function assertFrameConversionPreserves(
+  built: ReturnType<typeof buildUnicodeFrame>,
+  options: (typeof CONVERSION_MODES)[number],
+): void {
+  const input = `Before\n\n\`\`\`text\n${built.frame}\n\`\`\`\n\nAfter`;
+  const fixed = autofix(input, options);
+  assert.equal(autofix(fixed, options), fixed, `conversion must converge: ${input}`);
+  for (const label of built.labels) assert.ok(fixed.includes(label), `lost label ${label}`);
+  assert.ok(fixed.includes(built.title), `lost title ${built.title}`);
+  assert.ok(fixed.startsWith('Before\n\n') && fixed.endsWith('\n\nAfter'));
+  const damaged = built.frame.replace(
+    built.rows[0] ?? '',
+    `${built.indent}${built.labels[0] ?? ''}`,
+  );
+  const preserved = autofix(damaged, options);
+  assert.ok(preserved.includes(built.title), `damaged frame lost title ${built.title}`);
+  for (const label of built.labels)
+    assert.ok(preserved.includes(label), `damaged frame lost ${label}`);
+}
+
+function assertScriptFramesConverge(script: string, scriptIndex: number): void {
+  for (let count = 1; count <= 8; count++) {
+    const built = buildUnicodeFrame(script, scriptIndex, count);
+    assert.deepEqual(lint(built.frame, { rules: ['L08', 'L09'] }).issues, [], built.frame);
+    assert.equal(autofix(built.frame), built.frame, 'valid frame alignment must be stable');
+    for (const options of CONVERSION_MODES) assertFrameConversionPreserves(built, options);
+  }
+}
+
 it('preserves generated Unicode labels and converges across frame conversion modes', () => {
   const scripts = ['Latin', 'Кириллица', '漢字', 'e\u0301', '🧭'];
   for (const [scriptIndex, script] of scripts.entries()) {
-    for (let count = 1; count <= 8; count++) {
-      const labels = Array.from({ length: count }, (_, index) => `${script}_${count}_${index}`);
-      const title = `${script} status`;
-      const width = Math.max(Math.max(...labels.map(visualWidth)) + 2, visualWidth(title) + 4);
-      const indent = ' '.repeat(scriptIndex % 3);
-      const rows = labels.map(
-        (label) => `${indent}│ ${label}${' '.repeat(width - visualWidth(label) - 1)}│`,
-      );
-      const frame = [
-        `${indent}┌─ ${title} ${'─'.repeat(width - visualWidth(title) - 3)}┐`,
-        ...rows,
-        `${indent}└${'─'.repeat(width)}┘`,
-      ].join('\n');
-      assert.deepEqual(lint(frame, { rules: ['L08', 'L09'] }).issues, [], frame);
-      assert.equal(autofix(frame), frame, 'valid frame alignment must be stable');
-      for (const convertL11 of [false, true]) {
-        for (const convertL15 of [false, true]) {
-          const options = Object.freeze({ processFenced: true, convertL11, convertL15 });
-          const input = `Before\n\n\`\`\`text\n${frame}\n\`\`\`\n\nAfter`;
-          const fixed = autofix(input, options);
-          assert.equal(autofix(fixed, options), fixed, `conversion must converge: ${input}`);
-          for (const label of labels) assert.ok(fixed.includes(label), `lost label ${label}`);
-          assert.ok(fixed.includes(title), `lost title ${title}`);
-          assert.ok(fixed.startsWith('Before\n\n'));
-          assert.ok(fixed.endsWith('\n\nAfter'));
-          const damaged = frame.replace(rows[0] ?? '', `${indent}${labels[0] ?? ''}`);
-          const preserved = autofix(damaged, options);
-          assert.ok(preserved.includes(title), `damaged frame lost title ${title}`);
-          for (const label of labels)
-            assert.ok(preserved.includes(label), `damaged frame lost ${label}`);
-        }
-      }
-    }
+    assertScriptFramesConverge(script, scriptIndex);
   }
+  assert.equal(scripts.length, 5);
 });
 
 it('preserves compact titles and complete generated status payloads', () => {
@@ -60,11 +81,11 @@ it('preserves compact titles and complete generated status payloads', () => {
     '→ deploy next stage',
   ];
   for (const [index, payload] of payloads.entries()) {
-    const title = `Deploy_${index}`;
-    const input = `┌─${title}┐\n│ service_${index} ${payload} │\n└────────────────────┘`;
+    const title = `Deploy_${String(index)}`;
+    const input = `┌─${title}┐\n│ service_${String(index)} ${payload} │\n└────────────────────┘`;
     const options = Object.freeze({ processFenced: true, convertL11: true, convertL15: true });
     const fixed = autofix(input, options);
-    for (const token of [title, `service_${index}`, payload])
+    for (const token of [title, `service_${String(index)}`, payload])
       assert.ok(fixed.includes(token), `lost ${token}: ${fixed}`);
     assert.equal(autofix(fixed, options), fixed);
   }
@@ -80,86 +101,121 @@ it('aligns a narrow compact title once and satisfies frame rules', () => {
 
 const propertyOptions = { seed: 20261123, numRuns: 100 };
 
-it('parses generated arrow rows and aligns them idempotently without changing labels', () => {
-  const token = fc.constantFrom('-->', '→', '──>', '─→', '──→', '───>', '--->');
-  const label = fc.constantFrom('alpha', 'β', '漢字', '🧭');
-  // Text rows can move; a row whose arrow continues a connector or starts the
-  // row cannot.
-  const row = fc.oneof(
-    {
-      weight: 3,
-      arbitrary: fc
-        .record({
-          left: fc.constantFrom('x', '漢', '🧭'),
-          padding: fc.integer({ min: 0, max: 2 }),
-          token,
-          label,
-        })
-        .map(({ left, padding, token, label }) => ({
-          text: `[${left}]${' '.repeat(padding)}${token} [${label}]`,
-          token,
-          fixed: false,
-          left,
-          padding,
-          label,
-        })),
-    },
-    {
-      weight: 1,
-      arbitrary: fc
-        .record({
-          indent: fc.integer({ min: 2, max: 6 }),
-          branch: fc.constantFrom('', '├', '└', '╰'),
-          token,
-          label,
-        })
-        .map(({ indent, branch, token, label }) => ({
-          text: `${' '.repeat(indent - branch.length)}${branch}${token} [${label}]`,
-          token,
-          fixed: true,
-          left: '',
-          padding: 0,
-          label,
-        })),
-    },
+interface GeneratedArrowRow {
+  readonly text: string;
+  readonly token: string;
+  readonly fixed: boolean;
+  readonly left: string;
+  readonly padding: number;
+  readonly label: string;
+}
+
+const ARROW_TOKEN = fc.constantFrom('-->', '→', '──>', '─→', '──→', '───>', '--->');
+const ARROW_LABEL = fc.constantFrom('alpha', 'β', '漢字', '🧭');
+
+function movableArrowRowArbitrary(): fc.Arbitrary<GeneratedArrowRow> {
+  return fc
+    .record({
+      left: fc.constantFrom('x', '漢', '🧭'),
+      padding: fc.integer({ min: 0, max: 2 }),
+      token: ARROW_TOKEN,
+      label: ARROW_LABEL,
+    })
+    .map(({ left, padding, token, label }) => ({
+      text: `[${left}]${' '.repeat(padding)}${token} [${label}]`,
+      token,
+      fixed: false,
+      left,
+      padding,
+      label,
+    }));
+}
+
+function arrowRowArbitrary(): fc.Arbitrary<GeneratedArrowRow> {
+  const anchored = fc
+    .record({
+      indent: fc.integer({ min: 2, max: 6 }),
+      branch: fc.constantFrom('', '├', '└', '╰'),
+      token: ARROW_TOKEN,
+      label: ARROW_LABEL,
+    })
+    .map(({ indent, branch, token, label }) => ({
+      text: `${' '.repeat(indent - branch.length)}${branch}${token} [${label}]`,
+      token,
+      fixed: true,
+      left: '',
+      padding: 0,
+      label,
+    }));
+  return fc.oneof(
+    { weight: 3, arbitrary: movableArrowRowArbitrary() },
+    { weight: 1, arbitrary: anchored },
   );
-  // Display column just past the arrow head; each row holds only its own token.
-  const headColumn = (line: string, token: string): number =>
-    visualWidth(line.slice(0, line.indexOf(token) + token.length));
+}
+
+function headColumn(line: string, token: string): number {
+  return visualWidth(line.slice(0, line.indexOf(token) + token.length));
+}
+
+function assertRowUnchangedOrPadded(
+  row: GeneratedArrowRow,
+  line: string | undefined,
+  changed: boolean,
+): void {
+  if (row.fixed) assert.equal(line, row.text);
+  else if (changed)
+    assert.equal(line?.replace(/ +/gu, ' '), `[${row.left}] ${row.token} [${row.label}]`);
+}
+
+function assertColumnPairPreserved(
+  before: readonly number[],
+  after: readonly number[],
+  i: number,
+): void {
+  for (let j = i + 1; j < before.length; j++) {
+    if (before[i] === before[j]) assert.equal(after[i], after[j]);
+  }
+}
+
+function assertSharedHeadColumnsPreserved(
+  before: readonly number[],
+  after: readonly number[],
+): void {
+  for (let i = 0; i < before.length; i++) assertColumnPairPreserved(before, after, i);
+}
+
+function assertArrowAlignmentProperty(rows: readonly GeneratedArrowRow[]): void {
+  const input = rows.map((r) => r.text).join('\n');
+  const fixed = autofix(input);
+  assert.equal(autofix(fixed), fixed);
+  assert.deepEqual(
+    parse(fixed).map((node) => node.content),
+    [fixed],
+  );
+  const lines = fixed.split('\n');
+  const before = rows.map((r) => headColumn(r.text, r.token));
+  const after = lines.map((line, k) => headColumn(line, rows[k]?.token ?? ''));
+  rows.forEach((r, k) => {
+    assertRowUnchangedOrPadded(r, lines[k], fixed !== input);
+  });
+  assertSharedHeadColumnsPreserved(before, after);
+  const near = Math.max(...before) - Math.min(...before) <= 3;
+  const allMovable = rows.every((r) => !r.fixed);
+  if (near && allMovable) assert.equal(new Set(after).size, 1);
+  if (fixed === input) return;
+  assert.ok(near);
+  assert.equal(new Set(after).size, 1);
+  if (allMovable) assert.ok(lines.some((line, k) => line.includes(`] ${rows[k]?.token ?? ''}`)));
+}
+
+it('parses generated arrow rows and aligns them idempotently without changing labels', () => {
   fc.assert(
-    fc.property(fc.array(row, { minLength: 2, maxLength: 6 }), (rows) => {
-      const input = rows.map((r) => r.text).join('\n');
-      const fixed = autofix(input);
-      assert.equal(autofix(fixed), fixed);
-      assert.deepEqual(
-        parse(fixed).map((node) => node.content),
-        [fixed],
-      );
-      const lines = fixed.split('\n');
-      const before = rows.map((r) => headColumn(r.text, r.token));
-      const after = lines.map((line, k) => headColumn(line, rows[k]?.token ?? ''));
-      rows.forEach((r, k) => {
-        if (r.fixed) assert.equal(lines[k], r.text);
-        // Only the gap before the arrow changes, and never below one space.
-        else if (fixed !== input)
-          assert.equal(lines[k]?.replace(/ +/gu, ' '), `[${r.left}] ${r.token} [${r.label}]`);
-      });
-      // Heads that share a column keep sharing one.
-      for (let i = 0; i < rows.length; i++)
-        for (let j = i + 1; j < rows.length; j++)
-          if (before[i] === before[j]) assert.equal(after[i], after[j]);
-      const near = Math.max(...before) - Math.min(...before) <= 3;
-      // Without a row that cannot move, a group whose heads lie within 3 columns is aligned.
-      if (near && rows.every((r) => !r.fixed)) assert.equal(new Set(after).size, 1);
-      if (fixed === input) return;
-      assert.ok(near);
-      assert.equal(new Set(after).size, 1);
-      // Without a row that cannot move, the row that sets the column has one space.
-      if (rows.every((r) => !r.fixed))
-        assert.ok(lines.some((line, k) => line.includes(`] ${rows[k]?.token ?? ''}`)));
+    fc.property(fc.array(arrowRowArbitrary(), { minLength: 2, maxLength: 6 }), (rows) => {
+      assertArrowAlignmentProperty(rows);
     }),
     propertyOptions,
   );
+  assert.equal(propertyOptions.numRuns, 100);
 });
 
 // An arrow starts at its shaft: `──→` at its first `─`, `--->` at its first `-`.
@@ -232,7 +288,7 @@ it('classifies generated ASCII flows beside a Mermaid fence', () => {
     { weight: 1, arbitrary: fc.constantFrom('\n', '\r', '\u2028', '\u2029') },
   );
   fc.assert(
-    fc.property(box, gap, arrow, gap, box, (left, before, token, after, right) => {
+    fc.property(fc.tuple(box, gap, arrow, gap, box), ([left, before, token, after, right]) => {
       const row = left + before + token + after + right;
       const hasDiagramGlyph = token.includes('─') || token.includes('→');
       assert.equal(
@@ -278,6 +334,7 @@ it('bounds scanning for long unfinished labels', () => {
     assert.deepEqual(lint(long).issues, []);
     const fix = (text: string) => autofix(text, { processFenced: true });
     assert.equal(fix(long), long);
-    for (const run of [parse, lint, fix]) assertBoundedWork(25_000, input, run, ['[']);
+    for (const run of [parse, lint, fix])
+      assertBoundedWork(25_000, input, { run, repeated: ['['] });
   }
 });

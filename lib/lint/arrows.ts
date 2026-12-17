@@ -1,18 +1,13 @@
 // Token offsets are UTF-16 indices, as used by String.slice.
 const FLOW_ARROWS = ['─→', '→', '──>', '-->'] as const;
 
-/* eslint-disable feynman/no-local-mutation -- Retain the earliest complete token while scanning the
-   fixed arrow list. Test: tests/diagram-properties.test.ts. */
 function firstArrow(line: string, from: number): { index: number; length: number } | undefined {
-  let first;
-  for (const token of FLOW_ARROWS) {
+  return FLOW_ARROWS.reduce<{ index: number; length: number } | undefined>((earliest, token) => {
     const index = line.indexOf(token, from);
-    if (index !== -1 && (first === undefined || index < first.index))
-      first = { index, length: token.length };
-  }
-  return first;
+    if (index === -1 || (earliest !== undefined && index >= earliest.index)) return earliest;
+    return { index, length: token.length };
+  }, undefined);
 }
-/* eslint-enable feynman/no-local-mutation */
 
 export function hasFlowArrow(text: string): boolean {
   return firstArrow(text, 0) !== undefined;
@@ -25,9 +20,6 @@ export function hasFlowArrow(text: string): boolean {
 // against the shaft (`←──→`, `<──>`, `<-->`) belongs to the arrow too. The walk
 // back reads each shaft character once, so a long run of `-` or `─` costs linear
 // time.
-/* eslint-disable feynman/no-local-mutation -- A local cursor walks back over the arrow shaft and
-   reads each character once, so a long run of - or ─ costs linear time. Test:
-   tests/lint-bounded-work.test.ts. */
 export function arrowStart(line: string, index: number): number {
   const shaft = line[index] === '-' ? '-' : '─';
   let start = index;
@@ -35,7 +27,6 @@ export function arrowStart(line: string, index: number): number {
   const before = line[start - 1];
   return before === '<' || before === '←' ? start - 1 : start;
 }
-/* eslint-enable feynman/no-local-mutation */
 
 // The first arrow of a line, from the start of its shaft to just past its head.
 export function flowArrowSpan(line: string): { start: number; end: number } | undefined {

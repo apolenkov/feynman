@@ -164,3 +164,13 @@ export function cmdHelp(): void {
   console.log(HELP);
   process.exit(0);
 }
+
+export function exitWithHelp(helpText: string): never {
+  console.log(helpText);
+  process.exit(0);
+}
+
+export function exitWithErrors(messages: readonly string[]): never {
+  for (const message of messages) console.error(message);
+  process.exit(2);
+}

@@ -1,0 +1,5 @@
+{
+  "minLines": 8,
+  "minTokens": 30,
+  "threshold": 0
+}

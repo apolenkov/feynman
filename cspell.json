@@ -1,8 +1,5 @@
 {
-  "version": "0.2",
-  "language": "en",
-  "minWordLength": 3,
-  "ignoreRegExpList": ["string", "/[\\u0400-\\u04FF]+/gu"],
+  "import": ["./standards/cspell.json"],
   "dictionaryDefinitions": [
     {
       "name": "project-words",

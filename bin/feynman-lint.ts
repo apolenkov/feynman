@@ -6,7 +6,7 @@ import { autofix } from '../lib/lint/autofix.ts';
 import { iterateFrames } from '../lib/lint/frames.ts';
 import { format, lint } from '../lib/lint/index.ts';
 import { estimateFrameCost, type FrameCost } from '../lib/lint/rules.ts';
-import { atomicWrite } from './adapters/fs.ts';
+import { atomicWrite, readStdin } from './adapters/fs.ts';
 import { parseArguments, USAGE } from './cli/lint-arguments.ts';
 export type { ArgumentParseResult } from './cli/lint-arguments.ts';
 export { parseArguments } from './cli/lint-arguments.ts';
@@ -46,20 +46,6 @@ function readTextFile(filePath: string): TextFileRead {
   }
 }
 
-/* eslint-disable feynman/no-local-mutation -- Invocation-owned stream buffer accumulates stdin
-   until end and never aliases caller data. Test: tests/commands-coverage.test.ts. */
-function readStdin(onEnd: (contents: string) => void): void {
-  let inputBuffer = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', (chunk: string) => {
-    inputBuffer += chunk;
-  });
-  process.stdin.on('end', () => {
-    onEnd(inputBuffer);
-  });
-}
-/* eslint-enable feynman/no-local-mutation */
-
 function explainFrames(text: string): ExplainEntry[] {
   if (!text.includes('┌')) return [];
   const lines = text.split('\n');
@@ -79,21 +65,44 @@ function explainText(displayName: string, explain: readonly ExplainEntry[]): str
   if (explain.length === 0) return '';
   const lines = explain.map(
     (e) =>
-      `${displayName}:${e.line}: explain: framing block: ~${e.cost.framing_chars} chars (border: ${e.cost.border_chars}, padding: ${e.cost.padding_chars}, content: ${e.cost.content_chars})\n` +
-      `${displayName}:${e.line}: explain: equivalent dot-leader: ~${e.cost.dotleader_equivalent} chars\n` +
-      `${displayName}:${e.line}: explain: saving: -${e.cost.saving} chars`,
+      `${displayName}:${String(e.line)}: explain: framing block: ~${String(e.cost.framing_chars)} chars (border: ${String(e.cost.border_chars)}, padding: ${String(e.cost.padding_chars)}, content: ${String(e.cost.content_chars)})\n` +
+      `${displayName}:${String(e.line)}: explain: equivalent dot-leader: ~${String(e.cost.dotleader_equivalent)} chars\n` +
+      `${displayName}:${String(e.line)}: explain: saving: -${String(e.cost.saving)} chars`,
   );
   return lines.join('\n') + '\n';
+}
+
+function formatCount(count: number, noun: string): string | null {
+  if (count === 0) return null;
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 function summaryText(displayName: string, issues: ReturnType<typeof lint>['issues']): string {
   const errCount = issues.filter((i) => i.severity === 'error').length;
   const warnCount = issues.filter((i) => i.severity === 'warn').length;
-  const parts = [
-    errCount > 0 ? `${errCount} error${errCount !== 1 ? 's' : ''}` : null,
-    warnCount > 0 ? `${warnCount} warning${warnCount !== 1 ? 's' : ''}` : null,
-  ].filter((part): part is string => part !== null);
+  const parts = [formatCount(errCount, 'error'), formatCount(warnCount, 'warning')].filter(
+    (part): part is string => part !== null,
+  );
   return `${displayName}: ${parts.join(', ')}\n`;
+}
+
+function buildJsonPayload(
+  file: string,
+  result: { readonly passed: boolean; readonly issues: ReturnType<typeof lint>['issues'] },
+  explain: readonly ExplainEntry[] | null,
+): object {
+  return explain === null ? { file, ...result } : { file, ...result, explain };
+}
+
+function formatGccOutput(
+  displayName: string,
+  issues: ReturnType<typeof lint>['issues'],
+  explain: readonly ExplainEntry[] | null,
+): string {
+  // gcc mode
+  const output = format(issues, 'gcc', displayName, process.stdout.isTTY);
+  const prefix = explainText(displayName, explain ?? []);
+  return output === '' ? prefix : `${prefix}${output}\n`;
 }
 
 function lintReport(markdown: string, displayName: string, options: LintOptions): LintReport {
@@ -102,45 +111,40 @@ function lintReport(markdown: string, displayName: string, options: LintOptions)
   const explain = options.useExplain ? explainFrames(markdown) : null;
   const failed = options.useStrict ? issues.length > 0 : !result.passed;
   const status = failed ? 1 : 0;
-  const json = {
-    file: displayName,
-    passed: !failed,
-    issues,
-    ...(explain === null ? {} : { explain }),
-  };
+  const json = buildJsonPayload(displayName, { passed: !failed, issues }, explain);
   if (options.useJson) return { status, json, stdout: '', stderr: '' };
-
-  // gcc mode
-  const output = format(issues, 'gcc', displayName, process.stdout.isTTY);
   return {
     status,
     json,
-    stdout: explainText(displayName, explain ?? []) + (output ? output + '\n' : ''),
+    stdout: formatGccOutput(displayName, issues, explain),
     stderr: failed ? summaryText(displayName, issues) : '',
   };
 }
 
-function printReports(reports: readonly LintReport[], options: LintOptions, single: boolean): void {
-  if (options.useJson) {
-    // A single file keeps the one-object output; several files print an array of those objects.
-    const [only] = reports;
-    if (single && only !== undefined) {
-      process.stdout.write(JSON.stringify(only.json, null, 2) + '\n');
-    } else if (!single) {
-      process.stdout.write(
-        JSON.stringify(
-          reports.map(({ json }) => json),
-          null,
-          2,
-        ) + '\n',
-      );
-    }
+function printJsonReports(reports: readonly LintReport[], single: boolean): void {
+  // A single file keeps the one-object output; several files print an array of those objects.
+  if (!single) {
+    const payload = reports.map(({ json }) => json);
+    process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
     return;
   }
+  const [only] = reports;
+  if (only !== undefined) process.stdout.write(JSON.stringify(only.json, null, 2) + '\n');
+}
+
+function printGccReports(reports: readonly LintReport[]): void {
   for (const { stdout, stderr } of reports) {
     if (stdout !== '') process.stdout.write(stdout);
     if (stderr !== '') process.stderr.write(stderr);
   }
+}
+
+function printReports(reports: readonly LintReport[], options: LintOptions, single: boolean): void {
+  if (options.useJson) {
+    printJsonReports(reports, single);
+    return;
+  }
+  printGccReports(reports);
 }
 
 function lintFile(filePath: string, options: LintOptions): LintReport | null {
@@ -189,11 +193,14 @@ function lintFiles(paths: readonly string[], options: LintOptions): 0 | 1 | 2 {
   return checked.some(({ status }) => status === 1) ? 1 : 0;
 }
 
+function fixFiles(filePaths: readonly string[]): 0 | 2 {
+  // Every file is attempted, so one unreadable file does not leave the others unrepaired.
+  const statuses = filePaths.map(fixFile);
+  return statuses.includes(2) ? 2 : 0;
+}
+
 // Exporting the entrypoint keeps the CLI testable without spawning a second
 // process (which Node's coverage collector cannot merge).
-/* eslint-disable feynman/no-local-mutation -- The CLI boundary records the lint status for stdin,
-   files and --fix, letting stdout and stderr drain before process exit. Test:
-   tests/lint-execution.test.ts. */
 export function main(argv: readonly string[] = process.argv.slice(2)): void {
   const parsed = parseArguments(argv);
   if (parsed.kind === 'help') {
@@ -205,13 +212,10 @@ export function main(argv: readonly string[] = process.argv.slice(2)): void {
     process.exit(2);
   }
   if (parsed.kind === 'fix') {
-    // Every file is attempted, so one unreadable file does not leave the others unrepaired.
-    const statuses = parsed.filePaths.map(fixFile);
     // exitCode, not exit(): a pipe may still hold the stderr messages of many failed files.
-    process.exitCode = statuses.includes(2) ? 2 : 0;
+    process.exitCode = fixFiles(parsed.filePaths);
     return;
   }
-
   const { input, ...options } = parsed;
   if (input.kind === 'stdin') {
     readStdin((contents) => {
@@ -219,10 +223,9 @@ export function main(argv: readonly string[] = process.argv.slice(2)): void {
       printReports([report], options, true);
       process.exitCode = report.status;
     });
-  } else {
-    process.exitCode = lintFiles(input.paths, options);
+    return;
   }
+  process.exitCode = lintFiles(input.paths, options);
 }
-/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) main();

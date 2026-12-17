@@ -4,61 +4,90 @@ import { type ASTNode, type Issue, issue } from './lint-diagnostics.ts';
 import { STATE_MARKER_RE } from './markers.ts';
 import { visualWidth } from './width.ts';
 
+const MAX_DOT_LEADER_ITEMS = 5;
+const MIN_TABLE_BARS_PER_ROW = 3;
+
+interface ClosedFrameView {
+  readonly topLi: number;
+  readonly closeLi: number;
+  readonly indent: string;
+  readonly top: string;
+  readonly bottom: string;
+  readonly inner: readonly string[];
+  readonly between: readonly string[];
+}
+
+function stripInnerBorders(line: string): string {
+  return line
+    .replace(/^\s*│/, '')
+    .replace(/\s*│\s*$/, '')
+    .trim();
+}
+
+function mapClosedFrames(
+  ast: ASTNode,
+  mapper: (frame: ClosedFrameView, baseLineNum: number) => readonly Issue[],
+): Issue[] {
+  if (ast.content.length === 0 || !ast.content.includes('┌')) return [];
+  const lines = ast.content.split('\n');
+  return Array.from(iterateFrames(lines)).flatMap((frame) => {
+    if (frame.closeLi === -1) return [];
+    const view: ClosedFrameView = {
+      topLi: frame.topLi,
+      closeLi: frame.closeLi,
+      indent: frame.indent,
+      top: lines[frame.topLi] ?? '',
+      bottom: lines[frame.closeLi] ?? '',
+      inner: frame.inner,
+      between: lines.slice(frame.topLi + 1, frame.closeLi),
+    };
+    return mapper(view, ast.startLine);
+  });
+}
+
+function dotLeaderSaving(frame: ClosedFrameView): number {
+  const frameChars =
+    visualWidth(frame.top) +
+    visualWidth(frame.bottom) +
+    frame.inner.reduce((total, line) => total + visualWidth(line), 0);
+  const dotLeaderChars = frame.inner.reduce(
+    (total, line) => total + visualWidth(stripInnerBorders(line)) + 1,
+    0,
+  );
+  return Math.max(0, frameChars - dotLeaderChars);
+}
+
+function overdecorationIssue(frame: ClosedFrameView, baseLineNum: number): Issue[] {
+  const { topLi, indent, inner } = frame;
+  if (inner.length < 1 || inner.length > MAX_DOT_LEADER_ITEMS) return [];
+
+  const hasTree = inner.some((line) => /[├└]──/.test(line));
+  const hasEmbeddedTable = inner.some(
+    (line) => (line.match(/│/g) ?? []).length >= MIN_TABLE_BARS_PER_ROW,
+  );
+  if (hasTree || hasEmbeddedTable) return [];
+
+  const saving = dotLeaderSaving(frame);
+  return [
+    issue({
+      rule: 'L11',
+      severity: 'warn',
+      line: baseLineNum + topLi,
+      column: indent.length + 1,
+      message: `frame used for ${String(inner.length)} items; consider dot-leader list (saves ~${String(saving)} chars)`,
+      suggestion: `Replace frame with dot-leader list — see docs/lint-rules.md#l11`,
+    }),
+  ];
+}
+
 // ---------------------------------------------------------------------------
 // L11 — Overdecoration (frame for ≤5 items)
 // Severity: warn. Trigger-table prescribes dot-leader for ≤5 items; frame
 // wastes ~50% on padding/borders. Whitelist: nested tree (├──/└──) or
 // embedded table column (≥3 │ chars on a single inner line) inside the frame.
 // ---------------------------------------------------------------------------
-export function L11_overdecoration(ast: ASTNode): Issue[] {
-  if (ast.content.length === 0) return [];
-  const content = ast.content;
-  if (!content.includes('┌')) return [];
-
-  const lines = content.split('\n');
-  const baseLineNum = ast.startLine;
-
-  return Array.from(iterateFrames(lines)).flatMap((frame) => {
-    if (frame.closeLi === -1) return [];
-    const { topLi, closeLi, indent, inner } = frame;
-    const top = lines[topLi] ?? '';
-
-    const innerCount = inner.length;
-    if (innerCount < 1 || innerCount > 5) return [];
-
-    const hasTree = inner.some((line) => /[├└]──/.test(line));
-    const hasEmbeddedTable = inner.some((line) => (line.match(/│/g) ?? []).length >= 3);
-    if (hasTree || hasEmbeddedTable) return [];
-
-    const frameChars =
-      visualWidth(top) +
-      visualWidth(lines[closeLi]) +
-      inner.reduce((total, line) => total + visualWidth(line), 0);
-    const dotLeaderChars = inner.reduce(
-      (total, line) =>
-        total +
-        visualWidth(
-          line
-            .replace(/^\s*│/, '')
-            .replace(/\s*│\s*$/, '')
-            .trim(),
-        ) +
-        1,
-      0,
-    );
-    const saving = Math.max(0, frameChars - dotLeaderChars);
-
-    return [
-      issue(
-        'L11',
-        'warn',
-        baseLineNum + topLi,
-        indent.length + 1,
-        `frame used for ${innerCount} items; consider dot-leader list (saves ~${saving} chars)`,
-        `Replace frame with dot-leader list — see docs/lint-rules.md#l11`,
-      ),
-    ];
-  });
+function checkOverdecoration(ast: ASTNode): Issue[] {
+  return mapClosedFrames(ast, overdecorationIssue);
 }
 
 // ---------------------------------------------------------------------------
@@ -90,23 +119,12 @@ export interface FrameNode {
  * @returns {FrameCost}
  */
 export function estimateFrameCost(node: FrameNode): FrameCost {
-  const top = node.top ?? '';
-  const bottom = node.bottom ?? '';
   const inner = node.inner ?? [];
-
-  const border_chars = visualWidth(top) + visualWidth(bottom);
-
+  const border_chars = visualWidth(node.top ?? '') + visualWidth(node.bottom ?? '');
   const { content_chars, inner_chars } = inner.reduce(
     (totals, line) => ({
       inner_chars: totals.inner_chars + visualWidth(line),
-      content_chars:
-        totals.content_chars +
-        visualWidth(
-          line
-            .replace(/^\s*│/, '')
-            .replace(/\s*│\s*$/, '')
-            .trim(),
-        ),
+      content_chars: totals.content_chars + visualWidth(stripInnerBorders(line)),
     }),
     { content_chars: 0, inner_chars: 0 },
   );
@@ -126,38 +144,43 @@ export function estimateFrameCost(node: FrameNode): FrameCost {
   };
 }
 
-export function L12_token_budget(ast: ASTNode): Issue[] {
-  if (ast.content.length === 0) return [];
-  const content = ast.content;
-  if (!content.includes('┌')) return [];
-
-  const lines = content.split('\n');
-  const baseLineNum = ast.startLine;
-
-  return Array.from(iterateFrames(lines)).flatMap((frame) => {
-    if (frame.closeLi === -1) return [];
-    const { topLi, closeLi, indent, inner } = frame;
-    const top = lines[topLi] ?? '';
-
+function checkTokenBudget(ast: ASTNode): Issue[] {
+  return mapClosedFrames(ast, ({ topLi, indent, top, bottom, inner }, baseLineNum) => {
     // Whitelist: tree composition inside frame (consistent with L11)
     if (inner.some((line) => /[├└]──/.test(line))) return [];
     if (inner.length === 0) return [];
 
-    const cost = estimateFrameCost({ top, inner, bottom: lines[closeLi] ?? '' });
+    const cost = estimateFrameCost({ top, inner, bottom });
 
     return cost.padding_chars > cost.content_chars
       ? [
-          issue(
-            'L12',
-            'warn',
-            baseLineNum + topLi,
-            indent.length + 1,
-            `frame is padding-dominated (padding=${cost.padding_chars} > content=${cost.content_chars}); consider lighter visual`,
-            `Use --explain for full cost breakdown; consider dot-leader or trimmed frame`,
-          ),
+          issue({
+            rule: 'L12',
+            severity: 'warn',
+            line: baseLineNum + topLi,
+            column: indent.length + 1,
+            message: `frame is padding-dominated (padding=${String(cost.padding_chars)} > content=${String(cost.content_chars)}); consider lighter visual`,
+            suggestion: `Use --explain for full cost breakdown; consider dot-leader or trimmed frame`,
+          }),
         ]
       : [];
   });
+}
+
+function doubleWrapIssue(frame: ClosedFrameView, baseLineNum: number): Issue[] {
+  // Check all between-lines (not just │-bearing ones) for tree chars,
+  // since L13 cares about any line between top and close.
+  if (!frame.between.some((line) => /[├└]──/.test(line))) return [];
+  return [
+    issue({
+      rule: 'L13',
+      severity: 'warn',
+      line: baseLineNum + frame.topLi,
+      column: frame.indent.length + 1,
+      message: `tree inside frame block — the tree already conveys hierarchy; drop the frame`,
+      suggestion: `Remove the surrounding ┌─...─┐ / └─...─┘ borders; tree indentation suffices`,
+    }),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -165,37 +188,9 @@ export function L12_token_budget(ast: ASTNode): Issue[] {
 // Severity: warn. A tree's indentation already conveys hierarchy; wrapping
 // it in a frame adds zero information at full border cost.
 // ---------------------------------------------------------------------------
-export function L13_double_wrap(ast: ASTNode): Issue[] {
-  if (ast.content.length === 0) return [];
-  const content = ast.content;
-  if (!content.includes('┌')) return [];
-  if (!/[├└]──/.test(content)) return [];
-
-  const lines = content.split('\n');
-  const baseLineNum = ast.startLine;
-
-  return Array.from(iterateFrames(lines)).flatMap((frame) => {
-    const { topLi, closeLi, indent } = frame;
-
-    if (closeLi === -1) return [];
-
-    // Check all between-lines (not just │-bearing ones) for tree chars,
-    // since L13 cares about any line between top and close.
-    const hasTree = lines.slice(topLi + 1, closeLi).some((line) => /[├└]──/.test(line));
-
-    return hasTree
-      ? [
-          issue(
-            'L13',
-            'warn',
-            baseLineNum + topLi,
-            indent.length + 1,
-            `tree inside frame block — the tree already conveys hierarchy; drop the frame`,
-            `Remove the surrounding ┌─...─┐ / └─...─┘ borders; tree indentation suffices`,
-          ),
-        ]
-      : [];
-  });
+function checkDoubleWrap(ast: ASTNode): Issue[] {
+  if (!/[├└]──/.test(ast.content)) return [];
+  return mapClosedFrames(ast, doubleWrapIssue);
 }
 
 // Matches the box-drawing characters used in diagram frames.
@@ -211,85 +206,65 @@ export const DIAGRAM_CHAR_RE = /[┌┐└┘│─├┤┬┴┼]/;
 //            which are handled by L11.
 // Requires ≥2 inner lines to avoid false-positives on single-item wraps.
 // ---------------------------------------------------------------------------
-/* eslint-disable-next-line max-lines-per-function -- One frame traversal for the L15 rule; frame
-   economy stays in one module so the shared traversal is not scattered. Test:
-   tests/lint-golden.test.ts. */
-export function L15_homogeneous_frame(ast: ASTNode): Issue[] {
-  if (ast.content.length === 0) return [];
-  if (!ast.content.includes('┌')) return [];
-
-  const lines = ast.content.split('\n');
-  const baseLineNum = ast.startLine;
-
-  /* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction. The
-     L15 callback excludes structural and status frames before classifying content and reporting
-     estimated savings. The registry records this size as it was found, without changing
-     implementation sources. Extraction belongs in a separate behavior-preserving change. Test:
-     tests/lint-golden.test.ts. */
-  return Array.from(iterateFrames(lines)).flatMap((frame) => {
-    const { topLi, closeLi, indent } = frame;
-    const top = lines[topLi] ?? '';
-
-    if (closeLi === -1) return [];
-
-    // L15 uses startsWith(indent + '│') for inner collection (leading bar only).
-    const inner = lines.slice(topLi + 1, closeLi).filter((line) => line.startsWith(indent + '│'));
-
-    if (inner.length < 2) return [];
-
-    // Strip inner lines to bare content for type detection.
-    const stripped = inner.map((line) =>
-      (indent.length > 0 && line.startsWith(indent) ? line.slice(indent.length) : line)
-        .replace(/^│/, '')
-        .replace(/\s*│\s*$/, '')
-        .trim(),
-    );
-
-    // Complex guards — skip (structural frames stay as frames).
-    if (stripped.some((l) => /[├└]──/.test(l))) {
-      return [];
-    }
-    if (stripped.some((l) => (l.match(/│/g) ?? []).length >= 2)) {
-      return [];
-    }
-    if (stripped.some(hasFlowArrow)) {
-      return [];
-    }
-    // Status frames — let L11 handle.
-    if (stripped.every((l) => STATE_MARKER_RE.test(l))) {
-      return [];
-    }
-
-    // Detect homogeneous content type.
-    const type = stripped.every((line) => /^[-•*◦▸▹·]/.test(line))
-      ? 'bullet'
-      : stripped.every((line) => /^[^:\n]+:\s+\S/.test(line) || /^[^—\n]+—\s+\S/.test(line))
-        ? 'kv'
-        : stripped.every((line) => line.length >= 2 && !/[├└┬┴┼]/.test(line))
-          ? 'prose'
-          : null;
-
-    if (type === null) {
-      return [];
-    }
-
-    // Savings estimate: frame chars vs plain content chars.
-    const frameChars =
-      visualWidth(top) +
-      visualWidth(lines[closeLi]) +
-      inner.reduce((acc, l) => acc + visualWidth(l), 0);
-    const plainChars = stripped.reduce((acc, l) => acc + l.length, 0);
-    const saving = Math.max(0, frameChars - plainChars);
-
-    return [
-      issue(
-        'L15',
-        'warn',
-        baseLineNum + topLi,
-        indent.length + 1,
-        `frame wraps homogeneous ${type} content; consider plain format (saves ~${saving} chars)`,
-        'Use feynman-lint --fix to convert to plain text — see docs/lint-rules.md#l15',
-      ),
-    ];
-  });
+function classifyHomogeneousContent(lines: readonly string[]): 'bullet' | 'kv' | 'prose' | null {
+  if (lines.every((line) => /^[-•*◦▸▹·]/.test(line))) return 'bullet';
+  if (lines.every((line) => /^[^:\n]+:\s+\S/.test(line) || /^[^—\n]+—\s+\S/.test(line)))
+    return 'kv';
+  if (lines.every((line) => line.length >= 2 && !/[├└┬┴┼]/.test(line))) return 'prose';
+  return null;
 }
+
+function isComplexOrStatusFrame(stripped: readonly string[]): boolean {
+  return (
+    stripped.some((line) => /[├└]──/.test(line)) ||
+    stripped.some((line) => (line.match(/│/g) ?? []).length >= 2) ||
+    stripped.some(hasFlowArrow) ||
+    stripped.every((line) => STATE_MARKER_RE.test(line))
+  );
+}
+
+function plainFormatSaving(
+  borderLines: readonly (string | undefined)[],
+  inner: readonly string[],
+  stripped: readonly string[],
+): number {
+  const borderChars = borderLines.reduce((acc, line) => acc + visualWidth(line), 0);
+  const innerChars = inner.reduce((acc, line) => acc + visualWidth(line), 0);
+  const plainChars = stripped.reduce((acc, line) => acc + line.length, 0);
+  return Math.max(0, borderChars + innerChars - plainChars);
+}
+
+function homogeneousFrameIssue(frame: ClosedFrameView, baseLineNum: number): Issue[] {
+  // L15 uses startsWith(indent + '│') for inner collection (leading bar only).
+  const inner = frame.between.filter((line) => line.startsWith(frame.indent + '│'));
+  if (inner.length < 2) return [];
+
+  const stripped = inner.map(stripInnerBorders);
+  if (isComplexOrStatusFrame(stripped)) return [];
+
+  const type = classifyHomogeneousContent(stripped);
+  if (type === null) return [];
+
+  const saving = plainFormatSaving([frame.top, frame.bottom], inner, stripped);
+  return [
+    issue({
+      rule: 'L15',
+      severity: 'warn',
+      line: baseLineNum + frame.topLi,
+      column: frame.indent.length + 1,
+      message: `frame wraps homogeneous ${type} content; consider plain format (saves ~${String(saving)} chars)`,
+      suggestion: 'Use feynman-lint --fix to convert to plain text — see docs/lint-rules.md#l15',
+    }),
+  ];
+}
+
+function checkHomogeneousFrame(ast: ASTNode): Issue[] {
+  return mapClosedFrames(ast, homogeneousFrameIssue);
+}
+
+export {
+  checkOverdecoration as L11_overdecoration,
+  checkTokenBudget as L12_token_budget,
+  checkDoubleWrap as L13_double_wrap,
+  checkHomogeneousFrame as L15_homogeneous_frame,
+};

@@ -1,29 +1,11 @@
 {
+  "extends": "./standards/tsconfig-base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2023"],
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "allowImportingTsExtensions": true,
-    "strict": true,
-    "noEmit": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitOverride": true,
-    "noFallthroughCasesInSwitch": true,
-    "exactOptionalPropertyTypes": true,
-    "noUncheckedIndexedAccess": true,
     "noPropertyAccessFromIndexSignature": true,
     "forceConsistentCasingInFileNames": true,
-    "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": false,
-    "types": ["node"],
-    "noImplicitReturns": true,
-    "noUncheckedSideEffectImports": true,
-    "erasableSyntaxOnly": true,
-    "allowUnreachableCode": false,
-    "allowUnusedLabels": false
+    "types": ["node"]
   },
   "include": ["**/*.ts", ".dependency-cruiser.ts"],
   "exclude": ["node_modules", "dist", "coverage", ".build", "eval", "feynman-rules-workspace"]

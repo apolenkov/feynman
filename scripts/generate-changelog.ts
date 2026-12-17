@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Conventional-commit release notes with lossless preservation of older sections.
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -9,6 +9,8 @@ import { atomicWrite } from '../bin/adapters/fs.ts';
 import { readPackageMetadata } from '../bin/adapters/package-metadata.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+const SHORT_HASH_LENGTH = 7;
+const ISO_DATE_LENGTH = 10;
 
 export interface Commit {
   readonly hash: string;
@@ -44,7 +46,7 @@ function commitsSince(git: (args: readonly string[]) => string, tag: string): re
     .filter(Boolean)
     .map((entry) => {
       const [hash = '', subject = '', body = ''] = entry.split('\x1f');
-      return { hash: hash.slice(0, 7), subject, body };
+      return { hash: hash.slice(0, SHORT_HASH_LENGTH), subject, body };
     });
 }
 
@@ -80,26 +82,33 @@ export function classify(subject: string, body = ''): readonly [string, string] 
   return [breaking ? 'Breaking Changes' : (SECTIONS[type] ?? 'Other'), text];
 }
 
-export function render(
-  version: string,
-  tag: string,
-  commits: readonly Commit[],
-  date: string = new Date().toISOString().slice(0, 10),
-): string {
+function renderCommitGroups(commits: readonly Commit[]): readonly string[] {
   const entries = commits.map((commit) => {
     const [section, text] = classify(commit.subject, commit.body);
     return { section, text: `- ${text}` };
   });
   // The section set is fixed: this remains linear in the number of commits.
-  const groups = SECTION_ORDER.flatMap((section) => {
+  return SECTION_ORDER.flatMap((section) => {
     const items = entries.filter((entry) => entry.section === section).map((entry) => entry.text);
     return items.length === 0 ? [] : [`### ${section}`, '', ...items, ''];
   });
+}
+
+export function render(
+  version: string,
+  tag: string,
+  ...rest: readonly [commits: readonly Commit[], date?: string]
+): string {
+  const [commits, date = new Date().toISOString().slice(0, ISO_DATE_LENGTH)] = rest;
+  const body =
+    commits.length === 0
+      ? ['- No code changes since the latest tag.', '']
+      : renderCommitGroups(commits);
   const section = [
     `## ${version} - ${date}`,
     '',
     ...(tag.length === 0 ? [] : [`Changes since ${tag}.`, '']),
-    ...(commits.length === 0 ? ['- No code changes since the latest tag.', ''] : groups),
+    ...body,
   ]
     .join('\n')
     .trimEnd();
@@ -114,13 +123,9 @@ export function render(
   ].join('\n');
 }
 
-/* eslint-disable feynman/no-local-mutation -- A newly created digest builder identifies untouched
-   generated release text; manually edited or curated notes cannot be overwritten as generated
-   content. Test: tests/generate-changelog.test.ts. */
 function sectionHash(text: string): string {
-  return createHash('sha256').update(text.trimEnd()).digest('hex');
+  return hash('sha256', text.trimEnd(), 'hex');
 }
-/* eslint-enable feynman/no-local-mutation */
 
 function sectionsOf(text: string): readonly { readonly title: string; readonly text: string }[] {
   const headings = Array.from(text.matchAll(/^##[ \t]+([^\n]+)$/gm));
@@ -172,6 +177,16 @@ export function promoteUnreleased(
   return `${existing.slice(0, heading.index)}## ${version} - ${date}${existing.slice(afterHeading)}`;
 }
 
+function selectChangelogPreamble(
+  existing: string,
+  generatedPreamble: string,
+  firstExistingHeading: number | undefined,
+): string {
+  if (firstExistingHeading !== undefined) return existing.slice(0, firstExistingHeading);
+  if (existing.trim().length > 0) return existing;
+  return generatedPreamble;
+}
+
 /** Replace only the current release, retaining the preamble and every other section. */
 export function mergeGeneratedChangelog(
   existing: string,
@@ -182,12 +197,11 @@ export function mergeGeneratedChangelog(
   const headings = Array.from(existing.matchAll(/^##[ \t]+([^\n]+)$/gm));
   const generatedHeading = /^##[ \t]+/m.exec(generated);
   if (generatedHeading === null) throw new Error('generated changelog has no release section');
-  const preamble =
-    headings.length > 0
-      ? existing.slice(0, headings[0]?.index)
-      : existing.trim().length > 0
-        ? existing
-        : generated.slice(0, generatedHeading.index);
+  const preamble = selectChangelogPreamble(
+    existing,
+    generated.slice(0, generatedHeading.index),
+    headings[0]?.index,
+  );
   const sections = sectionsOf(existing);
   const unreleased = sections.filter((section) => section.title === '[Unreleased]');
   const retained = sections.filter(
@@ -208,7 +222,7 @@ export function generateChangelog(root: string = ROOT, gitCommand: GitCommand = 
   const pkg = readPackageMetadata(path.join(root, 'package.json'));
   const changelogPath = path.join(root, 'CHANGELOG.md');
   const existing = fs.existsSync(changelogPath) ? fs.readFileSync(changelogPath, 'utf8') : '';
-  const date = new Date().toISOString().slice(0, 10);
+  const date = new Date().toISOString().slice(0, ISO_DATE_LENGTH);
   const promoted = promoteUnreleased(existing, pkg.version, date);
   if (promoted !== undefined) {
     atomicWrite(changelogPath, promoted);
@@ -229,12 +243,10 @@ export function generateChangelog(root: string = ROOT, gitCommand: GitCommand = 
   );
   atomicWrite(changelogPath, content);
   console.log(
-    `CHANGELOG.md updated for ${pkg.version} (${commits.length} commits since ${tag || 'repo start'})`,
+    `CHANGELOG.md updated for ${pkg.version} (${String(commits.length)} commits since ${tag || 'repo start'})`,
   );
 }
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after atomic-write
-   cleanup has completed. Test: tests/generate-changelog.test.ts. */
 export function changelogMain(): void {
   try {
     generateChangelog();
@@ -243,6 +255,5 @@ export function changelogMain(): void {
     process.exitCode = 1;
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) changelogMain();

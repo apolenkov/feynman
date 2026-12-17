@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { errorFromUnknown, errorMessage as message, finishCleanup } from './cleanup-error.ts';
+import {
+  commandDidFail,
+  formatCommandFailure,
+  isolatedNpmEnv,
+  type ScriptCommandResult,
+  spawnScriptCommand,
+} from './command-helpers.ts';
 
-interface CommandResult {
-  readonly status: number | null;
-  readonly signal: NodeJS.Signals | null;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly error: Error | undefined;
-}
+type CommandResult = ScriptCommandResult;
 export type PublishedCommandRunner = (
   command: string,
   args: readonly string[],
@@ -36,57 +36,27 @@ function packageIdentity(root: string): Readonly<{ name: string; version: string
     throw new Error('package.json name and version must be strings');
   return { name: value['name'], version: value['version'] };
 }
-function textOutput(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (Buffer.isBuffer(value)) return value.toString();
-  return '';
-}
 export function runPublishedCommand(
   command: string,
   args: readonly string[],
   options: Readonly<{ cwd: string; env: NodeJS.ProcessEnv }>,
 ): CommandResult {
-  const result = spawnSync(command, args, options);
-  return {
-    status: result.status,
-    signal: result.signal,
-    stdout: textOutput(result.stdout),
-    stderr: textOutput(result.stderr),
-    error: result.error,
-  };
+  return spawnScriptCommand(command, args, options);
 }
-function run(
-  runner: PublishedCommandRunner,
-  command: string,
-  args: readonly string[],
-  options: Readonly<{ cwd: string; env: NodeJS.ProcessEnv }>,
-): string {
-  const result = runner(command, args, options);
-  if (result.status !== 0 || result.error !== undefined || result.signal !== null)
+interface PublishedCommandSpec {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly env: NodeJS.ProcessEnv;
+}
+
+function run(runner: PublishedCommandRunner, spec: PublishedCommandSpec): string {
+  const result = runner(spec.command, spec.args, { cwd: spec.cwd, env: spec.env });
+  if (commandDidFail(result))
     throw new Error(
-      [
-        `command failed: ${command} ${args.join(' ')}`,
-        result.error?.message ?? '',
-        result.signal === null ? '' : `terminated by signal: ${result.signal}`,
-        result.stdout,
-        result.stderr,
-      ]
-        .filter((part) => part.length > 0)
-        .join('\n'),
+      formatCommandFailure(`command failed: ${spec.command} ${spec.args.join(' ')}`, result),
     );
   return result.stdout;
-}
-function isolatedNpmEnv(root: string): NodeJS.ProcessEnv {
-  const home = path.join(root, 'npm-home');
-  fs.mkdirSync(home, { recursive: true });
-  const userConfig = path.join(home, '.npmrc');
-  fs.writeFileSync(userConfig, '');
-  return {
-    HOME: home,
-    npm_config_cache: path.join(root, 'npm-cache'),
-    npm_config_ignore_scripts: 'true',
-    npm_config_userconfig: userConfig,
-  };
 }
 function consumerEnv(extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const inherited = Object.fromEntries(
@@ -97,70 +67,104 @@ function consumerEnv(extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...inherited, NO_COLOR: '1', ...extra };
 }
 
-/* eslint-disable feynman/no-local-mutation -- The invocation-local catch slot preserves the
-   original registry or installed-consumer failure when temporary-directory cleanup also fails.
-   Test: tests/packaging-failures.test.ts. */
-/* eslint-disable-next-line max-lines-per-function -- Long failure and cleanup path; the standard
-   keeps try/finally at the operation boundary. Test: tests/packaging-failures.test.ts. */
-export function verifyPublishedPackage(options: Readonly<VerifyPublishedOptions> = {}): void {
+interface PublishedTarget {
+  readonly root: string;
+  readonly fullName: string;
+  readonly packageVersion: string;
+  readonly runner: PublishedCommandRunner;
+}
+
+function resolvePublishedTarget(options: Readonly<VerifyPublishedOptions>): PublishedTarget {
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const identity = packageIdentity(root);
   const packageName = options.packageName ?? process.env['PACKAGE_NAME'] ?? identity.name;
   const packageVersion =
     options.packageVersion ?? process.env['PACKAGE_VERSION'] ?? identity.version;
-  const runner = options.runCommand ?? runPublishedCommand;
+  return {
+    root,
+    fullName: `${packageName}@${packageVersion}`,
+    packageVersion,
+    runner: options.runCommand ?? runPublishedCommand,
+  };
+}
+
+function verifyRegistryVersion(target: PublishedTarget, npmEnv: NodeJS.ProcessEnv): void {
+  const publishedVersion = run(target.runner, {
+    command: 'npm',
+    args: ['view', target.fullName, 'version'],
+    cwd: target.root,
+    env: consumerEnv(npmEnv),
+  }).trim();
+  if (publishedVersion.length === 0)
+    throw new Error(`empty npm view result for ${target.fullName}`);
+  if (publishedVersion !== target.packageVersion)
+    throw new Error(
+      `published version mismatch: expected ${target.packageVersion}, got ${publishedVersion}`,
+    );
+}
+
+const NPM_INSTALL_FLAGS = ['--no-save', '--no-audit', '--no-fund', '--ignore-scripts'] as const;
+
+function installPublishedBinary(
+  target: PublishedTarget,
+  workDir: string,
+  npmEnv: NodeJS.ProcessEnv,
+): string {
+  const projectDir = path.join(workDir, 'project');
+  fs.mkdirSync(projectDir, { recursive: true });
+  run(target.runner, {
+    command: 'npm',
+    args: ['install', '--prefix', projectDir, target.fullName, ...NPM_INSTALL_FLAGS],
+    cwd: target.root,
+    env: consumerEnv(npmEnv),
+  });
+  const binName = process.platform === 'win32' ? 'feynman.cmd' : 'feynman';
+  const bin = path.join(projectDir, 'node_modules', '.bin', binName);
+  if (!fs.existsSync(bin)) throw new Error(`feynman binary not found after install: ${bin}`);
+  return bin;
+}
+
+function verifyInstalledBinary(target: PublishedTarget, bin: string, workDir: string): void {
+  const homeDir = path.join(workDir, 'home');
+  fs.mkdirSync(homeDir, { recursive: true });
+  const homeEnv = consumerEnv({ HOME: homeDir });
+  const version = run(target.runner, {
+    command: bin,
+    args: ['version'],
+    cwd: target.root,
+    env: homeEnv,
+  }).trim();
+  if (version !== target.packageVersion)
+    throw new Error(
+      `installed package version mismatch: expected ${target.packageVersion}, got ${version}`,
+    );
+  run(target.runner, {
+    command: bin,
+    args: ['install', '--force'],
+    cwd: target.root,
+    env: homeEnv,
+  });
+  const doctorOutput = run(target.runner, {
+    command: bin,
+    args: ['doctor'],
+    cwd: target.root,
+    env: homeEnv,
+  });
+  if (!doctorOutput.includes('Status: OK')) throw new Error('released package doctor check failed');
+}
+
+export function verifyPublishedPackage(options: Readonly<VerifyPublishedOptions> = {}): void {
+  const target = resolvePublishedTarget(options);
   const workDir = fs.mkdtempSync(
     path.join(options.temporaryRoot ?? os.tmpdir(), 'feynman-release-verify-'),
   );
   let primaryError: Error | undefined;
   try {
     const npmEnv = isolatedNpmEnv(workDir);
-    const fullName = `${packageName}@${packageVersion}`;
-    const publishedVersion = run(runner, 'npm', ['view', fullName, 'version'], {
-      cwd: root,
-      env: consumerEnv(npmEnv),
-    }).trim();
-    if (publishedVersion.length === 0) throw new Error(`empty npm view result for ${fullName}`);
-    if (publishedVersion !== packageVersion)
-      throw new Error(
-        `published version mismatch: expected ${packageVersion}, got ${publishedVersion}`,
-      );
-    const projectDir = path.join(workDir, 'project');
-    const homeDir = path.join(workDir, 'home');
-    fs.mkdirSync(projectDir, { recursive: true });
-    fs.mkdirSync(homeDir, { recursive: true });
-    run(
-      runner,
-      'npm',
-      [
-        'install',
-        '--prefix',
-        projectDir,
-        fullName,
-        '--no-save',
-        '--no-audit',
-        '--no-fund',
-        '--ignore-scripts',
-      ],
-      { cwd: root, env: consumerEnv(npmEnv) },
-    );
-    const bin = path.join(
-      projectDir,
-      'node_modules',
-      '.bin',
-      process.platform === 'win32' ? 'feynman.cmd' : 'feynman',
-    );
-    if (!fs.existsSync(bin)) throw new Error(`feynman binary not found after install: ${bin}`);
-    const homeEnv = consumerEnv({ HOME: homeDir });
-    const version = run(runner, bin, ['version'], { cwd: root, env: homeEnv }).trim();
-    if (version !== packageVersion)
-      throw new Error(
-        `installed package version mismatch: expected ${packageVersion}, got ${version}`,
-      );
-    run(runner, bin, ['install', '--force'], { cwd: root, env: homeEnv });
-    if (!run(runner, bin, ['doctor'], { cwd: root, env: homeEnv }).includes('Status: OK'))
-      throw new Error('released package doctor check failed');
-    console.log(`release verification OK: ${fullName}`);
+    verifyRegistryVersion(target, npmEnv);
+    const bin = installPublishedBinary(target, workDir, npmEnv);
+    verifyInstalledBinary(target, bin, workDir);
+    console.log(`release verification OK: ${target.fullName}`);
   } catch (error) {
     primaryError = errorFromUnknown(error);
   }
@@ -174,10 +178,7 @@ export function verifyPublishedPackage(options: Readonly<VerifyPublishedOptions>
     false,
   );
 }
-/* eslint-enable feynman/no-local-mutation */
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary reports failure after the isolated
-   published-consumer cleanup finishes. Test: tests/packaging-behavior.test.ts. */
 export function verifyPublishedPackageMain(options: Readonly<VerifyPublishedOptions> = {}): void {
   try {
     verifyPublishedPackage(options);
@@ -186,7 +187,6 @@ export function verifyPublishedPackageMain(options: Readonly<VerifyPublishedOpti
     process.exitCode = 1;
   }
 }
-/* eslint-enable feynman/no-local-mutation */
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)
   verifyPublishedPackageMain();

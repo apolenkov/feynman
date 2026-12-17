@@ -16,30 +16,22 @@ export interface ASTNode {
   readonly indent: number;
 }
 
+export interface IssueSpec {
+  readonly rule: string;
+  readonly severity: 'error' | 'warn';
+  readonly line: number;
+  readonly column: number;
+  readonly message: string;
+  readonly suggestion?: string;
+}
+
 /**
- * Create an issue object
- * @param {string} rule - e.g. 'L01'
- * @param {'error'|'warn'} severity
- * @param {number} line - 1-based
- * @param {number} column - 1-based
- * @param {string} message
- * @param {string} [suggestion]
- * @returns {Issue}
+ * Create an issue object from a diagnostic specification.
  */
-export function issue(
-  rule: string,
-  severity: 'error' | 'warn',
-  line: number,
-  column: number,
-  message: string,
-  suggestion?: string,
-): Issue {
+export function issue(spec: IssueSpec): Issue {
+  const { suggestion, ...base } = spec;
   return {
-    rule,
-    severity,
-    line,
-    column,
-    message,
+    ...base,
     ...(suggestion === undefined || suggestion.length === 0 ? {} : { suggestion }),
   };
 }

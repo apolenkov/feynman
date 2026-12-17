@@ -22,39 +22,23 @@ export { L09_right_edge_alignment } from './frame-geometry.ts';
 export type { Issue } from './lint-diagnostics.ts';
 export type { ASTNode } from './lint-diagnostics.ts';
 
-// ---------------------------------------------------------------------------
-// L01 — Box closure
-// Every ┌ must have a matching └ at the same column.
-// Every ─┐ must have a matching ─┘ at the same column.
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// L01 — Box closure
-// Every ┌ must have a matching └ at the same column.
-// Every ─┐ must have a matching ─┘ at the same column.
-// Vertical │ chars must align between top and bottom.
-// ---------------------------------------------------------------------------
-/* eslint-disable-next-line max-lines-per-function -- Keep the diagnostic order visible. L01 groups
-   corners by type, searches for opposing corners, then emits the four groups of closure errors in
-   order. Test: tests/lint-golden.test.ts. */
-export function L01_box_closure(ast: ASTNode): Issue[] {
-  if (!ast.content) return [];
+interface CornerPos {
+  readonly character: string;
+  readonly line: number;
+  readonly visualCol: number;
+  readonly col: number;
+}
 
-  const lines = ast.content.split('\n');
-  // Don't run on diagrams with no box chars. A bottom border alone still counts: a frame that lost
-  // its top row leaves two orphan corners. Tree branches (`└── item`) are not borders.
-  const hasTopCorner = ast.content.includes('┌') || ast.content.includes('┐');
-  if (!hasTopCorner && !lines.some(isBottomBorderRow)) {
-    return [];
-  }
+interface CornerMatchSpec {
+  readonly primary: readonly CornerPos[];
+  readonly counterpart: readonly CornerPos[];
+  readonly char: string;
+  readonly expected: string;
+  readonly kind: 'unclosed' | 'orphan';
+}
 
-  const baseLineNum = ast.startLine;
-
-  // Find all top-left corners (┌) and their columns
-  // Also find top-right corners (┐) and bottom corners (└, ┘)
-  // We track "open" top corners and look for matching bottoms
-
-  // Collect positions of each corner type
-  const corners = lines.flatMap((line, lineIndex) =>
+function collectBoxCorners(lines: readonly string[], baseLineNum: number): readonly CornerPos[] {
+  return lines.flatMap((line, lineIndex) =>
     visualCharacters(line)
       .filter(({ character }) => /[┌┐└┘]/u.test(character))
       .map(({ character, column, sourceColumn }) => ({
@@ -64,76 +48,72 @@ export function L01_box_closure(ast: ASTNode): Issue[] {
         col: sourceColumn,
       })),
   );
-  const topLefts = corners.filter(({ character }) => character === '┌');
-  const topRights = corners.filter(({ character }) => character === '┐');
-  const botLefts = corners.filter(({ character }) => character === '└');
-  const botRights = corners.filter(({ character }) => character === '┘');
+}
 
-  // Check: every ┌ must have a └ at the same column
-  const unclosedLeftIssues = topLefts.flatMap((tl) =>
-    botLefts.some((bl) => bl.visualCol === tl.visualCol && bl.line > tl.line)
+function hasMatchingCorner(
+  corner: CornerPos,
+  counterpart: readonly CornerPos[],
+  kind: 'unclosed' | 'orphan',
+): boolean {
+  return counterpart.some(
+    (other) =>
+      other.visualCol === corner.visualCol &&
+      (kind === 'unclosed' ? other.line > corner.line : other.line < corner.line),
+  );
+}
+
+function unmatchedCornerIssues(spec: CornerMatchSpec): Issue[] {
+  const prefix = spec.kind === 'unclosed' ? 'Unclosed box:' : 'Orphan closing';
+  const action = spec.kind === 'unclosed' ? 'a closing' : 'an opening';
+  return spec.primary.flatMap((pos) =>
+    hasMatchingCorner(pos, spec.counterpart, spec.kind)
       ? []
       : [
-          issue(
-            'L01',
-            'error',
-            tl.line,
-            tl.col,
-            `Unclosed box: '┌' at line ${tl.line}, col ${tl.col} has no matching '└' at same column`,
-            'Add a closing └ at the same column position',
-          ),
+          issue({
+            rule: 'L01',
+            severity: 'error',
+            line: pos.line,
+            column: pos.col,
+            message: `${prefix} '${spec.char}' at line ${String(pos.line)}, col ${String(pos.col)} has no matching '${spec.expected}' at same column`,
+            suggestion: `Add ${action} ${spec.expected} at the same column position`,
+          }),
         ],
   );
+}
 
-  // Check: every └ must have a ┌ at the same column
-  const orphanLeftIssues = botLefts.flatMap((bl) =>
-    topLefts.some((tl) => tl.visualCol === bl.visualCol && tl.line < bl.line)
-      ? []
-      : [
-          issue(
-            'L01',
-            'error',
-            bl.line,
-            bl.col,
-            `Orphan closing '└' at line ${bl.line}, col ${bl.col} has no matching '┌' at same column`,
-            'Add an opening ┌ at the same column position',
-          ),
-        ],
+const CORNER_PAIR_CHECKS = [
+  { char: '┌', expected: '└', kind: 'unclosed' },
+  { char: '└', expected: '┌', kind: 'orphan' },
+  { char: '┐', expected: '┘', kind: 'unclosed' },
+  { char: '┘', expected: '┐', kind: 'orphan' },
+] as const;
+
+// ---------------------------------------------------------------------------
+// L01 — Box closure
+// Every ┌ must have a matching └ at the same column.
+// Every ─┐ must have a matching ─┘ at the same column.
+// Vertical │ chars must align between top and bottom.
+// ---------------------------------------------------------------------------
+function checkBoxClosure(ast: ASTNode): Issue[] {
+  if (!ast.content) return [];
+  const lines = ast.content.split('\n');
+  // A bottom border alone still counts: a frame that lost its top row leaves two orphan corners.
+  const hasTopCorner = ast.content.includes('┌') || ast.content.includes('┐');
+  if (!hasTopCorner && !lines.some(isBottomBorderRow)) return [];
+
+  const corners = collectBoxCorners(lines, ast.startLine);
+  const byChar = (ch: string): readonly CornerPos[] =>
+    corners.filter(({ character }) => character === ch);
+
+  return CORNER_PAIR_CHECKS.flatMap(({ char, expected, kind }) =>
+    unmatchedCornerIssues({
+      primary: byChar(char),
+      counterpart: byChar(expected),
+      char,
+      expected,
+      kind,
+    }),
   );
-
-  // Check: every ┐ must have a ┘ at the same column
-  const unclosedRightIssues = topRights.flatMap((tr) =>
-    botRights.some((br) => br.visualCol === tr.visualCol && br.line > tr.line)
-      ? []
-      : [
-          issue(
-            'L01',
-            'error',
-            tr.line,
-            tr.col,
-            `Unclosed box: '┐' at line ${tr.line}, col ${tr.col} has no matching '┘' at same column`,
-            'Add a closing ┘ at the same column position',
-          ),
-        ],
-  );
-
-  // Check: every ┘ must have a ┐ at the same column
-  const orphanRightIssues = botRights.flatMap((br) =>
-    topRights.some((tr) => tr.visualCol === br.visualCol && tr.line < br.line)
-      ? []
-      : [
-          issue(
-            'L01',
-            'error',
-            br.line,
-            br.col,
-            `Orphan closing '┘' at line ${br.line}, col ${br.col} has no matching '┐' at same column`,
-            'Add an opening ┐ at the same column position',
-          ),
-        ],
-  );
-
-  return [...unclosedLeftIssues, ...orphanLeftIssues, ...unclosedRightIssues, ...orphanRightIssues];
 }
 
 // ---------------------------------------------------------------------------
@@ -143,37 +123,33 @@ export function L01_box_closure(ast: ASTNode): Issue[] {
 // idents are whitelisted. Operates on raw text, not AST — runs in addition to other
 // rules without disturbing them.
 
-export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined): Issue[] {
+const TOKEN_RE = /[\p{L}\p{N}_-]+/gu;
+
+function mixedScriptTokenIssue(token: string, column: number, lineNumber: number): Issue[] {
+  // Hyphenated tokens (package, branch, service names) and numeric-suffixed identifiers are exempt.
+  if (token.includes('-') || /^[A-Za-zА-Яа-яЁё]+\d+$/.test(token)) return [];
+  if (!/[А-Яа-яЁё]/.test(token) || !/[A-Za-z]/.test(token)) return [];
+  return [
+    {
+      rule: 'L10',
+      line: lineNumber,
+      column,
+      severity: 'warn',
+      token,
+      message: `mixed-script token: ${token}`,
+    },
+  ];
+}
+
+function checkMixedScript(textOrAst: string | ASTNode | null | undefined): Issue[] {
   // Accept both shapes: the linter passes the full document text (lib/lint/index.ts);
   // a diagram node offsets reported lines by its startLine.
   const text = typeof textOrAst === 'string' ? textOrAst : (textOrAst?.content ?? '');
   const lineOffset = typeof textOrAst === 'string' ? 0 : (textOrAst?.startLine ?? 1) - 1;
-  const lines = splitLines(text);
-  // Word = run of letters/digits/_/-, including Cyrillic via \p{L}.
-  const tokenRe = /[\p{L}\p{N}_-]+/gu;
-  return lines.flatMap((line, i) =>
-    Array.from(line.matchAll(tokenRe)).flatMap((m) => {
-      const token = m[0];
-      // Any token with a hyphen counts as an identifier (package, branch or
-      // service name) and is skipped regardless of script.
-      if (token.includes('-')) return [];
-      // Numeric-suffixed alpha (foo123) — code identifier, whitelist.
-      if (/^[A-Za-zА-Яа-яЁё]+\d+$/.test(token)) return [];
-      const hasCyr = /[А-Яа-яЁё]/.test(token);
-      const hasLat = /[A-Za-z]/.test(token);
-      return hasCyr && hasLat
-        ? [
-            {
-              rule: 'L10',
-              line: lineOffset + i + 1,
-              column: m.index + 1,
-              severity: 'warn',
-              token,
-              message: `mixed-script token: ${token}`,
-            },
-          ]
-        : [];
-    }),
+  return splitLines(text).flatMap((line, i) =>
+    Array.from(line.matchAll(TOKEN_RE)).flatMap((match) =>
+      mixedScriptTokenIssue(match[0], match.index + 1, lineOffset + i + 1),
+    ),
   );
 }
 
@@ -186,82 +162,74 @@ export function L10_mixed_script(textOrAst: string | ASTNode | null | undefined)
 // Skips: indented/list-adjacent blocks, blocks at file boundaries.
 // ---------------------------------------------------------------------------
 
-/* eslint-disable-next-line max-lines-per-function -- Retained as baseline pending extraction. L14
-   splits the text and checks the rows before and after a fenced block, returning warnings in that
-   order. The registry records this size as it was found, without changing implementation sources.
-   Extraction belongs in a separate behavior-preserving change. Test: tests/lint-golden.test.ts. */
-export function L14_blank_line_separation(ast: ASTNode, fullText: string): Issue[] {
-  if (ast.content.length === 0) return [];
-
-  // Only fire on diagram blocks with actual diagram chars.
-  if (!DIAGRAM_CHAR_RE.test(ast.content) && !hasFlowArrow(ast.content)) return [];
-
-  // Indented / list-adjacent blocks: be lenient.
-  if (ast.indent > 0) return [];
-
-  const lines = splitLines(fullText);
-
-  // Determine whether this is a fenced block.
-  // Parser: startLine = 1-based first content line; opening ``` is at (startLine-1) 1-based
-  // = (startLine-2) 0-indexed.
-  const openFenceLi = ast.startLine - 2; // 0-indexed
-  if (openFenceLi < 0) return []; // startLine <= 1 — can't be a fenced block
-  const opening = fenceOpening(lines[openFenceLi] ?? '');
-  if (opening === undefined || opening.tagged) return []; // not a fenced block — standalone
-
-  // Closing fence is at endLine (1-based) = (endLine-1) 0-indexed.
-  // For fenced blocks the parser sets endLine to the line index of the closing ```.
-  const closeFenceLi = ast.endLine - 1; // 0-indexed
-
-  // --- Check the line BEFORE the opening fence ---
-  const beforeLi = openFenceLi - 1; // 0-indexed
-  const beforeIssues = (() => {
-    if (beforeLi < 0) return [];
-    const line = lines[beforeLi] ?? '';
-    const trimmed = line.trim();
-    const isExempt =
-      trimmed === '' ||
-      fenceOpening(line) !== undefined ||
-      /^\s*(?:[-*+]|\d+\.)\s/.test(line) ||
-      trimmed.startsWith('#');
-    return isExempt
-      ? []
-      : [
-          issue(
-            'L14',
-            'warn',
-            openFenceLi + 1, // 1-based line of opening fence
-            1,
-            'diagram block should be separated from surrounding text by a blank line',
-            'add a blank line before the opening ``` fence',
-          ),
-        ];
-  })();
-
-  // --- Check the line AFTER the closing fence ---
-  const afterLi = closeFenceLi + 1; // 0-indexed
-  const afterIssues = (() => {
-    if (afterLi >= lines.length) return [];
-    const line = lines[afterLi] ?? '';
-    const trimmed = line.trim();
-    const isExempt =
-      trimmed === '' ||
-      fenceOpening(line) !== undefined ||
-      /^\s*(?:[-*+]|\d+\.)\s/.test(line) ||
-      trimmed.startsWith('#');
-    return isExempt
-      ? []
-      : [
-          issue(
-            'L14',
-            'warn',
-            closeFenceLi + 1, // 1-based line of closing fence
-            1,
-            'diagram block should be separated from surrounding text by a blank line',
-            'add a blank line after the closing ``` fence',
-          ),
-        ];
-  })();
-
-  return [...beforeIssues, ...afterIssues];
+interface FenceBoundaryCheck {
+  readonly adjacentIndex: number;
+  readonly fenceIndex: number;
+  readonly fix: string;
 }
+
+function checkFenceBoundary(lines: readonly string[], boundary: FenceBoundaryCheck): Issue[] {
+  const { adjacentIndex, fenceIndex, fix } = boundary;
+  if (adjacentIndex < 0 || adjacentIndex >= lines.length) return [];
+  const line = lines[adjacentIndex] ?? '';
+  const trimmed = line.trim();
+  const isExempt =
+    trimmed === '' ||
+    fenceOpening(line) !== undefined ||
+    /^\s*(?:[-*+]|\d+\.)\s/.test(line) ||
+    trimmed.startsWith('#');
+  return isExempt
+    ? []
+    : [
+        issue({
+          rule: 'L14',
+          severity: 'warn',
+          line: fenceIndex + 1,
+          column: 1,
+          message: 'diagram block should be separated from surrounding text by a blank line',
+          suggestion: fix,
+        }),
+      ];
+}
+
+function untaggedFenceBounds(
+  ast: ASTNode,
+  lines: readonly string[],
+): { readonly openFenceLi: number; readonly closeFenceLi: number } | undefined {
+  const openFenceLi = ast.startLine - 2;
+  if (openFenceLi < 0) return undefined;
+  const opening = fenceOpening(lines[openFenceLi] ?? '');
+  if (opening === undefined || opening.tagged) return undefined;
+  return { openFenceLi, closeFenceLi: ast.endLine - 1 };
+}
+
+function isSeparationCandidate(ast: ASTNode): boolean {
+  if (ast.content.length === 0 || ast.indent > 0) return false;
+  return DIAGRAM_CHAR_RE.test(ast.content) || hasFlowArrow(ast.content);
+}
+
+function checkBlankLineSeparation(ast: ASTNode, fullText: string): Issue[] {
+  if (!isSeparationCandidate(ast)) return [];
+  const lines = splitLines(fullText);
+  const bounds = untaggedFenceBounds(ast, lines);
+  if (bounds === undefined) return [];
+
+  return [
+    ...checkFenceBoundary(lines, {
+      adjacentIndex: bounds.openFenceLi - 1,
+      fenceIndex: bounds.openFenceLi,
+      fix: 'add a blank line before the opening ``` fence',
+    }),
+    ...checkFenceBoundary(lines, {
+      adjacentIndex: bounds.closeFenceLi + 1,
+      fenceIndex: bounds.closeFenceLi,
+      fix: 'add a blank line after the closing ``` fence',
+    }),
+  ];
+}
+
+export {
+  checkBoxClosure as L01_box_closure,
+  checkMixedScript as L10_mixed_script,
+  checkBlankLineSeparation as L14_blank_line_separation,
+};

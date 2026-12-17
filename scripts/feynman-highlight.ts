@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 // Apply or remove the highlight convention in rules/feynman-contract.md.
 
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWrite } from '../bin/adapters/fs.ts';
+import {
+  runWithExitCode,
+  type ScriptCommandResult,
+  spawnScriptCommand,
+} from './command-helpers.ts';
 
 const DEFAULT_ROOT = path.resolve(import.meta.dirname, '..');
 const RULES_RELATIVE_PATH = path.join('rules', 'feynman-contract.md');
@@ -31,13 +35,7 @@ export interface HighlightEnvironment {
   readonly log: (message: string) => void;
 }
 
-export interface HighlightCommandResult {
-  readonly status: number | null;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly error: Error | undefined;
-  readonly signal: NodeJS.Signals | null;
-}
+export type HighlightCommandResult = ScriptCommandResult;
 
 export type HighlightTestRunner = (root: string) => HighlightCommandResult;
 
@@ -60,7 +58,7 @@ export function applyHighlight(text: string): HighlightResult {
   return {
     text: text.replace(/<\/contract>/g, `${MARKER_LINE}\n</contract>`),
     added: contractCount,
-    note: `added marker to ${contractCount} <contract> blocks`,
+    note: `added marker to ${String(contractCount)} <contract> blocks`,
   };
 }
 
@@ -71,7 +69,7 @@ export function revertHighlight(text: string): HighlightResult {
   return {
     text: text.replace(markerPattern, ''),
     added: -removed,
-    note: `removed ${removed} marker lines`,
+    note: `removed ${String(removed)} marker lines`,
   };
 }
 
@@ -79,16 +77,58 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function checkBudget(
-  text: string,
-  label: string,
-  log: (message: string) => void,
-  allowOversized = false,
-): void {
+interface BudgetCheck {
+  readonly text: string;
+  readonly label: string;
+  readonly log: (message: string) => void;
+  readonly allowOversized?: boolean;
+}
+
+function checkBudget({ text, label, log, allowOversized = false }: BudgetCheck): void {
   const size = Buffer.byteLength(text, 'utf8');
-  log(`  ${label}: ${size} bytes (budget ≤${BUDGET}, slack ${BUDGET - size})`);
+  log(
+    `  ${label}: ${String(size)} bytes (budget ≤${String(BUDGET)}, slack ${String(BUDGET - size)})`,
+  );
   if (!allowOversized && size > BUDGET) {
-    throw new Error(`size ${size} exceeds budget ${BUDGET} — refusing to write`);
+    throw new Error(`size ${String(size)} exceeds budget ${String(BUDGET)} — refusing to write`);
+  }
+}
+
+function dryRunMessage(result: HighlightResult, operation: HighlightOptions['operation']): string {
+  const sign = result.added > 0 ? '+' : '';
+  const action = operation === 'revert' ? 'would be removed' : 'would be added';
+  return `  dry-run — not writing. ${sign}${String(result.added)} marker line(s) ${action}.`;
+}
+
+function writeAndTestRules(
+  rulesPath: string,
+  original: string,
+  context: Readonly<{ nextText: string; environment: HighlightEnvironment }>,
+): void {
+  const { nextText, environment } = context;
+  environment.writeFile(rulesPath, nextText);
+  environment.log(`  wrote ${rulesPath}`);
+  try {
+    environment.runTests();
+  } catch (testError) {
+    restoreRulesOrThrow(rulesPath, original, { environment, testError });
+    throw testError;
+  }
+  environment.log('  npm test: pass');
+}
+
+function restoreRulesOrThrow(
+  rulesPath: string,
+  original: string,
+  context: Readonly<{ environment: HighlightEnvironment; testError: unknown }>,
+): void {
+  try {
+    context.environment.writeFile(rulesPath, original);
+  } catch (restoreError) {
+    throw new Error(
+      `${errorMessage(context.testError)}; failed to restore ${rulesPath}: ${errorMessage(restoreError)}`,
+      { cause: restoreError },
+    );
   }
 }
 
@@ -99,7 +139,8 @@ export function executeHighlight(
   const rulesPath = path.join(environment.root, RULES_RELATIVE_PATH);
   const original = environment.readFile(rulesPath);
   const reverted = options.operation === 'revert' ? revertHighlight(original) : null;
-  checkBudget(original, 'before', environment.log, reverted !== null && reverted.text !== original);
+  const allowOversized = reverted !== null && reverted.text !== original;
+  checkBudget({ text: original, label: 'before', log: environment.log, allowOversized });
   const result = reverted ?? applyHighlight(original);
   environment.log(`  ${result.note}`);
 
@@ -107,30 +148,12 @@ export function executeHighlight(
     environment.log('no changes needed');
     return;
   }
-  checkBudget(result.text, 'after', environment.log);
+  checkBudget({ text: result.text, label: 'after', log: environment.log });
   if (options.dryRun) {
-    environment.log(
-      `  dry-run — not writing. ${result.added > 0 ? '+' : ''}${result.added} marker line(s) ${options.operation === 'revert' ? 'would be removed' : 'would be added'}.`,
-    );
+    environment.log(dryRunMessage(result, options.operation));
     return;
   }
-
-  environment.writeFile(rulesPath, result.text);
-  environment.log(`  wrote ${rulesPath}`);
-  try {
-    environment.runTests();
-  } catch (testError) {
-    try {
-      environment.writeFile(rulesPath, original);
-    } catch (restoreError) {
-      throw new Error(
-        `${errorMessage(testError)}; failed to restore ${rulesPath}: ${errorMessage(restoreError)}`,
-        { cause: restoreError },
-      );
-    }
-    throw testError;
-  }
-  environment.log('  npm test: pass');
+  writeAndTestRules(rulesPath, original, { nextText: result.text, environment });
 }
 
 export function runSystemTestCommand(
@@ -138,14 +161,7 @@ export function runSystemTestCommand(
   args: readonly string[],
   root: string,
 ): HighlightCommandResult {
-  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8' });
-  return {
-    status: result.status,
-    stdout: result.stdout || '',
-    stderr: result.stderr || '',
-    error: result.error,
-    signal: result.signal,
-  };
+  return spawnScriptCommand(command, args, { cwd: root, encoding: 'utf8' });
 }
 
 function systemTestRunner(root: string): HighlightCommandResult {
@@ -155,7 +171,7 @@ function systemTestRunner(root: string): HighlightCommandResult {
 function processFailure(result: HighlightCommandResult): string | null {
   if (result.error !== undefined) return result.error.message;
   if (result.signal !== null) return `terminated by signal ${result.signal}`;
-  if (result.status !== 0) return `exit ${result.status ?? 'unavailable'}`;
+  if (result.status !== 0) return `exit ${String(result.status ?? 'unavailable')}`;
   return null;
 }
 
@@ -187,23 +203,16 @@ export function highlightExitCode(
   argv: readonly string[] = process.argv.slice(2),
   environment: HighlightEnvironment = createHighlightEnvironment(DEFAULT_ROOT),
 ): number {
-  try {
+  return runWithExitCode(() => {
     executeHighlight(parseHighlightArguments(argv), environment);
-    return 0;
-  } catch (error) {
-    console.error('error:', errorMessage(error));
-    return 1;
-  }
+  });
 }
 
-/* eslint-disable feynman/no-local-mutation -- Outer CLI boundary assigns status after the
-   reversible edit and any restoration finish. Test: tests/maintenance-scripts.test.ts. */
 export function highlightMain(
   argv: readonly string[] = process.argv.slice(2),
   environment: HighlightEnvironment = createHighlightEnvironment(DEFAULT_ROOT),
 ): void {
   process.exitCode = highlightExitCode(argv, environment);
 }
-/* eslint-enable feynman/no-local-mutation */
 
 if (import.meta.main) highlightMain();
