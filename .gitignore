@@ -19,3 +19,4 @@ feynman-rules-workspace/
 /.superpowers/
 /.codegraph/
 /.agents/skills/openspec-*/
+/.agents/skills/.openspec-target
