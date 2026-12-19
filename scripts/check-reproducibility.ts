@@ -18,7 +18,7 @@ export type ReproducibilityRunner = (
   args: readonly string[],
   options: Readonly<{ cwd: string; env?: Readonly<NodeJS.ProcessEnv> }>,
 ) => ReproducibilityCommandResult;
-export interface ReproducibilityOptions {
+interface ReproducibilityOptions {
   readonly root?: string;
   readonly runCommand?: ReproducibilityRunner;
 }

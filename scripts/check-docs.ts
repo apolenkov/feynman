@@ -52,7 +52,7 @@ export function detectDrift(entries: readonly { rel: string; content: string }[]
     );
 }
 
-export interface DocsCheckResult {
+interface DocsCheckResult {
   readonly files: readonly string[];
   readonly lintFailures: readonly {
     readonly file: string;

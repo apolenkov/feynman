@@ -7,7 +7,7 @@ import url from 'node:url';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const LCOV_PATH = path.join(ROOT, 'coverage', 'lcov.info');
-export const MINIMUM_LINE_COVERAGE = 95;
+const MINIMUM_LINE_COVERAGE = 95;
 const LCOV_TAG_PREFIX_LENGTH = 3;
 const PERCENTAGE_SCALE = 100;
 const PRODUCTION_SOURCE_DIRECTORIES = ['bin', 'hooks', 'lib', 'scripts'] as const;
