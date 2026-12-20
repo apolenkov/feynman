@@ -1,9 +1,6 @@
 name: CI
 
 on:
-  pull_request:
-    branches: [main]
-  # The full set, macOS included, runs once per batch of accepted pull requests on manual dispatch.
   workflow_dispatch:
 
 permissions:

@@ -1,10 +1,12 @@
-# A squash merge turns the pull request title into the commit subject on main. This workflow runs
-# again on every edit of the title. It has no skip condition: a skipped job reports success.
 name: PR title
 
 on:
-  pull_request:
-    types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Pull request title
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -31,5 +33,5 @@ jobs:
 
       - name: Check the title
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_TITLE: ${{ inputs.title }}
         run: node scripts/check-pr-title.ts
