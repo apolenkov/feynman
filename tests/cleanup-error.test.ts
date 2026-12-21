@@ -180,3 +180,18 @@ test('cleanup error helper: runs cleanup and keeps primary plus unprintable clea
   }
   assert.equal(cases.length, 2);
 });
+
+test('cleanup error helper: a revoked proxy keeps the failure as the cause', () => {
+  const { proxy, revoke } = Proxy.revocable({}, {});
+  revoke();
+  const converted = errorFromUnknown(proxy);
+  assert.equal(converted.message, FALLBACK_MESSAGE);
+  assert.equal(converted.cause, proxy);
+});
+
+test('cleanup error helper: a revoked proxy does not replace the primary error', () => {
+  const primary = new Error('primary failure');
+  const { proxy, revoke } = Proxy.revocable({}, {});
+  revoke();
+  assertUnprintableCleanupAggregate(primary, proxy, [true, 'cleanup failed: Unknown error']);
+});
