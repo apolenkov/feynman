@@ -14,7 +14,7 @@ export function errorFromUnknown(error: unknown): Error {
   try {
     if (error instanceof Error) return error;
   } catch {
-    // A revoked proxy cannot expose its prototype.
+    // instanceof reads the prototype; a revoked proxy or a throwing getPrototypeOf trap makes it throw.
     return new Error(FALLBACK_ERROR_MESSAGE, { cause: error });
   }
   return new Error(errorMessage(error), { cause: error });

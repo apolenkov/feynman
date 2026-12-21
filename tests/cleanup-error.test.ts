@@ -189,6 +189,20 @@ test('cleanup error helper: a revoked proxy keeps the failure as the cause', () 
   assert.equal(converted.cause, proxy);
 });
 
+test('cleanup error helper: a throwing getPrototypeOf trap keeps the failure as the cause', () => {
+  const proxy = new Proxy(
+    {},
+    {
+      getPrototypeOf(): never {
+        throw new Error('prototype unavailable');
+      },
+    },
+  );
+  const converted = errorFromUnknown(proxy);
+  assert.equal(converted.message, FALLBACK_MESSAGE);
+  assert.equal(converted.cause, proxy);
+});
+
 test('cleanup error helper: a revoked proxy does not replace the primary error', () => {
   const primary = new Error('primary failure');
   const { proxy, revoke } = Proxy.revocable({}, {});
