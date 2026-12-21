@@ -11,7 +11,13 @@ export function errorMessage(error: unknown): string {
 }
 
 export function errorFromUnknown(error: unknown): Error {
-  return error instanceof Error ? error : new Error(errorMessage(error), { cause: error });
+  try {
+    if (error instanceof Error) return error;
+  } catch {
+    // instanceof reads the prototype; a revoked proxy or a throwing getPrototypeOf trap makes it throw.
+    return new Error(FALLBACK_ERROR_MESSAGE, { cause: error });
+  }
+  return new Error(errorMessage(error), { cause: error });
 }
 
 function attemptCleanup(cleanup: () => void): Error | undefined {
