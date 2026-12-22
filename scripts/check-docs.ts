@@ -192,6 +192,7 @@ export function checkDocs(root = ROOT): DocsCheckResult {
     'CHANGELOG.md',
     ...listMarkdown(root, 'docs'),
     ...listMarkdown(root, 'examples'),
+    ...listMarkdown(root, 'evals/research'),
   ];
   const publicFiles = ['README.md', path.join('bin', `feynman${extension}`)];
   const tracked = trackedFiles(root).filter((rel) => !isDriftExcluded(rel));

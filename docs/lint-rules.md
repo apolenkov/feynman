@@ -9,6 +9,9 @@ Rules L11-L15 enforce token economy: don't use a frame for what a dot-leader
 can express; don't pad more than you fill; don't wrap a tree that already
 groups itself; don't wrap homogeneous plain content in a frame.
 
+The research behind the structural rules is in
+[visual patterns](https://github.com/apolenkov/feynman/blob/main/docs/visual-patterns.md).
+
 Run: `npx @albinocrabs/feynman lint <file.md>` or `feynman lint <file.md>`
 
 Add `--fix` to repair misaligned frame borders, convert L11-overdecorated

@@ -16,28 +16,11 @@ checked by hash, and their own tests live with the shared standard. New
 production TypeScript files join the inventory automatically; there are no
 unmeasured production-file exceptions.
 
-The configuration file was already included in the historical percentage and
-remains included. Its explicit inventory entry preserves that denominator instead
-of dropping fully covered configuration lines to hide a mismatch. To list the
+The configuration file has an explicit inventory entry, so its lines stay in the
+denominator even when they are fully covered. To list the
 current executable sources and compare them with the measured LCOV records, run
 `npm run coverage && npm run check:coverage`. The checker prints each expected
 path, the LCOV record count and any missing or unexpected paths.
-
-## Historical baseline and expanded scope
-
-At `fa0d2d5521ae7f21576d8f67152a8cc9d69dc504`, the reported 95.47% covered
-29 of 36 production TypeScript files plus configuration. Seven scripts had no
-coverage record: build-package, check-reproducibility, evaluate, feynman-bump,
-feynman-highlight, release-smoke and verify-published-package. The earlier checker
-only disclosed these omissions; it did not fail them. That historical percentage
-must not be presented as whole-repository coverage or compared directly with a
-larger denominator without stating the scope change.
-
-After the strict implementation pass, the first complete local run measured
-98.01% (6,741/6,878 lines), with all 38 inventory records and 502 passing tests.
-This is an intermediate worktree result, not final-revision acceptance; subsequent
-fixes require a new run. The retained command output and final acceptance record
-identify the source revision, runtime, numerator and denominator.
 
 ## Meaning of the evidence
 

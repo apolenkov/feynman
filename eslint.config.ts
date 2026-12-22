@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 
-import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import type { Rule } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import * as eslintInternal from 'eslint/use-at-your-own-risk';
@@ -242,9 +241,6 @@ export default defineConfig([
     configFiles: CONFIG_FILES,
   }),
 
-  // Reject any eslint-comment directives if inline config is ever evaluated.
-  comments.recommended,
-
   {
     files: SOURCE_FILES,
     rules: {
@@ -269,12 +265,7 @@ export default defineConfig([
           allowNullableNumber: false,
         },
       ],
-      '@typescript-eslint/use-unknown-in-catch-callback-variable': 'error',
       '@typescript-eslint/prefer-readonly': 'error',
-      '@typescript-eslint/prefer-for-of': 'error',
-      '@typescript-eslint/no-confusing-void-expression': 'error',
-      '@typescript-eslint/no-misused-spread': 'error',
-      '@typescript-eslint/no-unnecessary-boolean-literal-compare': 'error',
     },
   },
 

@@ -9,7 +9,7 @@ pre-commit:
       glob: '**/*.ts'
       run: npm run -s lint:staged -- {staged_files}
     - name: lint-diagrams
-      glob: '{README.md,CONTRIBUTING.md,CHANGELOG.md,docs/*.md,examples/*.md}'
+      glob: '{README.md,CONTRIBUTING.md,CHANGELOG.md,docs/*.md,examples/*.md,evals/research/*.md}'
       run: npm run -s lint:diagrams -- {staged_files}
     - name: markdownlint
       glob: '**/*.md'

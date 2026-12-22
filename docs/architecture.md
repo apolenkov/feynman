@@ -116,8 +116,8 @@ discarding content. A frame containing non-empty unclassified rows is skipped
 by frame alignment and conversion so the user can repair it without text loss.
 
 Rules L01–L15 validate the rendered Visual after it exists. The injected
-Contract chooses a Visual; the linter checks its layout. `npm run lint` is the
-product linter, while `npm run eslint` checks TypeScript source.
+Contract chooses a Visual; the linter checks its layout. `npm run lint:diagrams`
+is the product linter, while `npm run eslint` checks TypeScript source.
 
 ## State contract
 

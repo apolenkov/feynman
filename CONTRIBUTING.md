@@ -19,7 +19,7 @@ run before commit, [Conventional Commits](https://www.conventionalcommits.org/)
 are enforced by commitlint, and all local checks and tests run before push.
 
 Use Node.js 22.18 or newer. Tests use Node's built-in `node:test` runner.
-Lint changed documentation with `npm run lint -- <files>`.
+Lint changed documentation with `npm run lint:diagrams -- <files>`.
 
 `npm run eslint` analyzes TypeScript types in application code, automation and
 tests and accepts no warnings. Parse external JSON as `unknown` and validate
@@ -28,10 +28,10 @@ as records of unknown values. Test registration from `node:test` is owned by the
 runner; its exact declarations are allowed by the floating-Promise rule. Other
 asynchronous helpers must be awaited or handle rejection.
 
-The size gate covers implementation TypeScript in `bin/`, `hooks/`, `lib/` and
-`scripts/`. It skips declaration files, tests, blank lines and comment-only lines.
-The limits are 300 lines per file and 50 per function. Nested functions count
-both independently and within their enclosing function.
+A function has at most 30 lines in all TypeScript, tests included; blank and
+comment lines count. Nested functions count both independently and within their
+enclosing function. An implementation file in `bin/`, `hooks/`, `lib/` or
+`scripts/` has at most 300 lines, not counting blank and comment-only lines.
 
 Local mutation in the same files is an exception too: `let`, `var`,
 assignment, `++` and `--`, `delete`, and calls of array, map, set and builder
@@ -66,8 +66,8 @@ parser index assertions must follow a checked bound. Local algorithm buffers
 may mutate; exported defaults and registries are frozen and core inputs are
 readonly. The import graph is checked for cycles as well as ownership violations.
 
-Run `npm run format` to apply the pinned Prettier version to TypeScript, module
-configuration, Markdown, JSON, JSONC and YAML. `npm run format:check` verifies the
+Run `npm run format:write` to apply the pinned Prettier version to TypeScript, module
+configuration, Markdown, JSON, JSONC and YAML. `npm run format` verifies the
 same scope in local CI and GitHub Actions. Markdown diagrams and intentional lint
 fixtures retain their exact spacing and are checked by the product linter instead.
 Embedded-language formatting is disabled so template-string content is not
@@ -112,7 +112,10 @@ precise, and within the per-Intensity size budget. Use the terms in
 ## Testing and release
 
 Run `npm test` for the fast suite and `npm run ci` for the complete gate,
-including build, docs, packaging, and coverage. Release ownership and the
+including build, docs, packaging, and coverage. A test that runs a real `git`
+process must use `gitFixtureEnvironment` or `withGitFixtureEnvironment` from
+`tests/helpers/git-environment.ts`: inherited `GIT_*` variables would point it
+at this repository. Release ownership and the
 GitHub-to-npm flow are documented in [docs/release.md](docs/release.md).
 The gate compares two clean tarballs; do not edit source or install dependencies
 while it runs. Coverage scope and missing files are reported explicitly;

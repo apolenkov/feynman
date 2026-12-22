@@ -29,8 +29,8 @@ three earlier controlled comparisons with ordinary Codex answers, the skill won 
 new tasks and tied 12; the hook won 0, tied 10 and lost 2. Both failed the
 acceptance gates. Over the three runs the skill's answers had 6 material
 factual errors (3, 3 and 0 by run; the ordinary answers had errors too, 4 in the
-latest run) and 4 explicit instruction violations. Two model reviewers graded
-the answers; in the latest run they gave the ordinary answers the top
+third run) and 4 explicit instruction violations. Two model reviewers graded
+the answers; in the third run they gave the ordinary answers the top
 comprehension and readability score on all 12 new tasks, so no strict win was
 possible there. See the [evaluation report](docs/evaluation-3ab9de4.md) and an
 illustrative question answered [without and with the skill](examples/service-migration.md).
@@ -337,8 +337,9 @@ Decisions:
 [OpenSpec for planning and specifications](docs/adr/0002-retire-gsd-adopt-openspec.md),
 [a Codex-only CLI and hook built as ports and adapters](docs/adr/0006-codex-only-ports-and-adapters.md),
 [one explanation skill shared across agents](docs/adr/0008-portable-native-skill.md).
-Three comparisons with and without the skill missed their pass criteria; the
-[latest report](docs/evaluation-3ab9de4.md) stays published.
+Four comparisons with and without the skill missed their pass criteria; their
+reports stay published, the latest is the
+[paired comparison](docs/paired-comparison.md).
 More: [how it was built](docs/how-it-was-built.md).
 
 ## Development
@@ -351,17 +352,16 @@ npm run ci
 ```
 
 Before opening a pull request, run `npm run ci` and lint each changed Markdown file
-with `npm run lint -- <file.md>`. Use Conventional Commits. Keep changes focused and
+with `npm run lint:diagrams -- <file.md>`. Use Conventional Commits. Keep changes focused and
 add a test for changed behavior.
 
 The quality gate checks formatting, types, typed lint, behavior, coverage scope,
-documentation and byte-for-byte package reproducibility. The live comparison
-of explanations is separate: the latest 96-answer experiment completed and
-failed its acceptance criteria. See the [results](docs/evaluation-3ab9de4.md)
-and [protocol](evals/single-run-protocol.md).
-The new [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
+documentation and byte-for-byte package reproducibility. The live comparisons
+of explanations are separate; see [how they run](evals/README.md) and the
+[latest report](docs/paired-comparison.md).
+The [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
 tests complete fact preservation and readable relationships through the actual
-delivery paths. Its [research rationale](docs/ascii-explanation-research.md)
+delivery paths. Its [research rationale](evals/research/ascii-explanation-research.md)
 distinguishes these checks from unproven claims about human reading speed.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution workflow,

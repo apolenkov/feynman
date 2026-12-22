@@ -4,8 +4,15 @@
 
 This acceptance contract was established before the quality refactor, against
 baseline `3d470161b5709da6cad764b23f9e10ae734b14df`. It includes the user's
-clarifications: prove usefulness and reconsider the delivery form. Research
-sources and applicability decisions belong in `docs/quality-research.md`.
+clarifications: prove usefulness and reconsider the delivery form.
+[ADR-0008](../../../docs/adr/0008-portable-native-skill.md) compares the delivery
+forms for Q01 with their sources. Q13 follows the
+[OpenSSF Scorecard checks](https://github.com/ossf/scorecard/blob/main/docs/checks.md),
+the [GitHub Actions security guide](https://docs.github.com/en/actions/reference/security/secure-use),
+[npm ci](https://docs.npmjs.com/cli/commands/npm-ci/) and
+[npm provenance](https://docs.npmjs.com/generating-provenance-statements/).
+Scorecard is a checklist here, not a certificate: checks that need GitHub or npm
+account state stay unverified until read there.
 The 2026-09-05 user-requested implementation re-audit adds the binding
 [S01–S09 strict-code contract](strict-code.md), including exact lint presets,
 immutable command decisions and individually justified local mutation.
@@ -122,27 +129,27 @@ Repository maintenance tools SHALL inspect metadata and read content through the
 
 #### Scenario: Source exceeds its read limit
 
-- **WHEN** a factory input exceeds its limit at open time or during reading
+- **WHEN** an input exceeds its limit at open time or during reading
 - **THEN** the reader refuses the input and closes the descriptor
 
 ### Requirement: Review growth of implementation units
 
-The project SHALL review implementation modules above 300 significant lines and functions above 50 significant lines. A retained exception SHALL be an ESLint disable directive at the function or file it covers that names the rule, the reason and the test that protects its behavior. Lint SHALL fail on a directive that no longer suppresses a violation. A reduction elsewhere SHALL NOT offset a new exception.
+ESLint SHALL reject a function above 30 lines in every TypeScript file it checks, tests included; blank and comment lines count. ESLint SHALL reject an implementation module in `bin/`, `hooks/`, `lib/` or `scripts/` above 300 lines, not counting blank and comment-only lines. Each function and module SHALL meet its limit separately: a reduction elsewhere SHALL NOT offset growth. Inline ESLint directives SHALL be forbidden, and lint SHALL accept no warnings. Size limits SHALL have no exception list.
 
 #### Scenario: A change introduces a long function
 
-- **WHEN** a production or automation function exceeds the review threshold for the first time
-- **THEN** the change must either separate cohesive responsibilities with characterization tests or document a specific reviewed exception
+- **WHEN** a function exceeds 30 lines
+- **THEN** lint fails until its cohesive responsibilities are separated, with tests that protect the behavior
 
-#### Scenario: An existing exception changes identity
+#### Scenario: A change introduces a long module
 
-- **WHEN** a reviewed exception disappears and another symbol crosses the same threshold
-- **THEN** the new symbol requires its own review even if the total violation count stays constant
+- **WHEN** an implementation module exceeds 300 significant lines
+- **THEN** lint fails until the module is split
 
-#### Scenario: An exception outlives its violation
+#### Scenario: A directive tries to disable a size limit
 
-- **WHEN** a function with a size exception falls below the threshold
-- **THEN** lint fails until its directive is removed
+- **WHEN** a TypeScript file contains an `eslint-disable` directive for a size rule
+- **THEN** the directive has no effect and lint fails because of the directive itself
 
 ### Requirement: a rewritten skill is compared with answers without Feynman under a plan fixed in advance
 
@@ -193,7 +200,7 @@ The system SHALL support the fixed comparison in `evals/paired-comparison-plan.m
 | Q09 | Tests cover real behavior                                    | CLI, hook, parser, lint, autofix, state and packaging positive/negative tests pass; autofix preserves valid input and converges                              |
 | Q10 | Coverage is honest                                           | At least 95% line coverage; explicitly enumerate production files and uncovered files; inspect critical negative branches, not only totals                   |
 | Q11 | Package is reproducible                                      | Two clean builds from the same source/dependencies produce identical package bytes; package content and isolated lifecycle smoke tests pass                  |
-| Q12 | CI matches local gates                                       | npm ci and npm run ci pass on supported runtimes; workflow runs the same required gates; unavailable platform runs are not claimed                           |
+| Q12 | CI matches local gates                                       | PRs run npm run ci on Node 22 and types, build, tests, package on Node 24 and 26; manual runs add npm run ci on macOS; runs not performed are not claimed    |
 | Q13 | Supply chain is controlled                                   | Lockfile install, dependency audit, least-privilege workflows, immutable action references, reviewed update policy, no runtime npm dependencies              |
 | Q14 | Documentation reflects behavior                              | Requirements, architecture, CLI help, skill, README and release instructions agree; links and examples are checked                                           |
 | Q15 | Release and maintenance are operable                         | Version consistency, artifact verification, release rehearsal, recovery instructions, security reporting and contribution workflow are verified              |

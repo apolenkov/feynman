@@ -31,5 +31,5 @@ Closes #
 
 ## Lint
 
-- [ ] No new diagram-lint warnings (`npm run lint -- <changed markdown files>`)
+- [ ] No new diagram-lint warnings (`npm run lint:diagrams -- <changed markdown files>`)
 - [ ] All ASCII diagrams in changed files pass `feynman lint`
