@@ -3,8 +3,7 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  # The full set, macOS and newer Node.js versions included, runs on manual dispatch
-  # once per batch of accepted pull requests.
+  # The full set, macOS included, runs once per batch of accepted pull requests on manual dispatch.
   workflow_dispatch:
 
 permissions:
@@ -55,11 +54,9 @@ jobs:
           retention-days: 7
 
   # Lint, formatting and coverage do not depend on the Node.js version, so newer versions
-  # check only types, the build, the tests and the built package. The name has no matrix
-  # expression because pull requests skip this job and would show the expression unexpanded.
+  # check only types, the build, the tests and the built package.
   test-newer-node:
-    name: Test on newer Node.js
-    if: github.event_name == 'workflow_dispatch'
+    name: Test (Node ${{ matrix.node }} on ubuntu-latest)
     runs-on: ubuntu-latest
 
     strategy:
