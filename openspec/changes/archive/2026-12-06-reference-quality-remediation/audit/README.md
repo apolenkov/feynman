@@ -32,7 +32,7 @@ F01–F07 have landed source fixes. F08–F31 remain open. The [criteria and DoD
 2. [Findings with snapshot locations](findings.md), including the integrated status refresh and local challenge checks.
 3. [Project standard](standard.md) and [target architecture and migration table](target-architecture.md).
 4. [Change proposal](../proposal.md), [quality](../specs/repository-quality/spec.md), [state](../specs/rules-injection/spec.md) and [docs-check](../specs/doc-drift-guard/spec.md) deltas and [ordered implementation tasks](../tasks.md).
-5. [File inventory](https://github.com/apolenkov/feynman/releases/download/task-1338-media/audit-inventory.jsonl), [function and execution register](https://github.com/apolenkov/feynman/releases/download/task-1338-media/audit-functions.jsonl), [module graph](https://github.com/apolenkov/feynman/releases/download/task-1338-media/audit-modules.jsonl), [workflow graph](evidence/workflows.jsonl), and [size-rule candidates](evidence/size-candidates.jsonl).
+5. [File inventory](https://github.com/apolenkov/feynman/releases/download/media-v1/audit-inventory.jsonl), [function and execution register](https://github.com/apolenkov/feynman/releases/download/media-v1/audit-functions.jsonl), [module graph](https://github.com/apolenkov/feynman/releases/download/media-v1/audit-modules.jsonl), [workflow graph](evidence/workflows.jsonl), and [size-rule candidates](evidence/size-candidates.jsonl).
 
 ## What the counts mean
 

@@ -53,7 +53,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - The inventory, function and module registers of the 2026-12-06 quality audit are now
-  assets of the `task-1338-media` release. Revision 8e94146 is the last one that held
+  assets of the `media-v1` release. Revision 8e94146 is the last one that held
   them in the tree.
 - Lint work on long input no longer grows quadratically or faster:
   bracket-label and flow-arrow matching (#14), frame enumeration, labeled
