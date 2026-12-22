@@ -38,31 +38,34 @@ function assertDocsCheckPasses(root: string): void {
     }),
     0,
   );
-  assert.deepEqual(stdout, ['docs lint OK (5 files)\n']);
+  assert.deepEqual(stdout, ['docs lint OK (6 files)\n']);
   assert.deepEqual(stderr, []);
 }
 
+const fixtureFiles = [
+  [
+    'README.md',
+    '# Readme\n\n## Install\n\n' +
+      'codex plugin marketplace add apolenkov/feynman --ref main\n' +
+      'codex plugin add feynman@feynman\n' +
+      'Start a new Codex session.\n',
+  ],
+  ['CONTRIBUTING.md', '# Contributing\n'],
+  ['CHANGELOG.md', '# Changelog\n'],
+  ['docs/guide.md', '# Guide\n'],
+  ['examples/sample.md', '# Sample\n'],
+  ['evals/research/study.md', '# Study\n'],
+  ['SUPPORT.md', '# Support\nPrivate support fixture text\n'],
+  ['bin/feynman.ts', '#!/usr/bin/env node\n'],
+  [
+    'bin/feynman-lint.ts',
+    "import fs from 'node:fs'; const text = fs.readFileSync(process.argv[2], 'utf8'); if (text.includes('LINT_FAIL')) process.exit(2); if (process.argv.includes('--strict') && text.includes('LINT_WARN')) process.exit(1);\n",
+  ],
+] as const;
+
 function docsFixture(): string {
   const root = makeTempDir('feynman-docs-');
-  for (const [file, content] of [
-    [
-      'README.md',
-      '# Readme\n\n## Install\n\n' +
-        'codex plugin marketplace add apolenkov/feynman --ref main\n' +
-        'codex plugin add feynman@feynman\n' +
-        'Start a new Codex session.\n',
-    ],
-    ['CONTRIBUTING.md', '# Contributing\n'],
-    ['CHANGELOG.md', '# Changelog\n'],
-    ['docs/guide.md', '# Guide\n'],
-    ['examples/sample.md', '# Sample\n'],
-    ['SUPPORT.md', '# Support\nPrivate support fixture text\n'],
-    ['bin/feynman.ts', '#!/usr/bin/env node\n'],
-    [
-      'bin/feynman-lint.ts',
-      "import fs from 'node:fs'; const text = fs.readFileSync(process.argv[2], 'utf8'); if (text.includes('LINT_FAIL')) process.exit(2); if (process.argv.includes('--strict') && text.includes('LINT_WARN')) process.exit(1);\n",
-    ],
-  ] as const) {
+  for (const [file, content] of fixtureFiles) {
     const target = path.join(root, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
@@ -169,6 +172,7 @@ test('docs CLI boundary: passes a complete temporary documentation tree without 
         'CHANGELOG.md',
         'docs/guide.md',
         'examples/sample.md',
+        'evals/research/study.md',
       ],
       lintFailures: [],
       hasInvalidPublicInstallExample: false,
@@ -187,6 +191,16 @@ test('docs CLI boundary: lints examples with --strict and other docs without it'
     assert.deepEqual(
       checkDocs(root).lintFailures.map(({ file }) => file),
       ['examples/sample.md'],
+    );
+  });
+});
+
+test('docs CLI boundary: lints the evaluation research', () => {
+  withDocsFixture((root) => {
+    fs.writeFileSync(path.join(root, 'evals', 'research', 'study.md'), 'LINT_FAIL\n');
+    assert.deepEqual(
+      checkDocs(root).lintFailures.map(({ file }) => file),
+      ['evals/research/study.md'],
     );
   });
 });
