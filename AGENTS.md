@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repository instructions for Codex contributors. Keep this file short; canonical
+Repository instructions for coding agents (Claude Code, Codex). Keep this file short; canonical
 details live in the files below.
 
 ## Before committing
