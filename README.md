@@ -361,7 +361,7 @@ of explanations are separate; see [how they run](evals/README.md) and the
 [latest report](docs/paired-comparison.md).
 The [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
 tests complete fact preservation and readable relationships through the actual
-delivery paths. Its [research rationale](docs/ascii-explanation-research.md)
+delivery paths. Its [research rationale](evals/research/ascii-explanation-research.md)
 distinguishes these checks from unproven claims about human reading speed.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution workflow,
