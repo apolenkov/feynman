@@ -414,12 +414,6 @@
     "test": "tests/maintenance-scripts.test.ts"
   },
   {
-    "file": "scripts/feynman-highlight.ts",
-    "owner": "highlightMain",
-    "reason": "Outer CLI boundary assigns status after the reversible edit and any restoration finish.",
-    "test": "tests/maintenance-scripts.test.ts"
-  },
-  {
     "file": "scripts/generate-changelog.ts",
     "owner": "changelogMain",
     "reason": "Outer CLI boundary reports failure after atomic-write cleanup has completed.",
