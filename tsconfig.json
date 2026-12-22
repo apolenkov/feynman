@@ -1,6 +1,7 @@
 {
   "extends": "./standards/tsconfig-base.json",
   "compilerOptions": {
+    "lib": ["ES2024"],
     "noPropertyAccessFromIndexSignature": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
