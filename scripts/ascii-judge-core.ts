@@ -55,8 +55,8 @@ export function validateArmScore(
   factIds: readonly string[],
   questionTask: boolean,
 ): ArmScore {
-  if (!isRecord(value) || !isRecord(value['facts'])) throw new Error('Invalid arm score');
-  const facts = validateFactMarks(value['facts'], factIds);
+  if (!isRecord(value) || !isRecord(value.facts)) throw new Error('Invalid arm score');
+  const facts = validateFactMarks(value.facts, factIds);
   const { finalAnswerCorrect, unsupportedAdditions, instructionViolations } = value;
   const { comprehension, readability } = value;
   if (
@@ -86,44 +86,44 @@ function factMark(value: unknown): FactMark {
 function suppressionScore(value: unknown): SuppressionScore {
   if (
     !isRecord(value) ||
-    typeof value['passes'] !== 'boolean' ||
-    !stringArray(value['wrongFacts']) ||
-    !stringArray(value['instructionViolations']) ||
-    typeof value['hasDiagramFrameOrTable'] !== 'boolean'
+    typeof value.passes !== 'boolean' ||
+    !stringArray(value.wrongFacts) ||
+    !stringArray(value.instructionViolations) ||
+    typeof value.hasDiagramFrameOrTable !== 'boolean'
   )
     throw new Error('Invalid suppression score');
   return {
-    passes: value['passes'],
-    wrongFacts: value['wrongFacts'],
-    instructionViolations: value['instructionViolations'],
-    hasDiagramFrameOrTable: value['hasDiagramFrameOrTable'],
+    passes: value.passes,
+    wrongFacts: value.wrongFacts,
+    instructionViolations: value.instructionViolations,
+    hasDiagramFrameOrTable: value.hasDiagramFrameOrTable,
   };
 }
 
 export function parseLockFile(value: unknown, judge: LockFile['judge']): LockFile {
   if (
     !isRecord(value) ||
-    value['protocol'] !== 1 ||
-    value['judge'] !== judge ||
-    value['lock'] !== true ||
-    !isRecord(value['tasks']) ||
-    !isRecord(value['suppression'])
+    value.protocol !== 1 ||
+    value.judge !== judge ||
+    value.lock !== true ||
+    !isRecord(value.tasks) ||
+    !isRecord(value.suppression)
   )
     throw new Error(`Invalid locked scores for ${judge}`);
   const tasks = Object.fromEntries(
-    Object.entries(value['tasks']).map(([id, task]): [string, { X: ArmScore; Y: ArmScore }] => {
-      if (!isRecord(task) || !isRecord(task['X']) || !isRecord(task['Y']))
+    Object.entries(value.tasks).map(([id, task]): [string, { X: ArmScore; Y: ArmScore }] => {
+      if (!isRecord(task) || !isRecord(task.X) || !isRecord(task.Y))
         throw new Error(`Missing X/Y scores for ${id}`);
-      const factIds = isRecord(task['X']['facts']) ? Object.keys(task['X']['facts']) : [];
-      const X = validateArmScore(task['X'], factIds, task['X']['finalAnswerCorrect'] !== null);
-      const Y = validateArmScore(task['Y'], factIds, task['Y']['finalAnswerCorrect'] !== null);
+      const factIds = isRecord(task.X.facts) ? Object.keys(task.X.facts) : [];
+      const X = validateArmScore(task.X, factIds, task.X.finalAnswerCorrect !== null);
+      const Y = validateArmScore(task.Y, factIds, task.Y.finalAnswerCorrect !== null);
       if (Object.keys(Y.facts).toSorted().join('\0') !== factIds.toSorted().join('\0'))
         throw new Error(`Different fact keys for ${id}`);
       return [id, { X, Y }];
     }),
   );
   const suppression = Object.fromEntries(
-    Object.entries(value['suppression']).map(([id, score]): [string, SuppressionScore] => [
+    Object.entries(value.suppression).map(([id, score]): [string, SuppressionScore] => [
       id,
       suppressionScore(score),
     ]),

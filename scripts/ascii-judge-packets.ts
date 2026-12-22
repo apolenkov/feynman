@@ -97,12 +97,12 @@ export function mentionsFeynmanSkill(answer: string): boolean {
 
 function resultRecord(directory: string, taskId: string, arm: Arm): Record<string, unknown> {
   const value = read(path.join(directory, `${taskId}-${arm}.json`));
-  const answer = isRecord(value) ? value['answer'] : undefined;
+  const answer = isRecord(value) ? value.answer : undefined;
   if (
     !isRecord(value) ||
-    value['taskId'] !== taskId ||
-    value['arm'] !== arm ||
-    value['success'] !== true ||
+    value.taskId !== taskId ||
+    value.arm !== arm ||
+    value.success !== true ||
     typeof answer !== 'string'
   )
     throw new Error(`Missing or unsuccessful generation record: ${taskId}-${arm}`);
@@ -120,20 +120,20 @@ function validateRun(root: string, freezePath: string, resultsDir: string): stri
   const freezeHash = hash('sha256', fs.readFileSync(freezePath), 'hex');
   if (
     !isRecord(manifest) ||
-    manifest['comparison'] !== true ||
-    manifest['mode'] !== 'final' ||
-    manifest['model'] !== freeze.generatingModel ||
-    manifest['reasoning'] !== freeze.reasoning ||
-    manifest['comparisonFreezeHash'] !== freezeHash ||
-    manifest['sourceHead'] !== freeze.source.head ||
-    manifest['sourceTree'] !== freeze.source.tree ||
-    manifest['sourceStatus'] !== '' ||
-    manifest['generationComplete'] !== true ||
-    manifest['fullGenerationComplete'] !== true ||
-    manifest['attemptsRecorded'] !== EXPECTED_COMPARISON_CALLS ||
-    manifest['selectedModelCalls'] !== EXPECTED_COMPARISON_CALLS ||
-    manifest['selectedTaskIds'] !== 'all' ||
-    manifest['selectedArms'] !== 'all'
+    manifest.comparison !== true ||
+    manifest.mode !== 'final' ||
+    manifest.model !== freeze.generatingModel ||
+    manifest.reasoning !== freeze.reasoning ||
+    manifest.comparisonFreezeHash !== freezeHash ||
+    manifest.sourceHead !== freeze.source.head ||
+    manifest.sourceTree !== freeze.source.tree ||
+    manifest.sourceStatus !== '' ||
+    manifest.generationComplete !== true ||
+    manifest.fullGenerationComplete !== true ||
+    manifest.attemptsRecorded !== EXPECTED_COMPARISON_CALLS ||
+    manifest.selectedModelCalls !== EXPECTED_COMPARISON_CALLS ||
+    manifest.selectedTaskIds !== 'all' ||
+    manifest.selectedArms !== 'all'
   )
     throw new Error('Generation manifest is incomplete or differs from the frozen comparison');
   return freeze.answerOrderSeed;
@@ -167,11 +167,11 @@ function makeTask(task: PreparedTask, dirs: PacketDirs, seed: string): Condition
   const [firstArm, secondArm] = deterministicOrder(seed, task.id);
   const first = resultRecord(dirs.resultsDir, task.id, firstArm);
   const second = resultRecord(dirs.resultsDir, task.id, secondArm);
-  const widthViolationX = !checkTaskAnswer(task, String(first['answer'])).ok;
-  const widthViolationY = !checkTaskAnswer(task, String(second['answer'])).ok;
+  const widthViolationX = !checkTaskAnswer(task, String(first.answer)).ok;
+  const widthViolationY = !checkTaskAnswer(task, String(second.answer)).ok;
   const packet = buildTaskPacket(
     task,
-    { X: first['answer'], Y: second['answer'] },
+    { X: first.answer, Y: second.answer },
     { widthViolationX, widthViolationY },
   );
   for (const judge of ['judge-1', 'judge-2']) {
@@ -182,7 +182,7 @@ function makeTask(task: PreparedTask, dirs: PacketDirs, seed: string): Condition
 
 function makeSuppression(task: SuppressionTask, fixture: unknown, dirs: PacketDirs): void {
   const id = Number(task.id.slice(1));
-  const source = records(fixture, 'evals').find((entry) => entry['id'] === id);
+  const source = records(fixture, 'evals').find((entry) => entry.id === id);
   if (!source) throw new Error(`Missing suppression metadata for ${task.id}`);
   const record = resultRecord(dirs.resultsDir, task.id, 'skill');
   const packet = {
@@ -190,10 +190,10 @@ function makeSuppression(task: SuppressionTask, fixture: unknown, dirs: PacketDi
     task: {
       id: task.id,
       prompt: task.prompt,
-      answerKey: source['answer_key'] ?? null,
-      requiredFacts: source['required_facts'] ?? [],
+      answerKey: source.answer_key ?? null,
+      requiredFacts: source.required_facts ?? [],
     },
-    answer: record['answer'],
+    answer: record.answer,
   };
   for (const judge of ['judge-1', 'judge-2']) {
     write(path.join(dirs.packetDir, judge, `${safeId(task.id)}.json`), packet);
@@ -205,9 +205,9 @@ function parseMetadataFacts(
   taskId: string,
 ): readonly Readonly<{ id: string; text: string }>[] {
   return rawFacts.map((fact: unknown) => {
-    if (!isRecord(fact) || typeof fact['id'] !== 'string' || typeof fact['text'] !== 'string')
+    if (!isRecord(fact) || typeof fact.id !== 'string' || typeof fact.text !== 'string')
       throw new Error(`Invalid frozen fact in ${taskId}`);
-    return { id: fact['id'], text: fact['text'] };
+    return { id: fact.id, text: fact.text };
   });
 }
 
@@ -218,11 +218,11 @@ function parseMetadataQuestions(
   return rawQuestions.map((question: unknown) => {
     if (
       !isRecord(question) ||
-      typeof question['question'] !== 'string' ||
-      typeof question['answer'] !== 'string'
+      typeof question.question !== 'string' ||
+      typeof question.answer !== 'string'
     )
       throw new Error(`Invalid frozen question in ${taskId}`);
-    return { question: question['question'], answer: question['answer'] };
+    return { question: question.question, answer: question.answer };
   });
 }
 
@@ -233,19 +233,19 @@ function loadTaskSet(root: string): readonly PreparedTask[] {
   const ascii = parseAsciiFixture(JSON.stringify(asciiJson));
   const metadata = new Map(
     [...records(unseenJson, 'tasks'), ...records(asciiJson, 'tasks')].map((task) => [
-      String(task['id']),
+      String(task.id),
       task,
     ]),
   );
   return [...unseen, ...ascii].map((task) => {
     const source = metadata.get(task.id);
-    if (!source || !Array.isArray(source['facts']) || !Array.isArray(source['questions'])) {
+    if (!source || !Array.isArray(source.facts) || !Array.isArray(source.questions)) {
       throw new Error(`Missing frozen judge metadata for ${task.id}`);
     }
     return {
       ...task,
-      facts: parseMetadataFacts(source['facts'], task.id),
-      questions: parseMetadataQuestions(source['questions'], task.id),
+      facts: parseMetadataFacts(source.facts, task.id),
+      questions: parseMetadataQuestions(source.questions, task.id),
     };
   });
 }

@@ -1,0 +1,16 @@
+# Names of a chezmoi repository, between the shared names and its own part:
+# ls-lint --config standards/ls-lint.yml --config standards/optional/names-chezmoi.yml --config .ls-lint.yml
+# chezmoi writes what a file becomes into its name, and the rest is a name in the home folder, so it is free.
+# The prefixes are those of https://www.chezmoi.io/reference/source-state-attributes/.
+ls:
+  .*: &name >-
+    kebab-case | regex:AGENTS
+    | regex:((encrypted|private|readonly|empty|executable|create|modify|remove|run|once|onchange|before|after|symlink|literal|dot)_)+.+
+  .*.*: *name
+  .*.*.*: *name
+  .*.*.*.*: *name
+  # A folder takes fewer prefixes; the chezmoi profile in layout.ts names the same ones.
+  .dir: >-
+    kebab-case | regex:\.[a-z0-9]+(-[a-z0-9]+)* | regex:ISSUE_TEMPLATE
+    | regex:[a-z0-9]+(-[a-z0-9]+)*\.(test|fixtures)
+    | regex:((remove|external|exact|private|readonly|dot)_)+.+

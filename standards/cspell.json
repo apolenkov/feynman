@@ -2,5 +2,6 @@
   "version": "0.2",
   "language": "en",
   "minWordLength": 3,
+  "words": ["adr", "chezmoi", "evals"],
   "ignoreRegExpList": ["string", "/[\\u0400-\\u04FF]+/gu"]
 }

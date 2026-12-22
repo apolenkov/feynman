@@ -120,7 +120,7 @@ test('SessionStart rule injection: uses FEYNMAN_HOME for Codex state without cha
   const state = readState(codexHome);
   assert.ok(state);
   assert.equal(
-    state['injections'],
+    state.injections,
     4,
     'each successful SessionStart injection increments the local counter',
   );
@@ -200,7 +200,7 @@ test('SessionStart rule injection: normalizes a malformed injection counter befo
     assert.equal(result.status, 0, result.stderr);
     const state = readState(root);
     assert.ok(state);
-    assert.equal(state['injections'], 1);
+    assert.equal(state.injections, 1);
   } finally {
     removeTempHome(home);
   }

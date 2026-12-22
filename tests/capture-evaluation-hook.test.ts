@@ -47,7 +47,7 @@ test('actual hook output capture: runs the CLI through a symlinked directory and
     assert.equal(result.stdout, 'observed');
     const capture: unknown = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
     assertRecord(capture);
-    assert.equal(capture['exitCode'], 0);
+    assert.equal(capture.exitCode, 0);
     const invalid = spawnSync(process.execPath, [script], { encoding: 'utf8', input: '' });
     assert.equal(invalid.status, 1);
     assert.match(invalid.stderr, /Expected encoded hook command/);
@@ -63,13 +63,13 @@ function assertCapturedRelayFile(
 ): void {
   const result: unknown = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
   assertRecord(result);
-  assert.equal(result['stdout'], expected.stdout);
-  assert.equal(result['stderr'], expected.stderr);
-  assert.equal(result['originalCommand'], decodeHookCommand(command));
-  assert.equal(result['exitCode'], 0);
-  assert.equal(result['signal'], null);
-  assert.equal(result['relayError'], null);
-  assert.equal(result['stdoutHash'], createHash('sha256').update(expected.stdout).digest('hex'));
+  assert.equal(result.stdout, expected.stdout);
+  assert.equal(result.stderr, expected.stderr);
+  assert.equal(result.originalCommand, decodeHookCommand(command));
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.signal, null);
+  assert.equal(result.relayError, null);
+  assert.equal(result.stdoutHash, createHash('sha256').update(expected.stdout).digest('hex'));
   assert.equal(fs.statSync(capturePath).mode & 0o777, 0o600);
 }
 
@@ -114,8 +114,8 @@ test('actual hook output capture: retains a failed hook and does not turn partia
     assert.equal(status, 7);
     const result: unknown = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
     assertRecord(result);
-    assert.equal(result['stdout'], 'partial');
-    assert.equal(result['exitCode'], 7);
+    assert.equal(result.stdout, 'partial');
+    assert.equal(result.exitCode, 7);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -165,8 +165,8 @@ test('actual hook output capture: does not confirm output whose relay failed', a
     assert.equal(status, 1);
     const result: unknown = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
     assertRecord(result);
-    assertString(result['relayError']);
-    assert.match(result['relayError'], /sink unavailable/);
+    assertString(result.relayError);
+    assert.match(result.relayError, /sink unavailable/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

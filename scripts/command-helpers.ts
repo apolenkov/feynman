@@ -103,7 +103,7 @@ export function isolatedNpmEnv(root: string): NodeJS.ProcessEnv {
 }
 
 export function defaultAuthSource(environment: Readonly<NodeJS.ProcessEnv>): string {
-  return path.join(environment['CODEX_HOME'] ?? path.join(os.homedir(), '.codex'), 'auth.json');
+  return path.join(environment.CODEX_HOME ?? path.join(os.homedir(), '.codex'), 'auth.json');
 }
 
 export function removeTemporaryDirectory(directory: string): void {

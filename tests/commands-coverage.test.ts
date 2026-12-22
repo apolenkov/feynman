@@ -114,7 +114,7 @@ test('command modules: documents and prints a 26-line random preview and a full 
 });
 
 function assertExportedBinariesWork(home: string, out: string): void {
-  const env = { PATH: process.env['PATH'], HOME: home };
+  const env = { PATH: process.env.PATH, HOME: home };
   const exportedCli = spawnSync(
     process.execPath,
     [path.join(out, 'bin', 'feynman.ts'), 'version'],

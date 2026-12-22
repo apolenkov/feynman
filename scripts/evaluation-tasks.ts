@@ -98,50 +98,50 @@ export function parseOriginalTasks(text: string): readonly EvaluationTask[] {
   const parsed: unknown = JSON.parse(text);
   if (
     !record(parsed) ||
-    !Array.isArray(parsed['evals']) ||
-    parsed['evals'].length !== ORIGINAL_TASK_COUNT
+    !Array.isArray(parsed.evals) ||
+    parsed.evals.length !== ORIGINAL_TASK_COUNT
   )
     throw new Error('Expected the frozen 20-task evaluation set');
-  return parsed['evals'].map((task: unknown, index): EvaluationTask => {
-    if (!record(task) || task['id'] !== index + 1 || typeof task['prompt'] !== 'string')
+  return parsed.evals.map((task: unknown, index): EvaluationTask => {
+    if (!record(task) || task.id !== index + 1 || typeof task.prompt !== 'string')
       throw new Error('Invalid evaluation task');
     return {
-      id: task['id'],
-      sourceTaskId: task['id'],
+      id: task.id,
+      sourceTaskId: task.id,
       suite: 'regression',
-      prompt: task['prompt'],
+      prompt: task.prompt,
     };
   });
 }
 
 function usefulnessPrompt(task: Record<string, unknown>, facts: readonly UsefulnessFact[]): string {
-  const prompt = task['prompt'];
-  const question = task['comprehensionQuestion'];
+  const prompt = task.prompt;
+  const question = task.comprehensionQuestion;
   if (typeof prompt !== 'string' || typeof question !== 'string')
     throw new Error('Invalid usefulness evaluation task');
   return `${USEFULNESS_PREAMBLE}\n\n${prompt}\n\n${facts.map(({ id, text }) => `${id}: ${text}`).join('\n')}\n\nComprehension question: ${question}`;
 }
 
 function parseUsefulnessTask(task: unknown, index: number): EvaluationTask {
-  if (!record(task) || task['id'] !== `N${String(index + 1).padStart(2, '0')}`)
+  if (!record(task) || task.id !== `N${String(index + 1).padStart(2, '0')}`)
     throw new Error('Invalid usefulness evaluation task ID sequence');
-  if (!Array.isArray(task['facts']) || task['facts'].length === 0)
+  if (!Array.isArray(task.facts) || task.facts.length === 0)
     throw new Error('Invalid usefulness evaluation task facts');
-  const facts = task['facts'].map((fact: unknown): UsefulnessFact => {
-    if (!record(fact) || typeof fact['id'] !== 'string' || typeof fact['text'] !== 'string')
+  const facts = task.facts.map((fact: unknown): UsefulnessFact => {
+    if (!record(fact) || typeof fact.id !== 'string' || typeof fact.text !== 'string')
       throw new Error('Invalid usefulness evaluation fact');
-    return { id: fact['id'], text: fact['text'] };
+    return { id: fact.id, text: fact.text };
   });
   if (
-    !Array.isArray(task['requiredFactIds']) ||
-    !task['requiredFactIds'].every((id) => typeof id === 'string') ||
-    typeof task['answerKey'] !== 'string'
+    !Array.isArray(task.requiredFactIds) ||
+    !task.requiredFactIds.every((id) => typeof id === 'string') ||
+    typeof task.answerKey !== 'string'
   ) {
     throw new Error('Invalid usefulness evaluation grading data');
   }
   return {
     id: index + USEFULNESS_TASK_ID_OFFSET,
-    sourceTaskId: task['id'],
+    sourceTaskId: task.id,
     suite: 'usefulness',
     prompt: usefulnessPrompt(task, facts),
   };
@@ -151,11 +151,11 @@ export function parseUsefulnessTasks(text: string): readonly EvaluationTask[] {
   const parsed: unknown = JSON.parse(text);
   if (
     !record(parsed) ||
-    !Array.isArray(parsed['tasks']) ||
-    parsed['tasks'].length !== USEFULNESS_TASK_COUNT
+    !Array.isArray(parsed.tasks) ||
+    parsed.tasks.length !== USEFULNESS_TASK_COUNT
   )
     throw new Error('Expected the frozen 12-task usefulness set');
-  return parsed['tasks'].map(parseUsefulnessTask);
+  return parsed.tasks.map(parseUsefulnessTask);
 }
 
 function parseEvents(stdout: string): readonly unknown[] {
@@ -200,18 +200,14 @@ function extractAttemptMetrics(stdout: string): Readonly<{
   const events = parseEvents(stdout);
   const messages = events
     .filter(record)
-    .filter((event) => event['type'] === 'item.completed')
-    .map((event) => event['item'])
+    .filter((event) => event.type === 'item.completed')
+    .map((event) => event.item)
     .filter(record);
-  const texts = messages
-    .filter((item) => item['type'] === 'agent_message')
-    .map((item) => item['text']);
+  const texts = messages.filter((item) => item.type === 'agent_message').map((item) => item.text);
   return {
     answer: texts.every((text) => typeof text === 'string') ? texts.join('\n') : '',
-    usedTools: messages.some(
-      (item) => !['agent_message', 'reasoning'].includes(String(item['type'])),
-    ),
-    completion: events.filter(record).find((event) => event['type'] === 'turn.completed'),
+    usedTools: messages.some((item) => !['agent_message', 'reasoning'].includes(String(item.type))),
+    completion: events.filter(record).find((event) => event.type === 'turn.completed'),
   };
 }
 
@@ -240,7 +236,7 @@ function buildAttemptSummary(
     promptHash: sha256(spec.task.prompt),
     answer,
     answerLength: Array.from(answer).length,
-    usage: completion?.['usage'] ?? 'unavailable',
+    usage: completion?.usage ?? 'unavailable',
   };
   return { success, summary };
 }
@@ -280,7 +276,7 @@ function executeAttemptInHome(
   const codexHome = prepareAttemptCodexHome(home, runtime.authSource);
   const started = performance.now();
   const env = {
-    PATH: runtime.environment['PATH'],
+    PATH: runtime.environment.PATH,
     HOME: home,
     CODEX_HOME: codexHome,
     NO_COLOR: '1',

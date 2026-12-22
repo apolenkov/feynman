@@ -106,8 +106,8 @@ test('published type declarations: declares the API behind main so a consumer is
   const built = compile(root, ['--project', 'tsconfig.build.json', '--outDir', build]);
   assert.equal(built.status, 0, built.output);
   const manifest = packageManifest(root);
-  assert.equal(manifest['main'], 'lib/lint/index.js');
-  assert.equal(manifest['types'], 'lib/lint/index.d.ts');
+  assert.equal(manifest.main, 'lib/lint/index.js');
+  assert.equal(manifest.types, 'lib/lint/index.d.ts');
   assert.ok(fs.existsSync(path.join(build, 'lib', 'lint', 'index.d.ts')));
   const consumer = path.join(dir, 'consumer');
   const installed = path.join(consumer, 'node_modules', 'feynman');
@@ -119,8 +119,8 @@ test('published type declarations: declares the API behind main so a consumer is
     JSON.stringify({
       name: 'feynman',
       type: 'module',
-      main: manifest['main'],
-      types: manifest['types'],
+      main: manifest.main,
+      types: manifest.types,
     }),
   );
   assertConsumerTypecheck(consumer);
@@ -175,7 +175,7 @@ test('published type declarations: ships in a real tarball the declarations that
     });
   const manifest: unknown = JSON.parse(read('package.json').stdout);
   assert.ok(isRecord(manifest));
-  assert.deepEqual([manifest['main'], manifest['types']], ['lib/index.js', 'lib/index.d.ts']);
+  assert.deepEqual([manifest.main, manifest.types], ['lib/index.js', 'lib/index.d.ts']);
   assert.equal(read('lib/index.d.ts').stdout, "export type { Issue } from './rules.js';");
   assert.equal(read('lib/rules.d.ts').status, 0);
   assert.notEqual(read('bin/feynman.d.ts').status, 0);

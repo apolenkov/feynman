@@ -21,10 +21,10 @@ function parseRecord(text: string, label: string): Record<string, unknown> {
 
 export function readManifestVersion(text: string, relativePath: string): string {
   const manifest = parseRecord(text, `version manifest: ${relativePath}`);
-  if (typeof manifest['version'] !== 'string') {
+  if (typeof manifest.version !== 'string') {
     throw new Error(`Invalid version manifest: ${relativePath}`);
   }
-  return manifest['version'];
+  return manifest.version;
 }
 
 export function bumpSemver(current: string, kind: 'patch' | 'minor' | 'major'): string {
@@ -54,12 +54,12 @@ export function updateManifestVersion(text: string, target: string, relativePath
 
 export function updatePackageLock(text: string, target: string): string {
   const lock = parseRecord(text, 'package-lock.json');
-  const packages = lock['packages'];
-  if (typeof lock['version'] !== 'string' || !isRecord(packages)) {
+  const packages = lock.packages;
+  if (typeof lock.version !== 'string' || !isRecord(packages)) {
     throw new Error('package-lock.json does not have a root package version');
   }
   const rootPackage = packages[''];
-  if (!isRecord(rootPackage) || typeof rootPackage['version'] !== 'string') {
+  if (!isRecord(rootPackage) || typeof rootPackage.version !== 'string') {
     throw new Error('package-lock.json does not have a root package version');
   }
   return (

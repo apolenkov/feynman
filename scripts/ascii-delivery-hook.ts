@@ -34,25 +34,25 @@ function readInstalledSessionStart(hooksPath: string): Readonly<{
   originalCommand: string;
 }> {
   const parsed: unknown = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
-  if (!isRecord(parsed) || !isRecord(parsed['hooks'])) {
+  if (!isRecord(parsed) || !isRecord(parsed.hooks)) {
     throw new Error('Installed hooks.json has no hooks object');
   }
-  const groups: unknown = parsed['hooks']['SessionStart'];
+  const groups: unknown = parsed.hooks.SessionStart;
   if (!Array.isArray(groups)) throw new Error('Installed hooks.json has no SessionStart groups');
   const commands = groups.flatMap((group): readonly string[] => {
-    if (!isRecord(group) || !Array.isArray(group['hooks'])) return [];
-    return group['hooks'].flatMap((hook): readonly string[] =>
+    if (!isRecord(group) || !Array.isArray(group.hooks)) return [];
+    return group.hooks.flatMap((hook): readonly string[] =>
       isRecord(hook) &&
-      typeof hook['command'] === 'string' &&
-      hook['command'].includes('feynman-session-start.')
-        ? [hook['command']]
+      typeof hook.command === 'string' &&
+      hook.command.includes('feynman-session-start.')
+        ? [hook.command]
         : [],
     );
   });
   if (commands.length !== 1 || commands[0] === undefined) {
     throw new Error('Expected exactly one installed Feynman SessionStart command');
   }
-  return { parsed, hooks: parsed['hooks'], groups, originalCommand: commands[0] };
+  return { parsed, hooks: parsed.hooks, groups, originalCommand: commands[0] };
 }
 
 function freezeCaptureAdapter(
@@ -79,12 +79,12 @@ function replaceGroupCommand(
   wrappedCommand: string,
 ): readonly unknown[] {
   return groups.map((group): unknown => {
-    if (!isRecord(group) || !Array.isArray(group['hooks'])) return group;
-    const groupHooks: readonly unknown[] = group['hooks'];
+    if (!isRecord(group) || !Array.isArray(group.hooks)) return group;
+    const groupHooks: readonly unknown[] = group.hooks;
     return {
       ...group,
       hooks: groupHooks.map((hook): unknown =>
-        isRecord(hook) && hook['command'] === originalCommand
+        isRecord(hook) && hook.command === originalCommand
           ? { ...hook, command: wrappedCommand }
           : hook,
       ),

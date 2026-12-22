@@ -65,23 +65,23 @@ export function checkedSetupCommand(
 }
 
 function findDiscoveredSkillPath(result: unknown): string {
-  if (!isRecord(result) || !Array.isArray(result['data'])) {
+  if (!isRecord(result) || !Array.isArray(result.data)) {
     throw new Error('skills/list returned no data');
   }
-  const skills = result['data'].flatMap((entry: unknown): readonly unknown[] =>
-    isRecord(entry) && Array.isArray(entry['skills']) ? entry['skills'] : [],
+  const skills = result.data.flatMap((entry: unknown): readonly unknown[] =>
+    isRecord(entry) && Array.isArray(entry.skills) ? entry.skills : [],
   );
   const installed = skills.find(
     (skill) =>
       isRecord(skill) &&
-      skill['pluginId'] === NATIVE_PLUGIN_ID &&
-      skill['enabled'] === true &&
-      typeof skill['path'] === 'string',
+      skill.pluginId === NATIVE_PLUGIN_ID &&
+      skill.enabled === true &&
+      typeof skill.path === 'string',
   );
-  if (!isRecord(installed) || typeof installed['path'] !== 'string') {
+  if (!isRecord(installed) || typeof installed.path !== 'string') {
     throw new Error('Installed feynman skill was not discovered');
   }
-  return installed['path'];
+  return installed.path;
 }
 
 function installedSkillFromDiscovery(

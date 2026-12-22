@@ -174,7 +174,7 @@ function writeInitialEvidence(output: string, spec: InitialEvidenceSpec): void {
 function resolveRuntime(options: Readonly<EvaluationOptions>, output: string): AttemptRuntime {
   const environment = options.environment ?? process.env;
   const fallbackAuth = path.join(
-    environment['CODEX_HOME'] ?? path.join(os.homedir(), '.codex'),
+    environment.CODEX_HOME ?? path.join(os.homedir(), '.codex'),
     'auth.json',
   );
   const network = Object.fromEntries(

@@ -124,7 +124,7 @@ test('Codex install.sh and uninstall.sh: preserves model and removes feynman ent
     assert.equal(runRepoScript(UNINSTALL_SH, home).status, 0);
 
     const restored = assertions.parseJsonObject(fs.readFileSync(settingsPath, 'utf8'));
-    assert.equal(restored['model'], 'example');
+    assert.equal(restored.model, 'example');
     assert.deepEqual(collectHookCommands(restored, 'SessionStart'), []);
     assert.equal(JSON.stringify(restored).includes('feynman'), false);
     assert.equal(fs.existsSync(path.join(codexDir, '.feynman-active')), false);

@@ -46,9 +46,9 @@ function parsePackedTarball(output: string): PackedTarball {
   const candidates = packedCandidates(parsed);
   const packed = candidates.find(isRecord);
   if (packed === undefined) throw new Error('npm pack output contains no package metadata');
-  const filename = packed['filename'];
-  const size = packed['size'];
-  const entryCount = packed['entryCount'];
+  const filename = packed.filename;
+  const size = packed.size;
+  const entryCount = packed.entryCount;
   if (typeof filename !== 'string' || typeof size !== 'number' || typeof entryCount !== 'number') {
     throw new Error('npm pack output has incomplete package metadata');
   }
@@ -154,14 +154,14 @@ function mainManifestFields(main: unknown): Readonly<Record<string, string>> {
 export function packageManifest(root: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   if (!isRecord(parsed)) throw new Error('package.json must contain an object');
-  const rawBin = parsed['bin'];
+  const rawBin = parsed.bin;
   if (!isRecord(rawBin)) throw new Error('package.json bin must contain an object');
   const entries = Object.entries(rawBin);
   if (!entries.every(isStringEntry)) throw new Error('package.json bin values must be strings');
   const bin = Object.fromEntries(
     entries.map(([name, value]) => [name, value.replace(/\.ts$/, '.js')]),
   );
-  return { ...parsed, bin, ...mainManifestFields(parsed['main']) };
+  return { ...parsed, bin, ...mainManifestFields(parsed.main) };
 }
 
 function rewriteTs(src: string, dest: string): void {
@@ -278,7 +278,7 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
   const runner = options.runCommand ?? runCommand;
   const dist = path.join(root, 'dist');
   const buildDir = path.join(root, '.build');
-  const npmCache = process.env['FEYNMAN_NPM_CACHE'] ?? path.join(os.tmpdir(), 'npm-cache-feynman');
+  const npmCache = process.env.FEYNMAN_NPM_CACHE ?? path.join(os.tmpdir(), 'npm-cache-feynman');
   fs.rmSync(buildDir, { recursive: true, force: true });
   const staging = fs.mkdtempSync(path.join(temporaryRoot, 'feynman-staging-'));
   let primaryError: Error | undefined;

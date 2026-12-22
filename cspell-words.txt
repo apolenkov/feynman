@@ -15,6 +15,7 @@ gfm
 gmy
 idents
 keycap
+mcp
 nonreduction
 normalise
 nosystem

@@ -34,6 +34,6 @@ function isOfflineError(error: unknown): boolean {
 }
 
 export function shouldSkipActionlintDownload(error: unknown, env: NodeJS.ProcessEnv): boolean {
-  const ci = env['CI']?.trim().toLowerCase() ?? '';
+  const ci = env.CI?.trim().toLowerCase() ?? '';
   return (ci === '' || ci === 'false' || ci === '0') && isOfflineError(error);
 }

@@ -17,6 +17,8 @@ const config: KnipConfig = {
     'tests/**/*.test.ts',
   ],
   project: ['**/*.ts'],
+  // The copy of the shared standard is pinned by its hash; the source repository uses all its exports.
+  ignoreIssues: { 'standards/**': ['exports'] },
   // The Codex CLI is installed by the CI and release setup, not by npm.
   ignoreBinaries: ['codex'],
 };

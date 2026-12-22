@@ -34,15 +34,15 @@ export interface ReleaseSmokeOptions {
 
 function packageMetadata(root: string): Readonly<{ version: string; files: readonly string[] }> {
   const value: unknown = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  if (!isRecord(value) || typeof value['version'] !== 'string')
+  if (!isRecord(value) || typeof value.version !== 'string')
     throw new Error('package.json version must be a string');
-  const files = value['files'];
+  const files = value.files;
   if (
     files !== undefined &&
     (!Array.isArray(files) || !files.every((item) => typeof item === 'string'))
   )
     throw new Error('package.json files must be an array of strings');
-  return { version: value['version'], files: files ?? [] };
+  return { version: value.version, files: files ?? [] };
 }
 
 export function runReleaseCommand(
@@ -110,13 +110,13 @@ function runtimeConfigPath(homeDir: string): string {
 }
 
 function matchingHookCommand(hook: unknown, scriptName: string): string | undefined {
-  const command = isRecord(hook) ? hook['command'] : undefined;
+  const command = isRecord(hook) ? hook.command : undefined;
   return typeof command === 'string' && command.includes(scriptName) ? command : undefined;
 }
 
 function matchingGroupCommand(group: unknown, scriptName: string): string | undefined {
-  if (!isRecord(group) || !Array.isArray(group['hooks'])) return undefined;
-  for (const hook of group['hooks']) {
+  if (!isRecord(group) || !Array.isArray(group.hooks)) return undefined;
+  for (const hook of group.hooks) {
     const command = matchingHookCommand(hook, scriptName);
     if (command !== undefined) return command;
   }
@@ -128,7 +128,7 @@ function findHookCommand(
   eventName: string,
   scriptName: string,
 ): string {
-  const hooks = config['hooks'];
+  const hooks = config.hooks;
   if (!isRecord(hooks)) throw new Error('hooks config must contain an object');
   const groups = hooks[eventName];
   if (!Array.isArray(groups)) throw new Error(`${eventName} hooks must be an array`);
@@ -239,7 +239,7 @@ function smokeInstalledCli(
   verifyInstalledHooks(context, dirs.homeDir, installed);
   const fixture = path.join(context.root, 'tests', 'fixtures', 'valid-flow.md');
   const parsed: unknown = JSON.parse(run(context, { cmd: lint, args: ['--json', fixture] }));
-  if (!isRecord(parsed) || !Array.isArray(parsed['issues']) || parsed['issues'].length !== 0) {
+  if (!isRecord(parsed) || !Array.isArray(parsed.issues) || parsed.issues.length !== 0) {
     throw new Error('feynman-lint smoke expected zero issues');
   }
 }
@@ -265,7 +265,7 @@ function runSmokeInTempDir(
 export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void {
   const root = options.root ?? ROOT;
   const runner = options.runCommand ?? runReleaseCommand;
-  const npmCache = process.env['FEYNMAN_NPM_CACHE'] ?? path.join(os.tmpdir(), 'npm-cache-feynman');
+  const npmCache = process.env.FEYNMAN_NPM_CACHE ?? path.join(os.tmpdir(), 'npm-cache-feynman');
   const pkg = packageMetadata(root);
   const tarball = resolvePrebuiltTarball(root);
   const target = { runner, root, tarball };

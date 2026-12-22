@@ -13,12 +13,12 @@ import { applyOutputStyle, assertTagPairs, readRulesForIntensity } from '../lib/
 
 // state.json / .feynman-active I/O now lives behind the store (ADR-0004), keyed by CLIENT_HOME.
 const HOME = os.homedir();
-const configuredHome = process.env['FEYNMAN_HOME'];
+const configuredHome = process.env.FEYNMAN_HOME;
 const CLIENT_HOME =
   configuredHome !== undefined && configuredHome !== ''
     ? configuredHome
     : path.join(HOME, '.codex');
-const configuredRulesPath = process.env['FEYNMAN_RULES_PATH'];
+const configuredRulesPath = process.env.FEYNMAN_RULES_PATH;
 const RULES_PATH =
   configuredRulesPath !== undefined && configuredRulesPath !== ''
     ? configuredRulesPath

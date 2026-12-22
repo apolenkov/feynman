@@ -12,7 +12,7 @@ function readExportedVersion(home: string, out: string): string {
   const cli = path.join(out, 'bin/feynman.ts');
   const result = spawnSync(process.execPath, [cli, 'version'], {
     cwd: home,
-    env: { PATH: process.env['PATH'], HOME: home },
+    env: { PATH: process.env.PATH, HOME: home },
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);

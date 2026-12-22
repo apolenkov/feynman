@@ -32,9 +32,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 function packageIdentity(root: string): Readonly<{ name: string; version: string }> {
   const value: unknown = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  if (!isRecord(value) || typeof value['name'] !== 'string' || typeof value['version'] !== 'string')
+  if (!isRecord(value) || typeof value.name !== 'string' || typeof value.version !== 'string')
     throw new Error('package.json name and version must be strings');
-  return { name: value['name'], version: value['version'] };
+  return { name: value.name, version: value.version };
 }
 export function runPublishedCommand(
   command: string,
@@ -77,9 +77,8 @@ interface PublishedTarget {
 function resolvePublishedTarget(options: Readonly<VerifyPublishedOptions>): PublishedTarget {
   const root = options.root ?? path.resolve(import.meta.dirname, '..');
   const identity = packageIdentity(root);
-  const packageName = options.packageName ?? process.env['PACKAGE_NAME'] ?? identity.name;
-  const packageVersion =
-    options.packageVersion ?? process.env['PACKAGE_VERSION'] ?? identity.version;
+  const packageName = options.packageName ?? process.env.PACKAGE_NAME ?? identity.name;
+  const packageVersion = options.packageVersion ?? process.env.PACKAGE_VERSION ?? identity.version;
   return {
     root,
     fullName: `${packageName}@${packageVersion}`,

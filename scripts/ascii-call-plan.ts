@@ -54,61 +54,61 @@ function validateAsciiTask(value: unknown, index: number): AsciiTask {
   const expectedId = `A${String(index + 1).padStart(2, '0')}`;
   if (
     !isRecord(value) ||
-    value['id'] !== expectedId ||
-    typeof value['prompt'] !== 'string' ||
-    value['prompt'].length === 0 ||
-    typeof value['source'] !== 'string' ||
-    value['source'].length === 0 ||
-    typeof value['maxColumns'] !== 'number' ||
-    !Number.isSafeInteger(value['maxColumns']) ||
-    value['maxColumns'] <= 0 ||
-    !Array.isArray(value['facts']) ||
-    value['facts'].length === 0 ||
-    !Array.isArray(value['questions']) ||
-    value['questions'].length === 0
+    value.id !== expectedId ||
+    typeof value.prompt !== 'string' ||
+    value.prompt.length === 0 ||
+    typeof value.source !== 'string' ||
+    value.source.length === 0 ||
+    typeof value.maxColumns !== 'number' ||
+    !Number.isSafeInteger(value.maxColumns) ||
+    value.maxColumns <= 0 ||
+    !Array.isArray(value.facts) ||
+    value.facts.length === 0 ||
+    !Array.isArray(value.questions) ||
+    value.questions.length === 0
   ) {
     throw new Error(`Invalid ASCII transformation task ${expectedId}`);
   }
   return {
     id: expectedId,
-    prompt: value['prompt'],
-    source: value['source'],
-    maxColumns: value['maxColumns'],
+    prompt: value.prompt,
+    source: value.source,
+    maxColumns: value.maxColumns,
   };
 }
 
 export function parseAsciiFixture(text: string): readonly AsciiTask[] {
   const parsed: unknown = JSON.parse(text);
-  if (!isRecord(parsed) || parsed['version'] !== 1 || !Array.isArray(parsed['tasks'])) {
+  if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.tasks)) {
     throw new Error('Invalid evals/ascii-transformation task set: expected version 1 and tasks');
   }
-  if (parsed['tasks'].length !== ASCII_TASK_COUNT) {
+  if (parsed.tasks.length !== ASCII_TASK_COUNT) {
     throw new Error('Invalid evals/ascii-transformation task set: expected exactly 14 tasks');
   }
-  return parsed['tasks'].map(validateAsciiTask);
+  return parsed.tasks.map(validateAsciiTask);
 }
 
 export function parseSuppressionFixture(text: string): readonly SuppressionTask[] {
   const parsed: unknown = JSON.parse(text);
   if (
     !isRecord(parsed) ||
-    !Array.isArray(parsed['evals']) ||
-    parsed['evals'].length !== ORIGINAL_EVAL_COUNT
+    !Array.isArray(parsed.evals) ||
+    parsed.evals.length !== ORIGINAL_EVAL_COUNT
   ) {
     throw new Error('Invalid evals/evals.json: expected the frozen 20-task set');
   }
-  const selected = parsed['evals'].flatMap((value: unknown): readonly SuppressionTask[] => {
+  const selected = parsed.evals.flatMap((value: unknown): readonly SuppressionTask[] => {
     if (!isRecord(value)) throw new Error('Invalid original evaluation task');
-    if (value['category'] !== 'should-not-trigger') return [];
+    if (value.category !== 'should-not-trigger') return [];
     if (
-      typeof value['id'] !== 'number' ||
-      !Number.isSafeInteger(value['id']) ||
-      typeof value['prompt'] !== 'string' ||
-      value['prompt'].length === 0
+      typeof value.id !== 'number' ||
+      !Number.isSafeInteger(value.id) ||
+      typeof value.prompt !== 'string' ||
+      value.prompt.length === 0
     ) {
       throw new Error('Invalid original suppression task');
     }
-    return [{ id: `R${String(value['id'])}`, prompt: value['prompt'] }];
+    return [{ id: `R${String(value.id)}`, prompt: value.prompt }];
   });
   if (
     selected.length !== SUPPRESSION_TASK_COUNT ||

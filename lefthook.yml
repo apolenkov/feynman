@@ -4,25 +4,25 @@ pre-commit:
   jobs:
     - name: format
       glob: '**/*.{ts,mjs,md,json,jsonc,yml,yaml}'
-      run: npm run -s format:staged -- {staged_files}
+      run: npm run format:staged -- {staged_files}
+    # Every staged file: the folder structure rule also covers documents, data and settings.
     - name: lint
-      glob: '**/*.ts'
-      run: npm run -s lint:staged -- {staged_files}
+      run: npm run lint:staged -- {staged_files}
     - name: lint-diagrams
       glob: '{README.md,CONTRIBUTING.md,CHANGELOG.md,docs/*.md,examples/*.md,evals/research/*.md}'
-      run: npm run -s lint:diagrams -- {staged_files}
+      run: npm run lint:diagrams -- {staged_files}
     - name: markdownlint
       glob: '**/*.md'
       run: npx --no-install markdownlint-cli2 {staged_files}
     - name: spell
       glob: '**/*.ts'
-      run: npm run -s spell:staged -- {staged_files}
+      run: npm run spell:staged -- {staged_files}
     - name: typecheck
-      run: npm run -s typecheck
+      run: npm run typecheck
     - name: ls-lint
-      run: npm run -s ls-lint
+      run: npm run ls-lint
     - name: standards
-      run: npm run -s standards:verify
+      run: npm run standards:verify
 commit-msg:
   jobs:
     - name: commitlint

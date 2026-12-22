@@ -177,7 +177,7 @@ export async function captureHook(options: Readonly<HookCaptureOptions>): Promis
 async function hookCaptureMain(args: readonly string[]): Promise<void> {
   try {
     const [encodedCommand] = args;
-    const capturePath = process.env['FEYNMAN_EVAL_CAPTURE'];
+    const capturePath = process.env.FEYNMAN_EVAL_CAPTURE;
     if (
       args.length !== 1 ||
       encodedCommand === undefined ||

@@ -1,5 +1,9 @@
 {
-  "eslint": {
-    "sonarjs/comment-regex": "Stricter than the shared standard: forbids all Cyrillic in comments without an allow-cyrillic escape."
+  "profile": "toolset",
+  "layout": {
+    "local-mutation-exceptions.json": "The reviewed list of local mutation exceptions sits next to eslint.config.ts, which reads it; it waits for a move out of the root."
+  },
+  "tsconfig": {
+    "skipLibCheck": "We do not edit dependency .d.ts files: eslint-plugin-project-structure/dist/index.d.ts fails with TS2307. We have no .d.ts files of our own, our code is checked in full, and tsconfig.build.json keeps the check for the published code."
   }
 }

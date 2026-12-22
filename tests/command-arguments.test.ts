@@ -171,7 +171,7 @@ test('Codex hook configuration transformation: preserves foreign keys and leaves
     foreign: { nested: true },
     hooks: { SessionStart: [FROZEN_FOREIGN_GROUP], CustomEvent: [FROZEN_FOREIGN_GROUP] },
   });
-  assert.equal(settings.hooks?.['SessionStart']?.length, 2);
+  assert.equal(settings.hooks?.SessionStart?.length, 2);
   assert.equal(cleaned === settings, false);
 });
 

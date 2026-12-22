@@ -61,7 +61,7 @@ function isolatedEnvironment(
     Object.entries(environment).filter(([name]) => NETWORK_VARIABLE.test(name)),
   );
   return {
-    PATH: environment['PATH'],
+    PATH: environment.PATH,
     HOME: home,
     CODEX_HOME: codexHome,
     NO_COLOR: '1',
@@ -150,9 +150,9 @@ function verifyNativeInitialState(
   const nativeInitial = nativeSnapshot(nativeHome, installedSkill);
   writeJson(path.join(output, 'native-initial-state.json'), nativeInitial);
   if (
-    nativeInitial['hooksPresent'] === true ||
-    nativeInitial['feynmanStatePresent'] === true ||
-    nativeInitial['feynmanActivePresent'] === true
+    nativeInitial.hooksPresent === true ||
+    nativeInitial.feynmanStatePresent === true ||
+    nativeInitial.feynmanActivePresent === true
   ) {
     throw new Error('Native skill home unexpectedly contains hook state');
   }

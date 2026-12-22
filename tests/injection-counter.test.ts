@@ -18,10 +18,10 @@ import { DEFAULT_STATE } from '../lib/state/model.ts';
 
 function assertCounterBoundsAndFlagRemoval(root: string): void {
   fs.writeFileSync(statePaths(root).injectionsPath, 'broken');
-  assert.equal(readState(root)?.['injections'], 7);
+  assert.equal(readState(root)?.injections, 7);
   fs.writeFileSync(statePaths(root).injectionsPath, String(Number.MAX_SAFE_INTEGER));
   recordInjection(root);
-  assert.equal(readState(root)?.['injections'], Number.MAX_SAFE_INTEGER);
+  assert.equal(readState(root)?.injections, Number.MAX_SAFE_INTEGER);
   removeActiveFlag(root);
   removeActiveFlag(root);
   const failure = mock.method(fs, 'unlinkSync', () => {
@@ -44,19 +44,19 @@ it('late hook bookkeeping cannot overwrite a completed preference change', (t) =
   recordInjection(root);
   assert.deepEqual(fs.readdirSync(root), []);
   writeState(root, DEFAULT_STATE);
-  assert.equal(readState(root)?.['enabled'], true);
+  assert.equal(readState(root)?.enabled, true);
   changeState(root, { enabled: false });
   const disabledBytes = fs.readFileSync(statePaths(root).statePath, 'utf8');
   recordInjection(root);
   assert.equal(fs.readFileSync(statePaths(root).statePath, 'utf8'), disabledBytes);
-  assert.equal(readState(root)?.['enabled'], false);
-  assert.equal(readState(root)?.['injections'], 0);
+  assert.equal(readState(root)?.enabled, false);
+  assert.equal(readState(root)?.injections, 0);
   changeState(root, { enabled: true, intensity: 'lite', injections: 7 });
   recordInjection(root);
-  assert.equal(readState(root)?.['intensity'], 'lite');
-  assert.equal(readState(root)?.['injections'], 8);
+  assert.equal(readState(root)?.intensity, 'lite');
+  assert.equal(readState(root)?.injections, 8);
   recordInjection(root);
-  assert.equal(readState(root)?.['injections'], 9);
+  assert.equal(readState(root)?.injections, 9);
   assertCounterBoundsAndFlagRemoval(root);
 });
 

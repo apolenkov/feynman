@@ -57,11 +57,11 @@ function lintFrame(dir: string, name: string, lines: readonly string[]): void {
   });
   assert.equal(result.status, 0, `${name}: ${result.stdout}${result.stderr}`);
   const report = parseJsonObject(result.stdout);
-  const issues = report['issues'];
+  const issues = report.issues;
   assertUnknownArray(issues);
   const rules = issues.map((entry) => {
     assertRecord(entry);
-    return entry['rule'];
+    return entry.rule;
   });
   assert.deepEqual(
     rules.filter((rule) => !ECONOMY_RULES.has(String(rule))),

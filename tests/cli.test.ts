@@ -39,20 +39,20 @@ function readConfig(home: string): Record<string, unknown> {
   return parseJsonObject(fs.readFileSync(configPath(home), 'utf8'));
 }
 function sessionStartGroups(home: string): unknown[] {
-  const hooks = readConfig(home)['hooks'];
+  const hooks = readConfig(home).hooks;
   assertRecord(hooks);
-  const groups = hooks['SessionStart'];
+  const groups = hooks.SessionStart;
   assertUnknownArray(groups);
   return groups;
 }
 function commandsInSessionStart(home: string): string[] {
   return sessionStartGroups(home).flatMap((group) => {
     assertRecord(group);
-    const hooks = group['hooks'];
+    const hooks = group.hooks;
     assertUnknownArray(hooks);
     return hooks.map((hook) => {
       assertRecord(hook);
-      const command = hook['command'];
+      const command = hook.command;
       assertString(command);
       return command;
     });
@@ -77,7 +77,7 @@ function runQuotedHookCommand(command: string, cwd: string, home: string) {
     cwd,
     input: '{"session_id":"quoted-path"}',
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], HOME: home },
+    env: { PATH: process.env.PATH, HOME: home },
   });
 }
 
@@ -105,7 +105,7 @@ test('feynman CLI: installs and executes hooks literally from paths containing q
     [path.basename(home), path.basename(exported)].sort(),
   );
   assert.equal(run(home, ['uninstall'], entrypoint).status, 0);
-  assert.equal(readConfig(home)['hooks'], undefined);
+  assert.equal(readConfig(home).hooks, undefined);
 });
 
 test('feynman CLI: rejects wrong configuration shapes without rewriting user bytes', () => {
@@ -274,7 +274,7 @@ test('feynman CLI: preserves unrelated Codex settings while installing', () => {
     );
     assert.equal(run(home, ['install', '--force']).status, 0);
     const config = readConfig(home);
-    assert.equal(config['profile'], 'work');
+    assert.equal(config.profile, 'work');
     assert.equal(sessionStartGroups(home).length, 2);
   } finally {
     cleanup(home);
@@ -317,7 +317,7 @@ test('feynman CLI: uninstall removes Feynman hooks and preserves state', () => {
     assert.equal(run(home, ['install']).status, 0);
     const statePath = path.join(home, '.codex', '.feynman', 'state.json');
     assert.equal(run(home, ['uninstall']).status, 0);
-    const hooks = readConfig(home)['hooks'];
+    const hooks = readConfig(home).hooks;
     assert.equal(hooks, undefined);
     assert.ok(fs.existsSync(statePath));
   } finally {
@@ -400,7 +400,7 @@ test('feynman CLI: keeps a working export after a failed forced copy and replace
   assert.equal(run(home, args).status, 0);
   const marker = path.join(out, 'feynman-bootstrap.json');
   const priorMarker = fs.readFileSync(marker, 'utf8');
-  assert.equal(parseJsonObject(priorMarker)['outputDir'], out);
+  assert.equal(parseJsonObject(priorMarker).outputDir, out);
   const priorFile = path.join(out, 'prior-export.txt');
   fs.writeFileSync(priorFile, 'prior bytes');
   const preload = path.join(home, 'fail-copy.mjs');
@@ -413,7 +413,7 @@ test('feynman CLI: keeps a working export after a failed forced copy and replace
   const exportedCli = path.join(out, 'bin', 'feynman.ts');
   assert.equal(run(home, ['version'], exportedCli).status, 0);
   assert.equal(run(home, [...args, '--force']).status, 0);
-  assert.equal(parseJsonObject(fs.readFileSync(marker, 'utf8'))['outputDir'], out);
+  assert.equal(parseJsonObject(fs.readFileSync(marker, 'utf8')).outputDir, out);
   assert.equal(fs.existsSync(priorFile), false);
   assert.equal(run(home, ['version'], exportedCli).status, 0);
   assert.deepEqual(fs.readdirSync(home).sort(), ['export', 'fail-copy.mjs']);
@@ -431,13 +431,13 @@ test('feynman CLI: manages Codex state and keeps the active flag invariant', () 
     assert.equal(fs.existsSync(flagPath), false, 'status must not create the active flag');
 
     assert.equal(run(home, ['state', 'lite']).status, 0);
-    assert.equal(readState(home)['intensity'], 'lite');
+    assert.equal(readState(home).intensity, 'lite');
     assert.equal(fs.readFileSync(flagPath, 'utf8'), 'lite');
     assert.equal(run(home, ['state', 'style', 'short']).status, 0);
-    assert.equal(readState(home)['output_style'], 'short');
+    assert.equal(readState(home).output_style, 'short');
 
     assert.equal(run(home, ['state', 'off']).status, 0);
-    assert.equal(readState(home)['enabled'], false);
+    assert.equal(readState(home).enabled, false);
     assert.equal(fs.existsSync(flagPath), false);
     assert.equal(run(home, ['status']).status, 0);
     assert.equal(run(home, ['state', 'start']).status, 0);

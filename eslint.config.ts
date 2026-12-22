@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import type { Rule } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import * as eslintInternal from 'eslint/use-at-your-own-risk';
+import sonarjs from 'eslint-plugin-sonarjs';
 
 import { standardEslintConfig } from './standards/eslint.ts';
+import { layoutConfig } from './standards/layout.ts';
 
 interface LocalMutationException {
   readonly file: string;
@@ -70,7 +72,6 @@ const CONFIG_FILES = [
   'knip.ts',
   '.dependency-cruiser.ts',
   'prettier.config.ts',
-  'commitlint.config.ts',
 ];
 
 function isRuleModule(value: unknown): value is Rule.RuleModule {
@@ -209,6 +210,17 @@ export const LOCAL_MUTATION_EXCEPTIONS: readonly LocalMutationException[] =
 
 export const NO_LOCAL_MUTATION_RULE = loadLocalMutationRule();
 
+// Runs beside the shared sonarjs/comment-regex under its own name, so the shared rule stays as it is.
+function loadCommentRule(): Rule.RuleModule {
+  const rule: unknown = sonarjs.rules['comment-regex'];
+  if (!isRuleModule(rule)) throw new Error('eslint-plugin-sonarjs comment-regex rule is absent.');
+  return rule;
+}
+
+const FEYNMAN_PLUGIN = {
+  rules: { 'no-local-mutation': NO_LOCAL_MUTATION_RULE, 'english-comments': loadCommentRule() },
+};
+
 const LOCAL_MUTATION_FILE_OVERRIDES = Array.from(
   new Set(LOCAL_MUTATION_EXCEPTIONS.map((entry) => entry.file)),
 ).map((file) => {
@@ -230,12 +242,11 @@ export default defineConfig([
       '.build/**',
       'feynman-rules-workspace/**',
       'eval/**',
-      'evals/**',
       '.worktrees/**',
-      'standards/**',
     ],
   },
 
+  ...layoutConfig({ rootDir: import.meta.dirname }),
   ...standardEslintConfig({
     rootDir: import.meta.dirname,
     configFiles: CONFIG_FILES,
@@ -243,9 +254,12 @@ export default defineConfig([
 
   {
     files: SOURCE_FILES,
+    // The copy of the shared standard follows its own rules and is pinned by its hash.
+    ignores: ['standards/**'],
+    plugins: { feynman: FEYNMAN_PLUGIN },
     rules: {
-      // Stricter than the shared standard: forbid all Cyrillic in comments.
-      'sonarjs/comment-regex': [
+      // Stricter than the shared standard: no allow-cyrillic marker permits Cyrillic in comments.
+      'feynman/english-comments': [
         'error',
         {
           regularExpression: '[\\u0400-\\u04FF]',
@@ -272,13 +286,7 @@ export default defineConfig([
   {
     files: IMPLEMENTATION_FILES,
     ignores: ['**/*.d.ts'],
-    plugins: {
-      feynman: {
-        rules: {
-          'no-local-mutation': NO_LOCAL_MUTATION_RULE,
-        },
-      },
-    },
+    plugins: { feynman: FEYNMAN_PLUGIN },
     rules: {
       'max-lines': ['error', { max: MAX_FILE_LINES, skipBlankLines: true, skipComments: true }],
       'feynman/no-local-mutation': ['error', ...LOCAL_MUTATION_SELECTORS],

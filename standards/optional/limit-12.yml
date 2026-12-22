@@ -1,0 +1,62 @@
+# Optional part "limit-12": no more than 12 sources of one suffix in a folder. It is a second run after the names:
+# ls-lint --config standards/optional/limit-12.yml --config .ls-lint.yml
+ls:
+  # The root has no limit: tools look for their settings there.
+  "**":
+    # Every extension that is not named below counts together: 7 .ts and 7 .tsx fail.
+    .*: exists:0-12
+    # Known limit: ls-lint counts each set of suffixes apart, so 7 .ts and 7 .service.ts pass.
+    # Tests count apart from the code.
+    .*.*: exists:0-12
+    .*.*.*: exists:0-12
+    .test.ts: exists:0-12
+    .test.tsx: exists:0-12
+    # Documents, data, media and Java packages: a list of similar items has no limit.
+    .age: &free regex:.*
+    .csv: *free
+    .docx: *free
+    .drawio: *free
+    .excalidraw: *free
+    .flac: *free
+    .gif: *free
+    .gz: *free
+    .html: *free
+    .ico: *free
+    .java: *free
+    .jpeg: *free
+    .jpg: *free
+    .json: *free
+    .jsonc: *free
+    .jsonl: *free
+    .md: *free
+    .mmd: *free
+    .mp3: *free
+    .mp4: *free
+    .png: *free
+    .properties: *free
+    .sql: *free
+    .srt: *free
+    .svg: *free
+    .toml: *free
+    .tsv: *free
+    .txt: *free
+    .vtt: *free
+    .wav: *free
+    .webp: *free
+    .woff2: *free
+    .xlsx: *free
+    .xml: *free
+    .yaml: *free
+    .yml: *free
+    .*.age: *free
+    .*.json: *free
+    .*.md: *free
+
+ignore:
+  - .git
+  - node_modules
+  - .cache
+  - .worktrees
+  - coverage
+  - dist
+  - backlog

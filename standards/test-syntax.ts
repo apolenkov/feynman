@@ -20,7 +20,29 @@ const SKIP_CALL = `${MEMBER_CALL}[callee.computed=false][callee.property.name='s
 const SKIP_COMPUTED_CALL = `${MEMBER_CALL}[callee.computed=true][callee.property.value='skip']`;
 const SKIP_REASON_OK =
   "[arguments.0.type='Literal'][arguments.0.raw=/^['\"]/][arguments.0.value=/\\S/]";
+// What the ready rules of eslint-node-test and sonarjs leave open: empty suites, calls without a
+// function when options are passed, and expect() on literals from packages sonarjs does not know.
+const TEST_EMPTY_MESSAGE = "Do not register an empty test or suite; give it a body that checks.";
+const TEST_LITERAL_EXPECT_MESSAGE = "Do not compare two literals; assert what the code returns.";
+const TEST_CALL = `:matches(${TEST_IDENTIFIER_CALL}, ${TEST_MEMBER_CALL})`;
+const TITLE = "[arguments.0.type=/Literal$/]";
+const EMPTY_TEST_SELECTORS = [
+  `${TEST_CALL}[arguments.length=0]`,
+  `${TEST_CALL}[arguments.length=1]${TITLE}`,
+  `${TEST_CALL}[arguments.length=1][arguments.0.type='ObjectExpression']`,
+  `${TEST_CALL}[arguments.length=2][arguments.0.type='Identifier'][arguments.1.type='ObjectExpression']`,
+  `${TEST_CALL}[arguments.length=2]${TITLE}[arguments.1.type='ObjectExpression']`,
+  `${TEST_CALL} > :function > BlockStatement.body[body.length=0]`,
+];
 export const testSyntaxRules = [
+  ...EMPTY_TEST_SELECTORS.map((selector) => ({ selector, message: TEST_EMPTY_MESSAGE })),
+  {
+    selector:
+      "CallExpression[callee.property.name=/^(toBe|toEqual|toStrictEqual)$/]" +
+      "[callee.object.callee.name='expect'][callee.object.arguments.0.type='Literal']" +
+      "[arguments.0.type='Literal']",
+    message: TEST_LITERAL_EXPECT_MESSAGE,
+  },
   {
     selector:
       `${MEMBER_CALL}[callee.computed=false][callee.object.type='Identifier']` +

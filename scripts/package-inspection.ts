@@ -72,13 +72,13 @@ function readTarballEntry(target: TarballTarget, entry: string): string {
 function verifyNativeManifest(manifestValue: unknown, packageVersion: string): void {
   if (!isRecord(manifestValue))
     throw new Error('packed native Codex plugin manifest must contain an object');
-  const interfaceMeta = manifestValue['interface'];
+  const interfaceMeta = manifestValue.interface;
   const validManifest =
-    manifestValue['name'] === 'feynman' &&
-    manifestValue['version'] === packageVersion &&
-    manifestValue['skills'] === './skills/' &&
+    manifestValue.name === 'feynman' &&
+    manifestValue.version === packageVersion &&
+    manifestValue.skills === './skills/' &&
     isRecord(interfaceMeta) &&
-    interfaceMeta['brandColor'] === PLUGIN_BRAND_COLOR;
+    interfaceMeta.brandColor === PLUGIN_BRAND_COLOR;
   if (!validManifest) {
     throw new Error('packed native Codex plugin manifest is incomplete or out of sync');
   }

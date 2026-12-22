@@ -28,7 +28,7 @@ interface AutofixCase {
 function isAutofixCase(value: unknown): value is AutofixCase {
   if (typeof value !== 'object' || value === null) return false;
   const record = Object.fromEntries(Object.entries(value));
-  return typeof record['name'] === 'string' && typeof record['input'] === 'string';
+  return typeof record.name === 'string' && typeof record.input === 'string';
 }
 
 type AutofixShape = NonNullable<AutofixCase['expected_after_autofix_shape']>;

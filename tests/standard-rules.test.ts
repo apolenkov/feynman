@@ -19,7 +19,7 @@ const CSPELL = path.join(ROOT, 'node_modules/cspell/bin.mjs');
 const CSPELL_CONFIG = path.join(ROOT, 'cspell.json');
 const CSPELL_WORDS = path.join(ROOT, 'cspell-words.txt');
 const MAX_WORDS = 150;
-const COMMENT_RULE = 'sonarjs/comment-regex';
+const COMMENT_RULE = 'feynman/english-comments';
 
 async function lintSource(
   source: string,

@@ -30,7 +30,7 @@ function assertIsolatedCodexExec(
   args: readonly string[],
   options: { readonly cwd?: string; readonly env?: Readonly<NodeJS.ProcessEnv> },
 ): void {
-  const home = options.env?.['HOME'];
+  const home = options.env?.HOME;
   assert.equal(options.cwd, home);
   assert.equal(args.at(-2), home);
   assert.ok(home !== undefined);

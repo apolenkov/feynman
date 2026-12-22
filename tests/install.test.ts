@@ -38,10 +38,10 @@ function asString(value: unknown): string {
 
 function extractExecFailure(e: unknown): { stdout: string; stderr: string; status: number } {
   assertRecord(e);
-  const status = e['status'];
+  const status = e.status;
   return {
-    stdout: asString(e['stdout']),
-    stderr: asString(e['stderr']),
+    stdout: asString(e.stdout),
+    stderr: asString(e.stderr),
     status: typeof status === 'number' ? status : 1,
   };
 }
@@ -59,7 +59,7 @@ function runInstall(
     const stdout = execFileSync('bash', [INSTALL_SH, ...args], {
       encoding: 'utf8',
       env: {
-        PATH: process.env['PATH'],
+        PATH: process.env.PATH,
         HOME: tmpHome,
         ...env,
       },
@@ -85,22 +85,22 @@ interface SessionEntry {
 }
 
 function sessionEntries(tmpHome: string, allowMissing = false): SessionEntry[] {
-  const hooks = readSettings(tmpHome)['hooks'];
+  const hooks = readSettings(tmpHome).hooks;
   if (hooks === undefined && allowMissing) return [];
   assertRecord(hooks, 'hooks key must exist');
-  const sessionStart = hooks['SessionStart'];
+  const sessionStart = hooks.SessionStart;
   assertUnknownArray(sessionStart, 'SessionStart must be array');
   return sessionStart.map((entry) => {
     assertRecord(entry);
-    const rawHooks = entry['hooks'];
+    const rawHooks = entry.hooks;
     assertUnknownArray(rawHooks);
     const commands = rawHooks.map((hook) => {
       assertRecord(hook);
-      const command = hook['command'];
+      const command = hook.command;
       assertString(command);
       return command;
     });
-    const matcher = entry['matcher'];
+    const matcher = entry.matcher;
     assert.ok(matcher === undefined || typeof matcher === 'string');
     return matcher === undefined ? { commands } : { commands, matcher };
   });
@@ -254,7 +254,7 @@ test('install.sh: merge with existing settings.json: adds exactly one Feynman Se
 test('install.sh: merge with existing settings.json: other config keys preserved', () => {
   const tmpHome = getMergedInstallHome();
   const cfg = readSettings(tmpHome);
-  assert.deepEqual(cfg['someOtherConfig'], { value: 42 }, 'non-hooks config should not be touched');
+  assert.deepEqual(cfg.someOtherConfig, { value: 42 }, 'non-hooks config should not be touched');
 });
 
 test('install.sh: merge with existing settings.json: preserves unrelated Codex hook groups', () => {
@@ -283,7 +283,7 @@ test('install.sh: uninstall.sh (if present): uninstall.sh removes feynman hook a
   runInstall(tmpHome);
   execFileSync('bash', [UNINSTALL_SH], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], HOME: tmpHome },
+    env: { PATH: process.env.PATH, HOME: tmpHome },
     cwd: REPO_DIR,
   });
   const feynmanSession = sessionEntries(tmpHome, true).find((entry) =>

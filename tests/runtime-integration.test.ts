@@ -46,11 +46,11 @@ function runHook(home: string, command: string, input: unknown) {
 
 function findFeynmanHookInGroup(group: unknown): string | undefined {
   assertRecord(group);
-  const groupHooks = group['hooks'];
+  const groupHooks = group.hooks;
   assertUnknownArray(groupHooks);
   for (const hook of groupHooks) {
     assertRecord(hook);
-    const command = hook['command'];
+    const command = hook.command;
     assertString(command);
     if (command.includes('feynman-session-start.ts')) return command;
   }
@@ -58,9 +58,9 @@ function findFeynmanHookInGroup(group: unknown): string | undefined {
 }
 
 function findSessionHook(config: Record<string, unknown>): string {
-  const hooks = config['hooks'];
+  const hooks = config.hooks;
   assertRecord(hooks);
-  const groups = hooks['SessionStart'];
+  const groups = hooks.SessionStart;
   assertUnknownArray(groups);
   for (const group of groups) {
     const command = findFeynmanHookInGroup(group);
@@ -86,8 +86,8 @@ test('installed Codex hook integration: runs the generated SessionStart command 
     assert.equal(session.stderr, '');
     assert.match(session.stdout, /<triggers>|<contract>|→|├──/);
     const state = readJson(path.join(codexHome, '.feynman', 'state.json'));
-    assert.equal(state['enabled'], true);
-    assert.equal(state['intensity'], 'full');
+    assert.equal(state.enabled, true);
+    assert.equal(state.intensity, 'full');
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
