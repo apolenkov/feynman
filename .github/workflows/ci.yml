@@ -55,9 +55,10 @@ jobs:
           retention-days: 7
 
   # Lint, formatting and coverage do not depend on the Node.js version, so newer versions
-  # check only types, the build, the tests and the built package.
+  # check only types, the build, the tests and the built package. The name has no matrix
+  # expression because pull requests skip this job and would show the expression unexpanded.
   test-newer-node:
-    name: Test (Node ${{ matrix.node }} on ubuntu-latest)
+    name: Test on newer Node.js
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
