@@ -6,8 +6,6 @@ eval/
 feynman-rules-workspace/
 # Copied shared standard files keep their upstream formatting.
 standards/
-# Historical decisions are not part of the maintained source style contract.
-openspec/changes/archive/
 # Bare ASCII diagram fixtures keep exact spacing that Prettier would collapse.
 tests/fixtures/autofix/arrow-basic-after.md
 tests/fixtures/autofix/homogeneous-bullet-before.md

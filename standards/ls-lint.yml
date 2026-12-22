@@ -1,0 +1,47 @@
+# Shared file and folder names: kebab-case. A repository adds its own part:
+# ls-lint --config standards/ls-lint.yml --config .ls-lint.yml
+ls:
+  # Every extension without a key of its own, with up to four suffixes: .ts, .browser.ts, .norm.alignment.json.
+  # ls-lint checks the part before the first dot. Docker, Helm, Prisma and agents set the names after kebab-case.
+  .*: &name kebab-case | regex:(Dockerfile|Chart|_helpers|migration_lock|AGENTS)
+  .*.*: *name
+  .*.*.*: *name
+  .*.*.*.*: *name
+  # Tools look for hidden folders such as .github; GitHub reads issue forms only from ISSUE_TEMPLATE.
+  # gate.test/ keeps the data of gate.test.ts. Then the names of Next.js, Prisma, Ansible, GitLab and Java.
+  .dir: >-
+    kebab-case | regex:\.[a-z0-9]+(-[a-z0-9]+)* | regex:ISSUE_TEMPLATE
+    | regex:[a-z0-9]+(-[a-z0-9]+)*\.(test|fixtures)
+    | regex:\([a-z-]+\) | regex:\[[a-zA-Z.]+\] | regex:[0-9]{14}_[a-z0-9_]+
+    | regex:(group|host)_vars | regex:(issue|merge_request)_templates | regex:META-INF
+  # GitHub and agent tools set these names; the last ones are the documents every repository has.
+  # chezmoi makes a link of symlink_AGENTS.md.
+  # The brackets are needed: without them only the first and the last name are matched whole.
+  .md: >-
+    kebab-case
+    | regex:(SUPPORT|CODE_OF_CONDUCT|PULL_REQUEST_TEMPLATE|pull_request_template|bug_report|feature_request|Default)
+    | regex:(symlink_)?(AGENTS|CLAUDE|SKILL|CONTEXT|DESIGN|PRIVACY|THIRD_PARTY_NOTICES)
+    | regex:(README|CHANGELOG|SECURITY|CONTRIBUTING|REVIEW)
+  # A translated README keeps the name and adds the language: README.ru.md.
+  .*.md: kebab-case | regex:(README|AGENTS|DESIGN)
+  # Flyway reads the version from the name: V1__create_users.sql.
+  .sql: kebab-case | regex:V[0-9]+([._][0-9]+)*__[A-Za-z0-9_]+
+  # Java requires the class name; package-info is set by the language.
+  .java: regex:[A-Z][A-Za-z0-9]* | regex:package-info
+  # Java reads the language from the suffix: messages_en.properties.
+  .properties: kebab-case | regex:[a-z0-9-]+_[a-z]{2}(_[A-Z]{2})?
+  # Builds go to releases, changes stay in Git history: no name fits this pattern.
+  .pdf: &never regex:[^\s\S]
+  .pptx: *never
+  .patch: *never
+
+ignore:
+  # Git data, installed packages and local output are not files of the repository.
+  - .git
+  - node_modules
+  - .cache
+  - .worktrees
+  - coverage
+  - dist
+  # The Backlog program names its cards itself.
+  - backlog

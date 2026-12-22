@@ -109,7 +109,7 @@ export function assertCommandAdapterContract(
   unavailable: Readonly<{ status: number | null; stdout: string; stderr: string; error?: Error }>,
 ): void {
   assert.equal(inherited.status, 0);
-  assert.equal(inherited.stdout, process.env['PATH'] ?? '');
+  assert.equal(inherited.stdout, process.env.PATH ?? '');
   assert.equal(unavailable.status, null);
   assert.equal(unavailable.stdout, '');
   assert.equal(unavailable.stderr, '');

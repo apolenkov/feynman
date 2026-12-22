@@ -63,9 +63,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function isQuestion(value: unknown): value is Readonly<{ question: string; answer: string }> {
-  return (
-    isRecord(value) && isNonEmptyString(value['question']) && isNonEmptyString(value['answer'])
-  );
+  return isRecord(value) && isNonEmptyString(value.question) && isNonEmptyString(value.answer);
 }
 
 const FACT_ID = /^F[1-9][0-9]*$/u;
@@ -73,9 +71,9 @@ const FACT_ID = /^F[1-9][0-9]*$/u;
 function isUnseenFact(value: unknown): value is Readonly<UnseenFact> {
   return (
     isRecord(value) &&
-    typeof value['id'] === 'string' &&
-    FACT_ID.test(value['id']) &&
-    isNonEmptyString(value['text'])
+    typeof value.id === 'string' &&
+    FACT_ID.test(value.id) &&
+    isNonEmptyString(value.text)
   );
 }
 
@@ -113,7 +111,7 @@ function readUnseenTaskBase(
   maxColumns: number;
   record: Record<string, unknown>;
 }> {
-  if (!isRecord(value) || value['id'] !== expectedId) {
+  if (!isRecord(value) || value.id !== expectedId) {
     throw new Error(`Invalid unseen comparison task ${expectedId}`);
   }
   const { prompt, source, maxColumns } = value;
@@ -127,8 +125,8 @@ function readUnseenTaskBase(
 
 function validatedUnseenTask(value: unknown, expectedId: string): UnseenTask {
   const base = readUnseenTaskBase(value, expectedId);
-  const facts = validatedFacts(base.record['facts']);
-  const questions = validatedQuestions(base.record['questions']);
+  const facts = validatedFacts(base.record.facts);
+  const questions = validatedQuestions(base.record.questions);
   if (facts === null || questions === null) {
     throw new Error(`Invalid unseen comparison task ${expectedId}`);
   }
@@ -154,10 +152,10 @@ function validatedUnseenTask(value: unknown, expectedId: string): UnseenTask {
  */
 export function parseUnseenFixture(text: string): readonly UnseenTask[] {
   const parsed: unknown = JSON.parse(text);
-  if (!isRecord(parsed) || parsed['version'] !== 1 || !Array.isArray(parsed['tasks'])) {
+  if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.tasks)) {
     throw new Error('Invalid evals/unseen-tasks task set: expected version 1 and tasks');
   }
-  const tasks: readonly unknown[] = parsed['tasks'];
+  const tasks: readonly unknown[] = parsed.tasks;
   if (tasks.length !== UNSEEN_TASK_IDS.length) {
     throw new Error('Invalid evals/unseen-tasks task set: expected exactly 12 tasks');
   }

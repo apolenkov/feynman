@@ -1,38 +1,19 @@
-# Naming rules: kebab-case for files and folders, with documented standard exceptions.
+# Names of this repository; the shared part is standards/ls-lint.yml.
 ls:
-  # Tool plugin discovery directories keep their dot-prefixed names.
-  .dir: kebab-case | regex:^(\.github|\.agents|\.claude-plugin|\.codex-plugin)$
-  .ts: kebab-case
-  .test.ts: kebab-case
-  # Repository documentation names follow repository and GitHub conventions.
-  .md: kebab-case | regex:^(README|CHANGELOG|CONTRIBUTING|SECURITY|REVIEW|SUPPORT|PRIVACY|AGENTS|CONTEXT|CODE_OF_CONDUCT|SKILL|PULL_REQUEST_TEMPLATE|bug_report|feature_request)$
-  .json: kebab-case | regex:^[AU]\d{2}-[AU]\d{2}$
-  .yaml: kebab-case
-  .yml: kebab-case
-  .txt: kebab-case
-  .sh: kebab-case
-  .svg: kebab-case
-  .png: kebab-case
-  .jsonl: kebab-case
-  .sha256: kebab-case
-  .patch: kebab-case
+  # Evaluation task files are named by the range of task numbers they hold: U01-U04.json.
+  .json: kebab-case | regex:[AU][0-9]{2}-[AU][0-9]{2}
 
 ignore:
-  # Git service data is not part of the working tree.
+  # A key in this file replaces the shared one, so the shared entries used here are repeated.
+  # Git data, installed packages and local output are not files of the repository.
   - .git
-  # Installed packages are not repository files.
   - node_modules
   - tools/codex/node_modules
-  # Generated build, coverage and local tool directories are not tracked.
-  - dist
+  - .worktrees
   - coverage
+  - dist
   - .build
   - eval
   - feynman-rules-workspace
-  - .worktrees
   - .superpowers
   - .codegraph
-  # GitHub discovers issue templates only under this literal directory name.
-  - .github/ISSUE_TEMPLATE
-  # License files keep the names required by their licenses.
-  - LICENSE

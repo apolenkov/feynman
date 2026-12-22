@@ -47,14 +47,14 @@ function nonNegativeInteger(value: unknown): number | null {
 export function normalizeState(raw: unknown): FeynmanState {
   const record = isRecord(raw) ? raw : {};
   return {
-    enabled: typeof record['enabled'] === 'boolean' ? record['enabled'] : DEFAULT_STATE.enabled,
-    intensity: isIntensity(record['intensity']) ? record['intensity'] : DEFAULT_STATE.intensity,
-    output_style: isOutputStyle(record['output_style'])
-      ? record['output_style']
+    enabled: typeof record.enabled === 'boolean' ? record.enabled : DEFAULT_STATE.enabled,
+    intensity: isIntensity(record.intensity) ? record.intensity : DEFAULT_STATE.intensity,
+    output_style: isOutputStyle(record.output_style)
+      ? record.output_style
       : DEFAULT_STATE.output_style,
     injections:
-      nonNegativeInteger(record['injections']) ??
-      nonNegativeInteger(record['count']) ??
+      nonNegativeInteger(record.injections) ??
+      nonNegativeInteger(record.count) ??
       DEFAULT_STATE.injections,
   };
 }

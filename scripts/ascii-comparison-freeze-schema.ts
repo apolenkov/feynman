@@ -113,12 +113,12 @@ export function validateFreezeOptions(
 function isValidFreezeSource(source: unknown, promptTemplate: unknown): boolean {
   return (
     isRecord(source) &&
-    typeof source['head'] === 'string' &&
-    typeof source['tree'] === 'string' &&
-    source['clean'] === true &&
+    typeof source.head === 'string' &&
+    typeof source.tree === 'string' &&
+    source.clean === true &&
     isRecord(promptTemplate) &&
-    typeof promptTemplate['value'] === 'string' &&
-    typeof promptTemplate['sha256'] === 'string'
+    typeof promptTemplate.value === 'string' &&
+    typeof promptTemplate.sha256 === 'string'
   );
 }
 
@@ -126,16 +126,16 @@ function isValidFreezeModels(
   value: Record<string, unknown>,
   expected: ExpectedFreezeModels,
 ): boolean {
-  const judgeModels = value['judgeModels'];
+  const judgeModels = value.judgeModels;
   return (
-    value['generatingModel'] === expected.generatingModel &&
-    value['reasoning'] === REASONING &&
-    typeof value['codexCli'] === 'string' &&
-    value['codexCli'].trim() !== '' &&
-    value['codexJudgeEffort'] === 'medium' &&
+    value.generatingModel === expected.generatingModel &&
+    value.reasoning === REASONING &&
+    typeof value.codexCli === 'string' &&
+    value.codexCli.trim() !== '' &&
+    value.codexJudgeEffort === 'medium' &&
     isRecord(judgeModels) &&
-    judgeModels['sonnet'] === expected.judgeModels.sonnet &&
-    judgeModels['codex'] === expected.judgeModels.codex
+    judgeModels.sonnet === expected.judgeModels.sonnet &&
+    judgeModels.codex === expected.judgeModels.codex
   );
 }
 
@@ -145,13 +145,13 @@ export function isComparisonFreeze(
 ): value is ComparisonFreeze {
   return (
     isRecord(value) &&
-    value['schemaVersion'] === COMPARISON_FREEZE_SCHEMA &&
-    typeof value['createdAt'] === 'string' &&
-    isRecord(value['hashes']) &&
-    isValidFreezeSource(value['source'], value['promptTemplate']) &&
+    value.schemaVersion === COMPARISON_FREEZE_SCHEMA &&
+    typeof value.createdAt === 'string' &&
+    isRecord(value.hashes) &&
+    isValidFreezeSource(value.source, value.promptTemplate) &&
     isValidFreezeModels(value, expected) &&
-    typeof value['answerOrderSeed'] === 'string' &&
-    value['answerOrderSeed'].trim() !== ''
+    typeof value.answerOrderSeed === 'string' &&
+    value.answerOrderSeed.trim() !== ''
   );
 }
 

@@ -1,7 +1,31 @@
 {
-  "scripts": ["format", "lint", "typecheck", "layers", "ls-lint", "unused", "copies", "spell"],
+  "scripts": [
+    "format",
+    "lint",
+    "typecheck",
+    "layers",
+    "ls-lint",
+    "unused",
+    "copies",
+    "spell",
+    "standards:verify"
+  ],
   "hooks": {
     "pre-commit": ["format", "lint", "typecheck", "ls-lint", "spell"],
-    "pre-push": ["format", "lint", "typecheck", "layers", "ls-lint", "unused", "copies", "spell"]
-  }
+    "pre-push": [
+      "format",
+      "lint",
+      "typecheck",
+      "layers",
+      "ls-lint",
+      "unused",
+      "copies",
+      "spell",
+      "standards:verify"
+    ]
+  },
+  "settings": [
+    ["ls-lint", "standards/ls-lint.yml"],
+    ["layers", ".dependency-cruiser.ts"]
+  ]
 }

@@ -51,7 +51,7 @@ test('ASCII evaluation runner: freezes the verified tarball bytes before extract
     assertFrozenTarballImmutable(frozenTarball, builtTarball, builtBytes);
     const manifest = readJsonRecord(path.join(fx.output, 'manifest.json'));
     assert.equal(
-      manifest['packageTarballHash'],
+      manifest.packageTarballHash,
       createHash('sha256').update(builtBytes).digest('hex'),
     );
   } finally {
@@ -78,8 +78,8 @@ test('ASCII evaluation runner: never sends evaluator gold and freezes explicit v
     assert.doesNotMatch(generatorText, /SECRET_(?:FACT|QUESTION|ANSWER)/);
     assert.match(generatorText, /Maximum diagram width: 80 display columns\./);
     const manifest = readJsonRecord(path.join(fx.output, 'manifest.json'));
-    assert.equal(manifest['acceptanceComplete'], false);
-    assert.deepEqual(manifest['nativeActivation'], STANDARD_NATIVE_ACTIVATION);
+    assert.equal(manifest.acceptanceComplete, false);
+    assert.deepEqual(manifest.nativeActivation, STANDARD_NATIVE_ACTIVATION);
   } finally {
     fx.dispose();
   }
@@ -94,19 +94,17 @@ function assertFullGenerationPlanArtifacts(output: string): void {
   assert.deepEqual(
     inputs
       .slice(0, 6)
-      .map((entry) =>
-        isRecord(entry) ? `${String(entry['taskId'])}-${String(entry['arm'])}` : '',
-      ),
+      .map((entry) => (isRecord(entry) ? `${String(entry.taskId)}-${String(entry.arm)}` : '')),
     ['A01-hook', 'A01-baseline', 'A01-native', 'A02-baseline', 'A02-native', 'A02-hook'],
   );
   assert.equal(
-    inputs.filter((entry) => isRecord(entry) && entry['suite'] === 'settings-matrix').length,
+    inputs.filter((entry) => isRecord(entry) && entry.suite === 'settings-matrix').length,
     9,
   );
   const manifest = readJsonRecord(path.join(output, 'manifest.json'));
-  assert.equal(manifest['selectedModelCalls'], 67);
-  assert.equal(manifest['fullGenerationComplete'], true);
-  assert.equal(manifest['eligibleForReview'], true);
+  assert.equal(manifest.selectedModelCalls, 67);
+  assert.equal(manifest.fullGenerationComplete, true);
+  assert.equal(manifest.eligibleForReview, true);
   assertPendingAcceptance(manifest);
 }
 

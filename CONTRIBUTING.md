@@ -14,8 +14,9 @@ npm run ci
 
 `npm install` registers git hooks through [lefthook](https://lefthook.dev/): staged
 TypeScript, Markdown, JSON, JSONC and YAML are format-checked, staged Markdown is
-linted, staged TypeScript is linted and spell-checked, typecheck and naming checks
-run before commit, [Conventional Commits](https://www.conventionalcommits.org/)
+linted, every staged file is checked by ESLint (code rules and the folder
+structure), staged TypeScript is spell-checked, typecheck and naming checks run
+before commit, [Conventional Commits](https://www.conventionalcommits.org/)
 are enforced by commitlint, and all local checks and tests run before push.
 
 Use Node.js 22.18 or newer. Tests use Node's built-in `node:test` runner.
@@ -71,7 +72,7 @@ configuration, Markdown, JSON, JSONC and YAML. `npm run format` verifies the
 same scope in local CI and GitHub Actions. Markdown diagrams and intentional lint
 fixtures retain their exact spacing and are checked by the product linter instead.
 Embedded-language formatting is disabled so template-string content is not
-rewritten. Archived change records are historical and excluded from formatting.
+rewritten.
 
 ## Where changes belong
 

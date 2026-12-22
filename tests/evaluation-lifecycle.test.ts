@@ -23,7 +23,7 @@ const orders = [
 ] as const;
 
 function copiedRunner(value: unknown): value is Pick<typeof EvaluateModule, 'runEvaluation'> {
-  return isRecord(value) && typeof value['runEvaluation'] === 'function';
+  return isRecord(value) && typeof value.runEvaluation === 'function';
 }
 
 function copyEvaluator(copyRoot: string, variant: string): void {
@@ -45,7 +45,7 @@ function copyEvaluator(copyRoot: string, variant: string): void {
     const taskSource = fs.readFileSync(taskFile, 'utf8');
     fs.writeFileSync(
       taskFile,
-      taskSource.replace("prompt: task['prompt'],", "prompt: 'changed: ' + task['prompt'],"),
+      taskSource.replace('prompt: task.prompt,', "prompt: 'changed: ' + task.prompt,"),
     );
   }
 }
@@ -87,9 +87,9 @@ it('hashes extracted prompt builder changes in fake evaluation runs', async (t) 
   const changed = await runCopiedEvaluatorVariant(fx, 'changed');
   const manifests = [original.output, changed.output].map(
     (output) =>
-      parseJsonObject(fs.readFileSync(path.join(output, 'manifest.json'), 'utf8'))['runnerHash'],
+      parseJsonObject(fs.readFileSync(path.join(output, 'manifest.json'), 'utf8')).runnerHash,
   );
-  assert.notEqual(original.summary['promptHash'], changed.summary['promptHash']);
+  assert.notEqual(original.summary.promptHash, changed.summary.promptHash);
   assert.notEqual(manifests[0], manifests[1]);
 });
 
@@ -146,10 +146,10 @@ it('uses the fixed three-condition rotation and records the byte-exact evaluatio
   const fake = runnerForExec(() => ok(events()), calls);
   run(fx, (command, args, options) => {
     if (command === 'codex' && args[0] === 'exec') {
-      const home = options.env?.['HOME'];
+      const home = options.env?.HOME;
       assert.ok(home !== undefined);
       assert.equal(path.dirname(home), fx.temporaryRoot);
-      assert.equal(options.env?.['CODEX_HOME'], path.join(home, '.codex'));
+      assert.equal(options.env?.CODEX_HOME, path.join(home, '.codex'));
       homes.push(home);
     }
     return fake(command, args, options);

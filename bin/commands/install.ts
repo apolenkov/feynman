@@ -26,7 +26,7 @@ function withSessionHook(settings: ValidatedCodexConfig, command: string): Valid
     hooks: {
       ...hooks,
       SessionStart: [
-        ...(hooks['SessionStart'] ?? []),
+        ...(hooks.SessionStart ?? []),
         {
           matcher: 'startup|resume|compact|clear',
           hooks: [{ type: 'command', command, timeout: 5 }],
@@ -37,16 +37,16 @@ function withSessionHook(settings: ValidatedCodexConfig, command: string): Valid
 }
 
 function repairSessionHooks(config: ValidatedCodexConfig, command: string): ValidatedCodexConfig {
-  const groups = config.hooks?.['SessionStart'] ?? [];
+  const groups = config.hooks?.SessionStart ?? [];
   if (
-    !groups.some((group) => group.hooks.some((hook) => isSessionStartHookCommand(hook['command'])))
+    !groups.some((group) => group.hooks.some((hook) => isSessionStartHookCommand(hook.command)))
   ) {
     return withSessionHook(config, command);
   }
   const sessionStart = groups.map((group) => ({
     ...group,
     hooks: group.hooks.map((hook) =>
-      hook['command'] !== command && isSessionStartHookCommand(hook['command'])
+      hook.command !== command && isSessionStartHookCommand(hook.command)
         ? { ...hook, command }
         : hook,
     ),

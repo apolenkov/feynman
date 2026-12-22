@@ -26,6 +26,24 @@ and read-back workflow.
 - **WHEN** the Trigger tables are compared from `lite` through `ultra`
 - **THEN** each higher tier supports all Structures supported below it
 
+### Requirement: A supported Structure becomes one Primary Visual
+
+Each Intensity tier SHALL carry a Trigger table that maps its supported
+Structures to Visuals. Unless suppression or an explicit format request
+applies, the Contract SHALL direct a supported Structure to its mapped Visual.
+A response SHALL use at most one Primary Visual by default; coordinated panels
+count as one.
+
+#### Scenario: A sequence is drawn as its mapped Visual
+
+- **WHEN** the content of a response is a sequence of steps and no format is requested
+- **THEN** the active Trigger table maps it to an ASCII flow
+
+#### Scenario: Several Structures in one response
+
+- **WHEN** the content holds more than one supported Structure
+- **THEN** the response has one Primary Visual, which may contain coordinated panels
+
 ### Requirement: Scope and supplied relationships are extracted before drawing
 
 The Contract SHALL identify the question and scope, then extract every supplied

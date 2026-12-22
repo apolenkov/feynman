@@ -36,11 +36,11 @@ function renderDoctorReport(checks: readonly DoctorCheck[]): void {
 }
 
 function findSessionHookPath(settings: ValidatedCodexConfig): string | null {
-  const hook = (settings.hooks?.['SessionStart'] ?? [])
+  const hook = (settings.hooks?.SessionStart ?? [])
     .flatMap((group) => group.hooks)
-    .find((candidate) => isSessionStartHookCommand(candidate['command']));
+    .find((candidate) => isSessionStartHookCommand(candidate.command));
   if (!hook) return null;
-  const command = hook['command'];
+  const command = hook.command;
   if (typeof command !== 'string') return null;
   return (
     extractHookScriptPath(command, 'feynman-session-start.ts') ??
@@ -73,7 +73,7 @@ function stateDoctorChecks(
 ): readonly DoctorCheck[] {
   const state = readState(rootDir);
   const stateOk = state !== null && 'enabled' in state;
-  const enabled = state?.['enabled'] === true;
+  const enabled = state?.enabled === true;
   const recovery = fs.existsSync(statePath + '.bak')
     ? [
         {

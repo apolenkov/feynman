@@ -50,9 +50,9 @@ function readHookPreferences(statePath: string): unknown {
     const parsed: unknown = JSON.parse(fs.readFileSync(statePath, 'utf8'));
     return isRecord(parsed)
       ? {
-          enabled: parsed['enabled'],
-          intensity: parsed['intensity'],
-          output_style: parsed['output_style'],
+          enabled: parsed.enabled,
+          intensity: parsed.intensity,
+          output_style: parsed.output_style,
         }
       : null;
   } catch {

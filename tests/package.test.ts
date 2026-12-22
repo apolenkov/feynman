@@ -11,8 +11,8 @@ const PLUGIN_BRAND_COLOR = '#2563EB';
 
 test('package metadata: uses the public npm scope and TypeScript CLI entrypoints', () => {
   const pkg = readJson('package.json');
-  assert.equal(pkg['name'], '@albinocrabs/feynman');
-  assert.deepEqual(pkg['bin'], {
+  assert.equal(pkg.name, '@albinocrabs/feynman');
+  assert.deepEqual(pkg.bin, {
     feynman: 'bin/feynman.ts',
     'feynman-lint': 'bin/feynman-lint.ts',
   });
@@ -30,7 +30,7 @@ const EXPECTED_PACKAGE_FILES = [
 ];
 
 test('package metadata: publishes only Codex marketplace assets and user documentation', () => {
-  const files = readJson('package.json')['files'];
+  const files = readJson('package.json').files;
   assertUnknownArray(files);
   assert.ok(files.every((entry) => typeof entry === 'string'));
   for (const entry of EXPECTED_PACKAGE_FILES) {
@@ -53,19 +53,20 @@ test('package metadata: publishes only Codex marketplace assets and user documen
 });
 
 test('package metadata: keeps coverage focused on application files and enforces branch and function floors', () => {
-  const scripts = readJson('package.json')['scripts'];
+  const scripts = readJson('package.json').scripts;
   assertRecord(scripts);
-  const coverage = scripts['coverage'];
+  const coverage = scripts.coverage;
   assertString(coverage);
   // Only files listed in the standard's hash manifest may leave the measurement.
-  const standardFiles = readJson('standards/version.json')['files'];
+  const standardFiles = readJson('standards/version.json').files;
   assertRecord(standardFiles);
   const excluded = [...coverage.matchAll(/--test-coverage-exclude=(\S+)/g)].map(
     (match) => match[1],
   );
-  assert.deepEqual(excluded, ['tests/**', 'standards/eslint.ts', 'standards/test-syntax.ts']);
-  for (const file of ['eslint.ts', 'test-syntax.ts']) assertString(standardFiles[file]);
-  const ci = scripts['ci'];
+  const copied = ['eslint.ts', 'layout.ts', 'test-syntax.ts'];
+  assert.deepEqual(excluded, ['tests/**', ...copied.map((file) => `standards/${file}`)]);
+  for (const file of copied) assertString(standardFiles[file]);
+  const ci = scripts.ci;
   assertString(ci);
   assert.match(ci, /npm run standards:verify/);
   assert.match(coverage, /--test-coverage-branches=86/);
@@ -84,19 +85,19 @@ const EXPECTED_PLUGIN_KEYWORDS = [
 
 function assertPluginManifest(pkg: Record<string, unknown>): void {
   const manifest = readJson('plugins/feynman/.codex-plugin/plugin.json');
-  assert.equal(manifest['name'], 'feynman');
-  assert.equal(manifest['version'], pkg['version']);
-  assert.equal(manifest['hooks'], undefined);
-  assert.equal(manifest['mcpServers'], undefined);
-  assert.equal(manifest['apps'], undefined);
-  assert.equal(manifest['skills'], './skills/');
-  assert.match(String(manifest['description']), /visual architecture/i);
-  assert.deepEqual(manifest['keywords'], EXPECTED_PLUGIN_KEYWORDS);
-  const interfaceMeta = manifest['interface'];
+  assert.equal(manifest.name, 'feynman');
+  assert.equal(manifest.version, pkg.version);
+  assert.equal(manifest.hooks, undefined);
+  assert.equal(manifest.mcpServers, undefined);
+  assert.equal(manifest.apps, undefined);
+  assert.equal(manifest.skills, './skills/');
+  assert.match(String(manifest.description), /visual architecture/i);
+  assert.deepEqual(manifest.keywords, EXPECTED_PLUGIN_KEYWORDS);
+  const interfaceMeta = manifest.interface;
   assertRecord(interfaceMeta);
-  assert.equal(interfaceMeta['brandColor'], PLUGIN_BRAND_COLOR);
-  assert.deepEqual(interfaceMeta['capabilities'], ['Interactive']);
-  const prompts = interfaceMeta['defaultPrompt'];
+  assert.equal(interfaceMeta.brandColor, PLUGIN_BRAND_COLOR);
+  assert.deepEqual(interfaceMeta.capabilities, ['Interactive']);
+  const prompts = interfaceMeta.defaultPrompt;
   assertUnknownArray(prompts);
   assert.ok(prompts.every((prompt) => typeof prompt === 'string'));
   assert.ok(prompts.length > 0 && prompts.length <= 3);
@@ -121,8 +122,8 @@ function assertPluginSkillAndSettings(): void {
 test('package metadata: ships a native Codex marketplace plugin without hook declarations', () => {
   const pkg = readJson('package.json');
   const marketplace = readJson('.agents/plugins/marketplace.json');
-  assert.equal(marketplace['name'], 'feynman');
-  assert.deepEqual(marketplace['plugins'], [
+  assert.equal(marketplace.name, 'feynman');
+  assert.deepEqual(marketplace.plugins, [
     {
       name: 'feynman',
       source: { source: 'local', path: './plugins/feynman' },

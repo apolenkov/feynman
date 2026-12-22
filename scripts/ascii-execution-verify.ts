@@ -121,13 +121,13 @@ function isProvenHookEmission(
   expected: Readonly<{ output: string; hash: string; observedHash: string | null }>,
 ): boolean {
   return (
-    parsed['version'] === 1 &&
-    parsed['originalCommand'] === wrapper.originalCommand &&
-    parsed['exitCode'] === 0 &&
-    parsed['signal'] === null &&
-    parsed['relayError'] === null &&
-    parsed['stdout'] === expected.output &&
-    parsed['stdoutHash'] === expected.hash &&
+    parsed.version === 1 &&
+    parsed.originalCommand === wrapper.originalCommand &&
+    parsed.exitCode === 0 &&
+    parsed.signal === null &&
+    parsed.relayError === null &&
+    parsed.stdout === expected.output &&
+    parsed.stdoutHash === expected.hash &&
     expected.observedHash === expected.hash
   );
 }
@@ -137,7 +137,7 @@ function inspectCaptureObject(
   wrapper: HookWrapper,
   expectedOutput: string,
 ): Readonly<Record<string, unknown>> {
-  const stdout = parsed['stdout'];
+  const stdout = parsed.stdout;
   const expectedOutputHash = sha256(expectedOutput);
   const observedOutputHash = typeof stdout === 'string' ? sha256(stdout) : null;
   const emissionProven = isProvenHookEmission(parsed, wrapper, {
@@ -149,13 +149,13 @@ function inspectCaptureObject(
     observed: true,
     emissionProven,
     parseError: null,
-    version: parsed['version'],
-    originalCommandMatches: parsed['originalCommand'] === wrapper.originalCommand,
-    exitCode: parsed['exitCode'],
-    signal: parsed['signal'],
-    relayError: parsed['relayError'],
+    version: parsed.version,
+    originalCommandMatches: parsed.originalCommand === wrapper.originalCommand,
+    exitCode: parsed.exitCode,
+    signal: parsed.signal,
+    relayError: parsed.relayError,
     stdoutLength: typeof stdout === 'string' ? Buffer.byteLength(stdout) : null,
-    stdoutHash: parsed['stdoutHash'],
+    stdoutHash: parsed.stdoutHash,
     observedOutputHash,
     expectedOutputLength: Buffer.byteLength(expectedOutput),
     expectedOutputHash,
@@ -223,14 +223,14 @@ function evaluateHookEvidence(
     injectionAfter !== null &&
     injectionAfter > before.injectionBefore;
   const hookCapture = resolveHookCapture(call.arm, before);
-  const hookEmissionProven = !isHook || hookCapture?.['emissionProven'] === true;
+  const hookEmissionProven = !isHook || hookCapture?.emissionProven === true;
   return {
     injectionAfter,
     hookPreferencesAfter,
     hookPreferencesUnchanged,
     hookCounterAdvanced,
     hookCapture,
-    hookInvocationProven: !isHook || hookCounterAdvanced || hookCapture?.['observed'] === true,
+    hookInvocationProven: !isHook || hookCounterAdvanced || hookCapture?.observed === true,
     hookEmissionProven,
     hookDeliveryProven: hookEmissionProven,
   };

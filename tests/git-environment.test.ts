@@ -93,11 +93,11 @@ function restoreProcessEnv(original: Readonly<NodeJS.ProcessEnv>): void {
 function seedCallerGitEnv(root: string): string {
   execFileSync('git', ['init', '--quiet'], { cwd: root, env: gitFixtureEnvironment() });
   const gitDir = path.join(root, '.git');
-  process.env['GIT_DIR'] = gitDir;
-  process.env['GIT_CONFIG_GLOBAL'] = path.join(root, 'caller-config');
-  process.env['GIT_CONFIG_NOSYSTEM'] = '0';
-  process.env['FEYNMAN_GIT_ENVIRONMENT_TEST'] = 'caller';
-  delete process.env['GIT_TEST_SCOPE'];
+  process.env.GIT_DIR = gitDir;
+  process.env.GIT_CONFIG_GLOBAL = path.join(root, 'caller-config');
+  process.env.GIT_CONFIG_NOSYSTEM = '0';
+  process.env.FEYNMAN_GIT_ENVIRONMENT_TEST = 'caller';
+  delete process.env.GIT_TEST_SCOPE;
   return gitDir;
 }
 
@@ -113,8 +113,8 @@ for (const throws of [false, true]) {
     const failure = new Error('fixture callback failed');
     const operation = (): undefined => {
       assert.equal(readChildEnvironment(), '[null,"/dev/null","1","caller",null]');
-      process.env['FEYNMAN_GIT_ENVIRONMENT_TEST'] = 'callback';
-      process.env['GIT_TEST_SCOPE'] = 'callback';
+      process.env.FEYNMAN_GIT_ENVIRONMENT_TEST = 'callback';
+      process.env.GIT_TEST_SCOPE = 'callback';
       if (throws) throw failure;
     };
     if (throws) {

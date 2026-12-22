@@ -245,7 +245,7 @@ function runJudge(...args: string[]): void {
     stdio: 'pipe',
     env: {
       ...fixtureGitEnvironment(true),
-      PATH: `${stubBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
+      PATH: `${stubBin}${path.delimiter}${process.env.PATH ?? ''}`,
     },
   });
 }
@@ -267,9 +267,9 @@ function readConditionMap(
   return Object.fromEntries(
     Object.entries(value).map(([id, condition]) => {
       assert.ok(isRecord(condition));
-      assert.ok(condition['X'] === 'baseline' || condition['X'] === 'skill');
-      assert.ok(condition['Y'] === 'baseline' || condition['Y'] === 'skill');
-      return [id, { X: condition['X'], Y: condition['Y'] }];
+      assert.ok(condition.X === 'baseline' || condition.X === 'skill');
+      assert.ok(condition.Y === 'baseline' || condition.Y === 'skill');
+      return [id, { X: condition.X, Y: condition.Y }];
     }),
   );
 }
@@ -341,20 +341,18 @@ function assertPrepareGuardsAndPackets(): void {
 
 function assertPreparedPackets(): void {
   const uQuestion = readRecord(path.join(packets, 'judge-1', 'U07.json'));
-  const uTask = uQuestion['task'];
-  assert.ok(
-    isRecord(uTask) && isRecord(uTask['answerKey']) && Array.isArray(uTask['hiddenQuestions']),
-  );
-  assert.equal(uTask['answerKey']['question'], 'Synthetic question U07?');
-  assert.equal(uTask['hiddenQuestions'].length, 1);
+  const uTask = uQuestion.task;
+  assert.ok(isRecord(uTask) && isRecord(uTask.answerKey) && Array.isArray(uTask.hiddenQuestions));
+  assert.equal(uTask.answerKey.question, 'Synthetic question U07?');
+  assert.equal(uTask.hiddenQuestions.length, 1);
   const serialized = JSON.stringify(uQuestion);
   assert.equal(serialized.includes('synthetic-order-seed'), false);
   assert.equal(serialized.includes('baseline'), false);
   assert.equal(serialized.includes('skill'), false);
-  const conversionTask = readRecord(path.join(packets, 'judge-1', 'A13.json'))['task'];
-  assert.ok(isRecord(conversionTask) && Array.isArray(conversionTask['hiddenQuestions']));
-  assert.equal(conversionTask['answerKey'], null);
-  assert.equal(conversionTask['hiddenQuestions'].length, 1);
+  const conversionTask = readRecord(path.join(packets, 'judge-1', 'A13.json')).task;
+  assert.ok(isRecord(conversionTask) && Array.isArray(conversionTask.hiddenQuestions));
+  assert.equal(conversionTask.answerKey, null);
+  assert.equal(conversionTask.hiddenQuestions.length, 1);
   assert.equal(existsSync(path.join(packets, 'conditions.locked.json')), false);
   assert.equal(existsSync(path.join(packets, 'comparison-freeze.locked.json')), false);
 }
@@ -376,49 +374,45 @@ function assertFinishTamperGuards(): void {
 
   const wrongSeed: unknown = JSON.parse(originalConditions);
   assert.ok(isRecord(wrongSeed));
-  wrongSeed['seed'] = 'different-seed';
+  wrongSeed.seed = 'different-seed';
   writeFileSync(conditionPath, JSON.stringify(wrongSeed));
   assertFinishRejectedWithoutReport();
 
   const tampered: unknown = JSON.parse(originalConditions);
-  assert.ok(isRecord(tampered) && isRecord(tampered['mapping']));
-  const first = tampered['mapping']['U01'];
+  assert.ok(isRecord(tampered) && isRecord(tampered.mapping));
+  const first = tampered.mapping.U01;
   assert.ok(isRecord(first));
-  first['X'] = first['X'] === 'baseline' ? 'skill' : 'baseline';
+  first.X = first.X === 'baseline' ? 'skill' : 'baseline';
   writeFileSync(conditionPath, JSON.stringify(tampered));
   assertFinishRejectedWithoutReport();
   writeFileSync(conditionPath, originalConditions);
 }
 
 function assertFinalReport(report: Record<string, unknown>): void {
-  assert.equal(report['pass'], true, JSON.stringify(report));
-  assert.ok(
-    isRecord(report['totals']) &&
-      isRecord(report['totals']['U']) &&
-      isRecord(report['totals']['A']),
-  );
-  assert.deepEqual(report['totals']['U'], {
+  assert.equal(report.pass, true, JSON.stringify(report));
+  assert.ok(isRecord(report.totals) && isRecord(report.totals.U) && isRecord(report.totals.A));
+  assert.deepEqual(report.totals.U, {
     wins: 7,
     ties: 5,
     losses: 0,
     baselineReading: 48,
     skillReading: 76,
   });
-  assert.deepEqual(report['totals']['A'], {
+  assert.deepEqual(report.totals.A, {
     wins: 0,
     ties: 14,
     losses: 0,
     baselineReading: 56,
     skillReading: 56,
   });
-  assert.ok(isRecord(report['suppression']));
+  assert.ok(isRecord(report.suppression));
   assert.equal(
-    Object.values(report['suppression']).filter((item) => isRecord(item) && item['passes'] === true)
+    Object.values(report.suppression).filter((item) => isRecord(item) && item.passes === true)
       .length,
     8,
   );
-  assert.ok(isRecord(report['scoreFiles']));
-  assert.match(String(report['scoreFiles']['judge1']), /^[a-f0-9]{64}$/u);
+  assert.ok(isRecord(report.scoreFiles));
+  assert.match(String(report.scoreFiles.judge1), /^[a-f0-9]{64}$/u);
 }
 
 test('synthetic frozen run prepares two blind packets and enforces both judge locks', () => {
@@ -427,9 +421,7 @@ test('synthetic frozen run prepares two blind packets and enforces both judge lo
   assertPrepareGuardsAndPackets();
   assertPreparedPackets();
   const ids = [...unseenTasks().map((task) => task.id), ...asciiTasks().map((task) => task.id)];
-  const mapping = readConditionMap(
-    readRecord(path.join(state, 'conditions.locked.json'))['mapping'],
-  );
+  const mapping = readConditionMap(readRecord(path.join(state, 'conditions.locked.json')).mapping);
   mkdirSync(path.join(packets, 'judge-1'), { recursive: true });
   mkdirSync(path.join(packets, 'judge-2'), { recursive: true });
   writeFileSync(

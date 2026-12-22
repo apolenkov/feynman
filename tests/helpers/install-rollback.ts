@@ -83,7 +83,7 @@ export function runBash(
   const result = spawnSync('bash', [...scriptArgs], {
     encoding: 'utf8',
     cwd,
-    env: { PATH: process.env['PATH'], NO_COLOR: '1', ...env },
+    env: { PATH: process.env.PATH, NO_COLOR: '1', ...env },
   });
   return {
     stdout: result.stdout || '',
@@ -114,11 +114,11 @@ export function listFilesRecursive(dir: string, base = ''): string[] {
 
 function readGroupCommands(group: unknown): string[] {
   assertions.assertRecord(group);
-  const items = group['hooks'];
+  const items = group.hooks;
   assertions.assertUnknownArray(items);
   return items.map((item) => {
     assertions.assertRecord(item);
-    const command = item['command'];
+    const command = item.command;
     assertions.assertString(command);
     return command;
   });
@@ -128,7 +128,7 @@ export function collectHookCommands(
   settings: Record<string, unknown>,
   eventName: string,
 ): string[] {
-  const hooks = settings['hooks'];
+  const hooks = settings.hooks;
   if (hooks === undefined) return [];
   assertions.assertRecord(hooks);
   const groups = hooks[eventName];
@@ -303,11 +303,11 @@ export function assertPreservedCodexArtifacts(
   assert.equal(feynmanCommands.length, 1);
   assert.equal(sessionCommands.filter((cmd) => cmd === FOREIGN_STARTUP_COMMAND).length, 1);
   assert.deepEqual(collectHookCommands(parsed, 'Stop'), [FOREIGN_STOP_COMMAND]);
-  assert.deepEqual(parsed['custom'], { enabled: true, items: ['a', 'b'] });
+  assert.deepEqual(parsed.custom, { enabled: true, items: ['a', 'b'] });
 
   const savedState = assertions.parseJsonObject(fs.readFileSync(fixture.statePath, 'utf8'));
-  assert.equal(savedState['intensity'], 'lite');
-  assert.equal(savedState['output_style'], 'short');
+  assert.equal(savedState.intensity, 'lite');
+  assert.equal(savedState.output_style, 'short');
   assert.equal(fs.readFileSync(path.join(fixture.codexDir, '.feynman-active'), 'utf8'), 'lite');
 
   assertFilesUnchanged([

@@ -30,7 +30,5 @@
   "ignores": [
     // Product linter fixtures intentionally contain invalid Markdown diagrams.
     "tests/fixtures/",
-    // Archived OpenSpec change records are historical and not maintained as live Markdown.
-    "openspec/changes/archive/",
   ],
 }

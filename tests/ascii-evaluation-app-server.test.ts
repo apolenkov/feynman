@@ -61,7 +61,7 @@ function fakeCodexAppServer(mode: 'success' | 'malformed' = 'success'): {
   return {
     home,
     environment: {
-      PATH: `${home}:${process.env['PATH'] ?? ''}`,
+      PATH: `${home}:${process.env.PATH ?? ''}`,
       FAKE_CODEX_MODE: mode,
     },
     dispose: () => {

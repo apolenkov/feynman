@@ -46,17 +46,17 @@ export function updateHookState(codexHome: string, args: readonly string[]): voi
 export function wrappedHookCommand(codexHome: string): string {
   const parsed: unknown = JSON.parse(fs.readFileSync(path.join(codexHome, HOOKS_FILE), 'utf8'));
   assert.ok(isRecord(parsed));
-  const hooks = parsed['hooks'];
+  const hooks = parsed.hooks;
   assert.ok(isRecord(hooks));
-  const groups = hooks['SessionStart'];
+  const groups = hooks.SessionStart;
   assert.ok(Array.isArray(groups));
   const group: unknown = groups[0];
   assert.ok(isRecord(group));
-  const entries = group['hooks'];
+  const entries = group.hooks;
   assert.ok(Array.isArray(entries));
   const entry: unknown = entries[0];
   assert.ok(isRecord(entry));
-  const wrapped = entry['command'];
+  const wrapped = entry.command;
   assert.ok(typeof wrapped === 'string');
   return wrapped;
 }
@@ -76,7 +76,7 @@ export function selectedHookOutput(root: string, codexHome: string): string {
   assert.ok(isRecord(state));
   const rules = fs.readFileSync(path.join(root, 'rules', 'feynman-contract.md'), 'utf8');
   return applyOutputStyle(
-    readRulesForIntensity(rules, String(state['intensity'])),
-    state['output_style'],
+    readRulesForIntensity(rules, String(state.intensity)),
+    state.output_style,
   );
 }

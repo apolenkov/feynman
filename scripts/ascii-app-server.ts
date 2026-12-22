@@ -68,8 +68,8 @@ function handleDiscoveryLine(line: string, session: DiscoverySession): void {
   try {
     const message: unknown = JSON.parse(line);
     if (!isRecord(message)) return;
-    if (message['id'] === RPC_ID_INITIALIZE) session.sendSkillsRequest();
-    if (message['id'] === RPC_ID_FIRST_LIST) session.finishWithResult(message['result'] ?? null);
+    if (message.id === RPC_ID_INITIALIZE) session.sendSkillsRequest();
+    if (message.id === RPC_ID_FIRST_LIST) session.finishWithResult(message.result ?? null);
   } catch (error) {
     session.complete(1, `Invalid app-server JSON: ${errorMessage(error)}`);
   }
@@ -116,20 +116,20 @@ export async function discoverInstalledSkills(
 }
 
 export function listedHooks(value: unknown): readonly ListedHook[] {
-  if (!isRecord(value) || !Array.isArray(value['data'])) {
+  if (!isRecord(value) || !Array.isArray(value.data)) {
     throw new Error('hooks/list result is missing data');
   }
-  return value['data'].flatMap((entry): readonly ListedHook[] => {
-    if (!isRecord(entry) || !Array.isArray(entry['hooks'])) return [];
-    return entry['hooks'].flatMap((hook): readonly ListedHook[] =>
+  return value.data.flatMap((entry): readonly ListedHook[] => {
+    if (!isRecord(entry) || !Array.isArray(entry.hooks)) return [];
+    return entry.hooks.flatMap((hook): readonly ListedHook[] =>
       isRecord(hook)
         ? [
             {
-              key: hook['key'],
-              currentHash: hook['currentHash'],
-              command: hook['command'],
-              eventName: hook['eventName'],
-              trustStatus: hook['trustStatus'],
+              key: hook.key,
+              currentHash: hook.currentHash,
+              command: hook.command,
+              eventName: hook.eventName,
+              trustStatus: hook.trustStatus,
             },
           ]
         : [],
@@ -207,12 +207,12 @@ function dispatchTrustMessage(
   cwd: string,
   session: TrustSessionState,
 ): void {
-  if (message['error'] !== undefined) {
-    session.complete(1, `app-server RPC failed: ${JSON.stringify(message['error'])}`);
+  if (message.error !== undefined) {
+    session.complete(1, `app-server RPC failed: ${JSON.stringify(message.error)}`);
     return;
   }
-  if (typeof message['id'] !== 'number') return;
-  handleTrustStep(message['id'], message['result'] ?? null, { cwd, session });
+  if (typeof message.id !== 'number') return;
+  handleTrustStep(message.id, message.result ?? null, { cwd, session });
 }
 
 function handleTrustLine(line: string, cwd: string, session: TrustSessionState): void {

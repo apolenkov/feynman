@@ -102,7 +102,7 @@ function handleSmokeCliCommand(
   ctx: Readonly<{ home: string; codexHome: string; hookScript: string; hook: string }>,
   env: Readonly<NodeJS.ProcessEnv>,
 ) {
-  assert.equal(env['HOME'], ctx.home);
+  assert.equal(env.HOME, ctx.home);
   if (args[0] === 'version') return okResult(version);
   if (args[0] === 'doctor') return okResult('Status: OK');
   assert.deepEqual(args, ['install']);
@@ -127,15 +127,15 @@ function createSmokeConsumer(
     const hookScript = path.join(tmp, 'project', 'hooks', 'feynman-session-start.js');
     const hook = `FEYNMAN_HOME='${codexHome}' node '${hookScript}'`;
     if (command === 'npm') {
-      assert.equal(options.env['HOME'], path.join(tmp, 'npm-home'));
-      assert.equal(options.env['npm_config_ignore_scripts'], 'true');
+      assert.equal(options.env.HOME, path.join(tmp, 'npm-home'));
+      assert.equal(options.env.npm_config_ignore_scripts, 'true');
       return okResult();
     }
     if (args[0] === 'version' || args[0] === 'install' || args[0] === 'doctor') {
       return handleSmokeCliCommand(args, { home, codexHome, hookScript, hook }, options.env);
     }
     if (command !== hook) return okResult('{"issues":[]}');
-    assert.equal(options.env['HOME'], home);
+    assert.equal(options.env.HOME, home);
     assert.equal(options.shell, true);
     assert.equal(
       options.input,

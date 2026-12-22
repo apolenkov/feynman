@@ -29,24 +29,24 @@ function scoreRead(value: ArmScore): number {
 function checkFactKeys(value: unknown): readonly string[] {
   if (
     !Array.isArray(value) ||
-    value.some((fact) => !isRecord(fact) || typeof fact['id'] !== 'string')
+    value.some((fact) => !isRecord(fact) || typeof fact.id !== 'string')
   ) {
     throw new Error('Frozen task facts are malformed');
   }
-  return value.map((fact) => String(isRecord(fact) ? fact['id'] : ''));
+  return value.map((fact) => String(isRecord(fact) ? fact.id : ''));
 }
 
 function mappedLabels(value: unknown, taskId: string): Readonly<Record<Arm, Label>> {
   if (
     !isRecord(value) ||
-    !['baseline', 'skill'].includes(String(value['X'])) ||
-    !['baseline', 'skill'].includes(String(value['Y']))
+    !['baseline', 'skill'].includes(String(value.X)) ||
+    !['baseline', 'skill'].includes(String(value.Y))
   ) {
     throw new Error(`Invalid randomized label map for ${taskId}`);
   }
   return {
-    baseline: value['X'] === 'baseline' ? 'X' : 'Y',
-    skill: value['X'] === 'skill' ? 'X' : 'Y',
+    baseline: value.X === 'baseline' ? 'X' : 'Y',
+    skill: value.X === 'skill' ? 'X' : 'Y',
   };
 }
 
@@ -79,11 +79,11 @@ function scorePair(
   if (!scored) throw new Error(`Missing score for ${meta.taskId}`);
   const X = withWidthViolation(
     validateArmScore(scored.X, meta.factIds, meta.questionTask),
-    context.condition['widthViolationX'],
+    context.condition.widthViolationX,
   );
   const Y = withWidthViolation(
     validateArmScore(scored.Y, meta.factIds, meta.questionTask),
-    context.condition['widthViolationY'],
+    context.condition.widthViolationY,
   );
   return {
     outcome: outcome(context.labels.baseline === 'X' ? X : Y, context.labels.skill === 'X' ? X : Y),
@@ -164,12 +164,12 @@ function validateConditionEntry(entry: unknown, taskId: string, frozenSeed: stri
   const expectedOrder = deterministicOrder(frozenSeed, taskId);
   if (
     !isRecord(entry) ||
-    entry['taskId'] !== taskId ||
+    entry.taskId !== taskId ||
     labels.baseline === labels.skill ||
-    entry['X'] !== expectedOrder[0] ||
-    entry['Y'] !== expectedOrder[1] ||
-    typeof entry['widthViolationX'] !== 'boolean' ||
-    typeof entry['widthViolationY'] !== 'boolean'
+    entry.X !== expectedOrder[0] ||
+    entry.Y !== expectedOrder[1] ||
+    typeof entry.widthViolationX !== 'boolean' ||
+    typeof entry.widthViolationY !== 'boolean'
   )
     throw new Error(`Invalid randomized condition entry for ${taskId}`);
 }
@@ -179,14 +179,14 @@ function validateConditionMap(
   taskIds: readonly string[],
   frozen: Readonly<{ seed: string; sha256: string }>,
 ): Record<string, unknown> {
-  if (!isRecord(value) || !isRecord(value['mapping']) || typeof value['sha256'] !== 'string') {
+  if (!isRecord(value) || !isRecord(value.mapping) || typeof value.sha256 !== 'string') {
     throw new Error('Missing randomized condition lock');
   }
-  const mapping = value['mapping'];
+  const mapping = value.mapping;
   if (
-    value['sha256'] !== hash('sha256', JSON.stringify(mapping), 'hex') ||
-    value['seed'] !== frozen.seed ||
-    value['freezeHash'] !== frozen.sha256 ||
+    value.sha256 !== hash('sha256', JSON.stringify(mapping), 'hex') ||
+    value.seed !== frozen.seed ||
+    value.freezeHash !== frozen.sha256 ||
     JSON.stringify(Object.keys(mapping).toSorted()) !== JSON.stringify(taskIds.toSorted())
   )
     throw new Error('Condition lock digest or task set is invalid');
@@ -204,9 +204,9 @@ interface EvaluatedTask {
 function readFrozenTask(root: string, taskId: string): Record<string, unknown> {
   const fixturePath = taskId.startsWith('U') ? UNSEEN_FIXTURE_DIR : ASCII_FIXTURE_DIR;
   const fixture: unknown = JSON.parse(renderFixture(root, fixturePath));
-  if (!isRecord(fixture) || !Array.isArray(fixture['tasks']))
+  if (!isRecord(fixture) || !Array.isArray(fixture.tasks))
     throw new Error(`Invalid task fixture ${fixturePath}`);
-  const task = fixture['tasks'].filter(isRecord).find((entry) => entry['id'] === taskId);
+  const task = fixture.tasks.filter(isRecord).find((entry) => entry.id === taskId);
   if (!task) throw new Error(`Unknown task ${taskId}`);
   return task;
 }
@@ -220,10 +220,10 @@ function scoreTask(
   const condition = context.mapping[taskId];
   if (!isRecord(condition)) throw new Error(`Missing condition entry ${taskId}`);
   const labels = mappedLabels(condition, taskId);
-  const factIds = checkFactKeys(task['facts']);
-  if (!Array.isArray(task['questions'])) throw new Error(`Missing frozen questions for ${taskId}`);
-  const firstQuestion: unknown = task['questions'][0];
-  const questionTask = isRecord(firstQuestion) && firstQuestion['question'] === task['prompt'];
+  const factIds = checkFactKeys(task.facts);
+  if (!Array.isArray(task.questions)) throw new Error(`Missing frozen questions for ${taskId}`);
+  const firstQuestion: unknown = task.questions[0];
+  const questionTask = isRecord(firstQuestion) && firstQuestion.question === task.prompt;
   const judgeResults = context.locks.map((lock) =>
     scorePair(lock, { taskId, factIds, questionTask }, { labels, condition }),
   );

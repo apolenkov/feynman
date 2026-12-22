@@ -300,7 +300,7 @@ function handleReleaseInstall(
   failure: ReleaseFailure,
 ) {
   assert.deepEqual(args, ['install']);
-  const home = env['HOME'];
+  const home = env.HOME;
   if (home === undefined) throw new Error('HOME missing in install command');
   const settings = path.join(home, '.codex', 'hooks.json');
   assert.match(fs.readFileSync(settings, 'utf8'), /feynman-session-start\.ts/);

@@ -25,8 +25,8 @@ take precedence over automatic visual preferences. Definitions, greetings,
 recommendations, and question-backs ordinarily remain prose.
 
 **Visual** — the rendered form selected for a Structure: flow, tree, table,
-status marker, or frame. The smallest-sufficient ladder is:
-`prose < glyph < dot-leader < tree < table < frame`.
+status marker, or frame. The Trigger table of the active Intensity maps each
+Structure to its Visual.
 
 **Primary Visual** — the one Visual that carries a response's main Structure.
 At most one is used by default; coordinated panels may form a single Visual

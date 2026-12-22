@@ -197,20 +197,20 @@ function resolvePendingResponse(
   const waiter = pendingResponses.get(id);
   if (waiter === undefined) return;
   pendingResponses.delete(id);
-  const error = message['error'];
+  const error = message.error;
   if (error !== undefined) waiter.reject(new Error(JSON.stringify(error)));
-  else waiter.resolve(message['result']);
+  else waiter.resolve(message.result);
 }
 
 function dispatchMessageLine(runtime: ClientRuntime, line: string): void {
   if (!line.trim()) return;
   const message: unknown = JSON.parse(line);
   assertRecord(message, 'app-server message must be an object');
-  const id = message['id'];
+  const id = message.id;
   if (typeof id === 'number') resolvePendingResponse(runtime.pendingResponses, id, message);
-  const method = message['method'];
+  const method = message.method;
   if (typeof method === 'string') {
-    resolveNotificationWaiters(runtime, { method, params: message['params'] });
+    resolveNotificationWaiters(runtime, { method, params: message.params });
   }
 }
 
@@ -358,11 +358,11 @@ function property(record: Record<string, unknown>, key: string): unknown {
 
 function hookList(value: unknown): ListedHook[] {
   assertRecord(value);
-  const data = value['data'];
+  const data = value.data;
   assertUnknownArray(data);
   return data.flatMap((entry) => {
     assertRecord(entry);
-    const hooks = entry['hooks'];
+    const hooks = entry.hooks;
     assertUnknownArray(hooks);
     return hooks.map((hook) => {
       assertRecord(hook);
@@ -389,7 +389,7 @@ function installNativeMarketplacePlugin(tmpHome: string, codexHome: string): voi
     const installed = spawnSync('codex', args, {
       cwd: tmpHome,
       encoding: 'utf8',
-      env: { PATH: process.env['PATH'], HOME: tmpHome, CODEX_HOME: codexHome, NO_COLOR: '1' },
+      env: { PATH: process.env.PATH, HOME: tmpHome, CODEX_HOME: codexHome, NO_COLOR: '1' },
       timeout: 15_000,
     });
     assert.equal(installed.status, 0, installed.stderr);
@@ -398,18 +398,18 @@ function installNativeMarketplacePlugin(tmpHome: string, codexHome: string): voi
 
 function findFeynmanSkill(result: unknown): Record<string, unknown> {
   assertRecord(result);
-  const entries = result['data'];
+  const entries = result.data;
   assertUnknownArray(entries);
   const skills = entries.flatMap((entry) => {
     assertRecord(entry);
-    assert.deepEqual(entry['errors'], []);
-    const entrySkills = entry['skills'];
+    assert.deepEqual(entry.errors, []);
+    const entrySkills = entry.skills;
     assertUnknownArray(entrySkills);
     return entrySkills;
   });
   const skill = skills.find((entry) => {
     assertRecord(entry);
-    return entry['pluginId'] === 'feynman@feynman';
+    return entry.pluginId === 'feynman@feynman';
   });
   assertDefined(skill, 'installed plugin must be discoverable');
   assertRecord(skill);
@@ -417,9 +417,9 @@ function findFeynmanSkill(result: unknown): Record<string, unknown> {
 }
 
 function assertDiscoveredSkillFiles(skill: Record<string, unknown>, codexHome: string): void {
-  assert.equal(skill['name'], 'feynman:feynman');
-  assert.equal(skill['enabled'], true);
-  const skillPath = skill['path'];
+  assert.equal(skill.name, 'feynman:feynman');
+  assert.equal(skill.enabled, true);
+  const skillPath = skill.path;
   assertString(skillPath);
   assert.ok(skillPath.startsWith(fs.realpathSync(codexHome) + path.sep));
   assert.equal(
@@ -437,7 +437,7 @@ function assertDiscoveredSkillFiles(skill: Record<string, unknown>, codexHome: s
 
 test('Codex app-server hook visibility contract: installs the native marketplace plugin and discovers its skill without CLI bootstrap', async (t) => {
   if (!(await codexAppServerReachable())) {
-    assert.notEqual(process.env['CI'], 'true', 'A responsive Codex app-server is required in CI');
+    assert.notEqual(process.env.CI, 'true', 'A responsive Codex app-server is required in CI');
     t.skip('codex app-server unavailable; native discovery is unverified');
     return;
   }
@@ -473,9 +473,9 @@ async function triggerHookProbeTurn(client: CodexAppServerClient): Promise<void>
     sandbox: 'danger-full-access',
   });
   assertRecord(started);
-  const thread = started['thread'];
+  const thread = started.thread;
   assertRecord(thread);
-  const threadId = thread['id'];
+  const threadId = thread.id;
   assertString(threadId);
   await client.request('turn/start', {
     threadId,
@@ -485,18 +485,18 @@ async function triggerHookProbeTurn(client: CodexAppServerClient): Promise<void>
 
 function assertHookCompletedHasDiagramTokens(completed: unknown): void {
   assertRecord(completed);
-  const run = completed['run'];
+  const run = completed.run;
   assertRecord(run);
-  assert.equal(run['status'], 'completed');
-  assert.equal(run['handlerType'], 'command');
-  const runEntries = run['entries'];
+  assert.equal(run.status, 'completed');
+  assert.equal(run.handlerType, 'command');
+  const runEntries = run.entries;
   assertUnknownArray(runEntries);
   assert.ok(
     runEntries.some((entry) => {
       assertRecord(entry);
-      const text = entry['text'];
+      const text = entry.text;
       return (
-        entry['kind'] === 'context' &&
+        entry.kind === 'context' &&
         typeof text === 'string' &&
         /<triggers>|<contract>|→|├──/.test(text)
       );
@@ -507,7 +507,7 @@ function assertHookCompletedHasDiagramTokens(completed: unknown): void {
 
 test('Codex app-server hook visibility contract: exposes Feynman SessionStart output as hook context entries', async (t) => {
   if (!(await codexAppServerReachable())) {
-    assert.notEqual(process.env['CI'], 'true', 'A responsive Codex app-server is required in CI');
+    assert.notEqual(process.env.CI, 'true', 'A responsive Codex app-server is required in CI');
     t.skip('codex app-server did not respond within probe timeout — server unavailable');
     return;
   }

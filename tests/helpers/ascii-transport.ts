@@ -139,7 +139,7 @@ function handleNodeCommand(
   env: Readonly<NodeJS.ProcessEnv> | undefined,
   state: TransportState,
 ): EvaluationCommandResult | undefined {
-  const codexHome = env?.['CODEX_HOME'];
+  const codexHome = env?.CODEX_HOME;
   if (args.at(-1) === 'install') return handleHookInstallCommand(args, codexHome);
   if (!args.includes('state')) return undefined;
   if (state.options.settingFailureAfterCalls === state.execCalls()) {
@@ -159,7 +159,7 @@ function recordHookRun(
   const counter = path.join(codexHome, '.feynman', 'injections');
   const before = fs.existsSync(counter) ? Number(fs.readFileSync(counter, 'utf8')) : 0;
   write(counter, `${String(before + 1)}\n`);
-  const capturePath = env?.['FEYNMAN_EVAL_CAPTURE'];
+  const capturePath = env?.FEYNMAN_EVAL_CAPTURE;
   assert.ok(typeof capturePath === 'string');
   const captureFailed = state.options.hookCaptureFailure === true;
   const stdout = captureFailed ? 'partial' : selectedHookOutput(state.fx.root, codexHome);
@@ -274,7 +274,7 @@ function handleCodexExec(
   if (state.options.modelFailure === true) {
     return { status: 1, signal: null, stdout: modelEvents(), stderr: 'synthetic model failure\n' };
   }
-  const codexHome = commandOptions.env?.['CODEX_HOME'];
+  const codexHome = commandOptions.env?.CODEX_HOME;
   assert.ok(typeof codexHome === 'string');
   return ok(buildExecModelOutput({ codexHome, commandOptions, prompt }, state));
 }
@@ -340,7 +340,7 @@ function copySkillCacheFiles(root: string, cacheRoot: string): string {
 
 function createDiscoverRunner(fx: TestFixture): SkillDiscoveryRunner {
   return (environment) => {
-    const codexHome = environment['CODEX_HOME'];
+    const codexHome = environment.CODEX_HOME;
     assert.ok(typeof codexHome === 'string');
     const installed = copySkillCacheFiles(fx.root, path.join(codexHome, ...SKILL_CACHE_SEGMENTS));
     const skill = {
@@ -379,7 +379,7 @@ function hookTrustPayload(command: string, trustStatus: 'trusted' | 'untrusted')
 function createTrustRunner(state: TransportState): HookTrustRunner {
   return (environment) => {
     state.recordTrustCall();
-    const codexHome = environment['CODEX_HOME'];
+    const codexHome = environment.CODEX_HOME;
     assert.ok(typeof codexHome === 'string');
     const command = wrappedHookCommand(codexHome);
     const initial = hookTrustPayload(command, 'untrusted');
@@ -495,9 +495,9 @@ export const EXPECTED_SAMPLE_PROBE = {
 };
 
 export function assertPendingAcceptance(manifest: Record<string, unknown>): void {
-  assert.equal(manifest['generationComplete'], true);
-  assert.equal(manifest['acceptanceComplete'], false);
-  assert.deepEqual(manifest['acceptanceEvidence'], {
+  assert.equal(manifest.generationComplete, true);
+  assert.equal(manifest.acceptanceComplete, false);
+  assert.deepEqual(manifest.acceptanceEvidence, {
     externalBlindReview: 'missing',
     externalToolReview: 'missing',
   });

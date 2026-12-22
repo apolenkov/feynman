@@ -17,6 +17,11 @@ and a human-readable error.
 - **WHEN** an install command runs on Node.js below 22.18
 - **THEN** it exits with status 1 and reports `Node.js >=22.18 required`
 
+#### Scenario: Node is not installed
+
+- **WHEN** `install.sh` runs and no `node` binary is on `PATH`
+- **THEN** it exits with status 1 and reports `node not found`
+
 ### Requirement: install registers the Codex SessionStart hook
 
 The `install` command SHALL register an idempotent `SessionStart` hook in
@@ -32,6 +37,11 @@ The `install` command SHALL register an idempotent `SessionStart` hook in
 
 - **WHEN** `feynman install` runs with an existing feynman registration
 - **THEN** the hook is not duplicated and the command exits successfully
+
+#### Scenario: forced install
+
+- **WHEN** `feynman install --force` runs with an existing feynman registration
+- **THEN** the old feynman entries are removed and one new `SessionStart` entry is registered
 
 #### Scenario: literal filesystem paths
 
@@ -169,7 +179,8 @@ symlinked destinations and ancestors of the current worktree, home or runtime.
 
 ### Requirement: the published package has no runtime dependencies
 
-Install, doctor, and uninstall SHALL use only Node.js built-ins. Development
+Install, doctor, and uninstall SHALL use only Node.js built-ins and SHALL edit
+Codex settings in-process, without running an external command. Development
 may run TypeScript directly on Node.js 22.18+; the published package SHALL ship
 compiled JavaScript and SHALL declare an empty `dependencies` object.
 

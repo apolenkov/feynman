@@ -89,20 +89,19 @@ export function parseJsonLines(
 }
 
 function recordTypeLabel(entry: Readonly<Record<string, unknown>>): string {
-  return typeof entry['type'] === 'string' ? entry['type'] : 'unknown';
+  return typeof entry.type === 'string' ? entry.type : 'unknown';
 }
 
 function extractCommandExecutions(
   items: readonly Readonly<Record<string, unknown>>[],
 ): readonly CommandExecutionSummary[] {
   return items
-    .filter((item) => item['type'] === 'command_execution')
+    .filter((item) => item.type === 'command_execution')
     .map((item) => ({
-      command: typeof item['command'] === 'string' ? item['command'] : '',
-      aggregatedOutput:
-        typeof item['aggregated_output'] === 'string' ? item['aggregated_output'] : null,
-      exitCode: typeof item['exit_code'] === 'number' ? item['exit_code'] : null,
-      status: typeof item['status'] === 'string' ? item['status'] : null,
+      command: typeof item.command === 'string' ? item.command : '',
+      aggregatedOutput: typeof item.aggregated_output === 'string' ? item.aggregated_output : null,
+      exitCode: typeof item.exit_code === 'number' ? item.exit_code : null,
+      status: typeof item.status === 'string' ? item.status : null,
     }));
 }
 
@@ -140,8 +139,8 @@ function eventItemsByTypes(
   types: readonly string[],
 ): readonly Readonly<Record<string, unknown>>[] {
   return records
-    .filter((event) => typeof event['type'] === 'string' && types.includes(event['type']))
-    .map((event) => event['item'])
+    .filter((event) => typeof event.type === 'string' && types.includes(event.type))
+    .map((event) => event.item)
     .filter(isRecord);
 }
 
@@ -154,10 +153,10 @@ export function eventSummary(events: readonly unknown[]): EventSummary {
   const commandExecutions = extractCommandExecutions(items);
   const answer =
     items
-      .filter((item) => item['type'] === 'agent_message')
-      .map((item) => (typeof item['text'] === 'string' ? item['text'] : ''))
+      .filter((item) => item.type === 'agent_message')
+      .map((item) => (typeof item.text === 'string' ? item.text : ''))
       .at(-1) ?? '';
-  const completion = records.find((event) => event['type'] === 'turn.completed');
+  const completion = records.find((event) => event.type === 'turn.completed');
   return {
     eventTypes,
     itemTypes,
@@ -165,7 +164,7 @@ export function eventSummary(events: readonly unknown[]): EventSummary {
     commands: commandExecutions.map((execution) => execution.command),
     commandExecutions,
     answer,
-    usage: completion?.['usage'] ?? 'unavailable',
+    usage: completion?.usage ?? 'unavailable',
     completed: completion !== undefined,
     ...hookLifecycleFlags(eventTypes, itemTypes),
   };
@@ -176,8 +175,8 @@ function readStateJsonInjections(codexHome: string): number | null {
     const state: unknown = JSON.parse(
       fs.readFileSync(path.join(codexHome, '.feynman', 'state.json'), 'utf8'),
     );
-    if (!isRecord(state) || typeof state['injections'] !== 'number') return null;
-    return Number.isSafeInteger(state['injections']) ? state['injections'] : null;
+    if (!isRecord(state) || typeof state.injections !== 'number') return null;
+    return Number.isSafeInteger(state.injections) ? state.injections : null;
   } catch {
     return null;
   }

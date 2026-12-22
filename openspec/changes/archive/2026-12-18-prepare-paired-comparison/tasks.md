@@ -1,3 +1,0 @@
-- [x] Freeze evals/unseen-tasks.json and its checksum after independent sentence review.
-- [x] Prepare freeze and judging tools under scripts/ and operator instructions under evals/.
-- [x] Exercise the comparison tools with synthetic evidence, run one baseline-only generation on a synthetic placeholder U01 (not a frozen task and no skill), and run repository CI.

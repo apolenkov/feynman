@@ -23,15 +23,15 @@ export type ValidatedCodexConfig = Readonly<
 function validSettings(value: unknown): value is ValidatedCodexConfig {
   if (!isRecord(value)) return false;
   if (!('hooks' in value)) return true;
-  if (!isRecord(value['hooks'])) return false;
-  return Object.values(value['hooks']).every(
+  if (!isRecord(value.hooks)) return false;
+  return Object.values(value.hooks).every(
     (groups: unknown) =>
       Array.isArray(groups) &&
       groups.every(
         (group: unknown) =>
           isRecord(group) &&
-          Array.isArray(group['hooks']) &&
-          group['hooks'].every((hook: unknown) => isRecord(hook)),
+          Array.isArray(group.hooks) &&
+          group.hooks.every((hook: unknown) => isRecord(hook)),
       ),
   );
 }
@@ -154,8 +154,8 @@ export function isSessionStartHookCommand(command: unknown): boolean {
 }
 
 export function hasCurrentFeynmanHook(settings: ValidatedCodexConfig, command: string): boolean {
-  const installed = (settings.hooks?.['SessionStart'] ?? [])
-    .flatMap((group) => group.hooks.map((hook) => hook['command']))
+  const installed = (settings.hooks?.SessionStart ?? [])
+    .flatMap((group) => group.hooks.map((hook) => hook.command))
     .filter(isSessionStartHookCommand);
   return installed.length > 0 && installed.every((entry) => entry === command);
 }
@@ -166,7 +166,7 @@ export function hasAnyFeynmanHook(settings: ValidatedCodexConfig): boolean {
   return ['SessionStart', 'UserPromptSubmit', 'Stop'].some((eventName) =>
     (hooks[eventName] ?? []).some((group) =>
       group.hooks.some(
-        (hook) => typeof hook['command'] === 'string' && isFeynmanHookCommand(hook['command']),
+        (hook) => typeof hook.command === 'string' && isFeynmanHookCommand(hook.command),
       ),
     ),
   );
@@ -298,7 +298,7 @@ const FEYNMAN_HOOK_EVENTS = new Set(['SessionStart', 'UserPromptSubmit', 'Stop']
 function removeFeynmanGroups(groups: readonly ValidatedHookGroup[]): readonly ValidatedHookGroup[] {
   return groups.flatMap((group) => {
     const hooks = group.hooks.filter(
-      (hook) => !(typeof hook['command'] === 'string' && isFeynmanHookCommand(hook['command'])),
+      (hook) => !(typeof hook.command === 'string' && isFeynmanHookCommand(hook.command)),
     );
     if (hooks.length === group.hooks.length) return [group];
     return hooks.length === 0 ? [] : [{ ...group, hooks }];

@@ -69,10 +69,10 @@ function fixtureText(tasks: readonly FixtureTask[]): string {
 function isFixtureFact(value: unknown): value is Readonly<UnseenFact> {
   return (
     isRecord(value) &&
-    typeof value['id'] === 'string' &&
-    /^F[1-9][0-9]*$/u.test(value['id']) &&
-    typeof value['text'] === 'string' &&
-    value['text'].length > 0
+    typeof value.id === 'string' &&
+    /^F[1-9][0-9]*$/u.test(value.id) &&
+    typeof value.text === 'string' &&
+    value.text.length > 0
   );
 }
 
@@ -81,10 +81,10 @@ function isFixtureQuestion(
 ): value is Readonly<{ question: string; answer: string }> {
   return (
     isRecord(value) &&
-    typeof value['question'] === 'string' &&
-    value['question'].length > 0 &&
-    typeof value['answer'] === 'string' &&
-    value['answer'].length > 0
+    typeof value.question === 'string' &&
+    value.question.length > 0 &&
+    typeof value.answer === 'string' &&
+    value.answer.length > 0
   );
 }
 
@@ -94,13 +94,13 @@ function isUnknownArray(value: unknown): value is readonly unknown[] {
 
 function isFixtureTask(value: unknown): value is FixtureTask {
   if (!isRecord(value)) return false;
-  const facts = value['facts'];
-  const questions = value['questions'];
+  const facts = value.facts;
+  const questions = value.questions;
   return (
-    typeof value['id'] === 'string' &&
-    typeof value['prompt'] === 'string' &&
-    typeof value['source'] === 'string' &&
-    typeof value['maxColumns'] === 'number' &&
+    typeof value.id === 'string' &&
+    typeof value.prompt === 'string' &&
+    typeof value.source === 'string' &&
+    typeof value.maxColumns === 'number' &&
     isUnknownArray(facts) &&
     facts.every(isFixtureFact) &&
     isUnknownArray(questions) &&
@@ -110,7 +110,7 @@ function isFixtureTask(value: unknown): value is FixtureTask {
 
 function firstTwelveTasks(value: unknown): readonly unknown[] {
   if (!isRecord(value)) throw new Error('Invalid real ASCII fixture');
-  const tasks = value['tasks'];
+  const tasks = value.tasks;
   if (!isUnknownArray(tasks)) throw new Error('Invalid real ASCII fixture');
   return tasks.slice(0, 12);
 }

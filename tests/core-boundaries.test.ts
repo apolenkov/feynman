@@ -74,7 +74,7 @@ test('core ownership boundaries: permits runner-owned registration but rejects f
   const eslint = new ESLint();
   const filePath = 'tests/core-boundaries.test.ts';
   const registration = await eslint.lintText(
-    "import assert from 'node:assert/strict';\nimport { test as spec } from 'node:test';\nspec('case', () => { assert.equal(1, 1); });",
+    "import assert from 'node:assert/strict';\nimport { test as spec } from 'node:test';\nspec('case', () => { assert.ok(process.version); });",
     { filePath },
   );
   assert.deepEqual(
@@ -97,10 +97,10 @@ test('core ownership boundaries: accepts every published package identifier with
     fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
   );
   assertRecord(pkg);
-  assertString(pkg['name']);
-  assertUnknownArray(pkg['keywords']);
-  assertRecord(pkg['bin']);
-  for (const token of [pkg['name'], ...pkg['keywords'], ...Object.keys(pkg['bin'])]) {
+  assertString(pkg.name);
+  assertUnknownArray(pkg.keywords);
+  assertRecord(pkg.bin);
+  for (const token of [pkg.name, ...pkg.keywords, ...Object.keys(pkg.bin)]) {
     assertString(token);
     assert.deepEqual(L10_mixed_script(token), [], token);
   }

@@ -37,9 +37,9 @@ function runtimeFiles(rel: string): string[] {
 
 test('Codex-only package contract: does not publish legacy adapter metadata', () => {
   const pkg = parseJsonObject(read('package.json'));
-  const description = pkg['description'];
-  const keywords = pkg['keywords'];
-  const files = pkg['files'];
+  const description = pkg.description;
+  const keywords = pkg.keywords;
+  const files = pkg.files;
   assertString(description);
   assertUnknownArray(keywords);
   assert.ok(keywords.every((value) => typeof value === 'string'));
@@ -65,9 +65,9 @@ test('Codex-only package contract: keeps release verification on the Codex runti
 
 test('Codex-only package contract: publishes the built tarball through an explicit local path', () => {
   const pkg = parseJsonObject(read('package.json'));
-  const scripts = pkg['scripts'];
+  const scripts = pkg.scripts;
   assertRecord(scripts);
-  const release = scripts['release'];
+  const release = scripts.release;
   assertString(release);
   const localTarball = 'npm publish "./$(cat dist/TARBALL.txt)"';
   assert.ok(release.includes(localTarball));
@@ -99,30 +99,30 @@ test('Codex-only package contract: uses npm Trusted Publishing instead of a long
 
 test('Codex-only package contract: publishes the native Codex marketplace entry', () => {
   const marketplace = parseJsonObject(read('.agents/plugins/marketplace.json'));
-  const plugins = marketplace['plugins'];
+  const plugins = marketplace.plugins;
   assertUnknownArray(plugins);
   assert.deepEqual(
     plugins.map((plugin) => {
       assertRecord(plugin);
-      const source = plugin['source'];
+      const source = plugin.source;
       assertRecord(source);
-      const pluginPath = source['path'];
+      const pluginPath = source.path;
       assertString(pluginPath);
       return pluginPath;
     }),
     ['./plugins/feynman'],
   );
   const manifest = parseJsonObject(read('plugins/feynman/.codex-plugin/plugin.json'));
-  assert.equal(manifest['skills'], './skills/');
-  assert.equal(manifest['hooks'], undefined);
+  assert.equal(manifest.skills, './skills/');
+  assert.equal(manifest.hooks, undefined);
 });
 
 test('Codex-only package contract: publishes a skill-only Claude Code plugin from the same root', () => {
   const marketplace = parseJsonObject(read('.claude-plugin/marketplace.json'));
-  assert.equal(marketplace['name'], 'feynman');
-  assert.deepEqual(marketplace['plugins'], [{ name: 'feynman', source: './plugins/feynman' }]);
+  assert.equal(marketplace.name, 'feynman');
+  assert.deepEqual(marketplace.plugins, [{ name: 'feynman', source: './plugins/feynman' }]);
   const manifest = parseJsonObject(read('plugins/feynman/.claude-plugin/plugin.json'));
-  assert.equal(manifest['name'], 'feynman');
+  assert.equal(manifest.name, 'feynman');
   for (const field of ['skills', 'commands', 'hooks', 'mcpServers', 'dependencies']) {
     assert.equal(manifest[field], undefined);
   }

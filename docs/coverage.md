@@ -11,10 +11,10 @@ The gate also requires a coverage record for every first-party TypeScript file
 under `bin/`, `hooks/`, `lib/` and `scripts/`, plus the executable
 `eslint.config.ts`. Missing sources and arbitrary records outside that inventory
 fail acceptance. Tests are excluded from the production measurement,
-as are `standards/eslint.ts` and `standards/test-syntax.ts`: they are copies
-checked by hash, and their own tests live with the shared standard. New
-production TypeScript files join the inventory automatically; there are no
-unmeasured production-file exceptions.
+as are `standards/eslint.ts`, `standards/layout.ts` and
+`standards/test-syntax.ts`: they are copies checked by hash, and their own tests
+live with the shared standard. New production TypeScript files join the
+inventory automatically; there are no unmeasured production-file exceptions.
 
 The configuration file has an explicit inventory entry, so its lines stay in the
 denominator even when they are fully covered. To list the
