@@ -29,8 +29,8 @@ three earlier controlled comparisons with ordinary Codex answers, the skill won 
 new tasks and tied 12; the hook won 0, tied 10 and lost 2. Both failed the
 acceptance gates. Over the three runs the skill's answers had 6 material
 factual errors (3, 3 and 0 by run; the ordinary answers had errors too, 4 in the
-latest run) and 4 explicit instruction violations. Two model reviewers graded
-the answers; in the latest run they gave the ordinary answers the top
+third run) and 4 explicit instruction violations. Two model reviewers graded
+the answers; in the third run they gave the ordinary answers the top
 comprehension and readability score on all 12 new tasks, so no strict win was
 possible there. See the [evaluation report](docs/evaluation-3ab9de4.md) and an
 illustrative question answered [without and with the skill](examples/service-migration.md).
