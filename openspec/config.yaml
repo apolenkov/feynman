@@ -11,8 +11,8 @@ context: |
     - Decisions and toolchain constraints → docs/adr/
     - Active requirements → openspec/specs/
 
-  `npm run lint:diagrams` is the product Visual linter; `npm run eslint` is the
-  TypeScript linter. Tests use Node's built-in node:test runner. The supported
+  `npm run lint:diagrams` is the product Visual linter; `npm run eslint` lints
+  TypeScript code and checks the folder of every file. Tests use Node's built-in node:test runner. The supported
   runtime is Node.js 22.18 or newer and the published package has zero runtime
   dependencies.
 
