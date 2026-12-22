@@ -129,7 +129,7 @@ Repository maintenance tools SHALL inspect metadata and read content through the
 
 #### Scenario: Source exceeds its read limit
 
-- **WHEN** a factory input exceeds its limit at open time or during reading
+- **WHEN** an input exceeds its limit at open time or during reading
 - **THEN** the reader refuses the input and closes the descriptor
 
 ### Requirement: Review growth of implementation units

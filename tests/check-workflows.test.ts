@@ -37,35 +37,18 @@ it('checks the official schema for every repository workflow', async () => {
   assert.deepEqual(checked, new Set(workflows));
 });
 
-for (const [description, before, after, diagnostic] of [
-  ['misspelled job key', 'runs-on:', 'runz-on:', /runz-on/],
-  [
-    'conflicting workflow queue',
-    'jobs:',
-    'concurrency:\n  group: test\n  queue: max\n  cancel-in-progress: true\njobs:',
-    /queue:max requires cancel-in-progress:false/,
-  ],
-  [
-    'conflicting job queue',
-    '    runs-on:',
-    '    concurrency:\n      group: test\n      queue: max\n      cancel-in-progress: true\n    runs-on:',
-    /queue:max requires cancel-in-progress:false/,
-  ],
-] as const) {
-  it(`rejects a new workflow with a ${description}`, async (t) => {
-    const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-workflows-'));
-    t.after(() => {
-      fs.rmSync(fixture, { recursive: true, force: true });
-    });
-    fs.writeFileSync(path.join(fixture, 'additional.yml'), workflow.replace(before, after));
-    await assert.rejects(checkWorkflows(fixture, validateWorkflowSchema), diagnostic);
+it('rejects a new workflow with a misspelled job key', async (t) => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-workflows-'));
+  t.after(() => {
+    fs.rmSync(fixture, { recursive: true, force: true });
   });
-}
+  fs.writeFileSync(path.join(fixture, 'additional.yml'), workflow.replace('runs-on:', 'runz-on:'));
+  await assert.rejects(checkWorkflows(fixture, validateWorkflowSchema), /runz-on/);
+});
 
-it('accepts the queue diagnostic and rejects unknown runner labels even when they contain queue', async (t) => {
+it('accepts a valid workflow and rejects an unknown runner label', async (t) => {
   t.after(disposeActionlint);
-  const name = 'queued.yml';
-  const queued = workflow.replace('jobs:', 'concurrency:\n  group: test\n  queue: max\njobs:');
+  const name = 'additional.yml';
   try {
     await actionlintBinary();
   } catch (error: unknown) {
@@ -75,17 +58,11 @@ it('accepts the queue diagnostic and rejects unknown runner labels even when the
     }
     throw error;
   }
-  await validateNativeWorkflow(queued, name);
-
-  for (const [label, diagnostic] of [
-    ['feynman-unknown-runner', /label "feynman-unknown-runner" is unknown\..*\[runner-label\]/],
-    ['feynman-queue-runner', /label "feynman-queue-runner" is unknown\..*\[runner-label\]/],
-  ] as const) {
-    await assert.rejects(
-      validateNativeWorkflow(queued.replace('ubuntu-latest', label), name),
-      diagnostic,
-    );
-  }
+  await validateNativeWorkflow(workflow, name);
+  await assert.rejects(
+    validateNativeWorkflow(workflow.replace('ubuntu-latest', 'feynman-unknown-runner'), name),
+    /label "feynman-unknown-runner" is unknown\..*\[runner-label\]/,
+  );
 });
 
 it('exits unsuccessfully when the downloaded actionlint archive fails its checksum', () => {

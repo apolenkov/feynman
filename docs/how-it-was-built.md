@@ -18,12 +18,15 @@ of the project:
   client runtimes; [ADR 0008](adr/0008-portable-native-skill.md) kept one
   skill for Codex, Claude Code and compatible agents and left the CLI and hook
   Codex-only.
-- [ADR 0007](adr/0007-disabled-issue-driven-night-factory.md) records an
-  automated repair pipeline that was built with activation switched off. Its
-  first manual scan in October failed closed and was fixed (`6e9cc7d`). After
-  the repository was recreated on 2026-11-19, the nightly run failed from
-  2026-11-20 because its pinned commit SHAs returned 404, and the schedule was
-  disabled on 2026-11-22. On 2026-11-25 the pipeline was removed from the repository (commit `407cd8b`) instead of being repaired.
+
+An automated repair pipeline was built with activation switched off and later
+removed. Its first manual scan in October failed closed and was fixed
+(`6e9cc7d`). After the repository was recreated on 2026-11-19, the nightly run
+failed from 2026-11-20 because its pinned commit SHAs returned 404, and the
+schedule was disabled on 2026-11-22. On 2026-11-25 the pipeline was removed
+instead of being repaired, together with its rules, in commit
+[`407cd8b`](https://github.com/apolenkov/feynman/commit/407cd8bd01d85a379bbcfff6e26b8134f3774fe4);
+its decision was ADR 0007, and that number is not reused.
 
 Four controlled comparisons with and without the skill did not pass their
 acceptance gates. Their reports stay published with those results:
