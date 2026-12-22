@@ -4,8 +4,15 @@
 
 This acceptance contract was established before the quality refactor, against
 baseline `3d470161b5709da6cad764b23f9e10ae734b14df`. It includes the user's
-clarifications: prove usefulness and reconsider the delivery form. Research
-sources and applicability decisions belong in `docs/quality-research.md`.
+clarifications: prove usefulness and reconsider the delivery form.
+[ADR-0008](../../../docs/adr/0008-portable-native-skill.md) compares the delivery
+forms for Q01 with their sources. Q13 follows the
+[OpenSSF Scorecard checks](https://github.com/ossf/scorecard/blob/main/docs/checks.md),
+the [GitHub Actions security guide](https://docs.github.com/en/actions/reference/security/secure-use),
+[npm ci](https://docs.npmjs.com/cli/commands/npm-ci/) and
+[npm provenance](https://docs.npmjs.com/generating-provenance-statements/).
+Scorecard is a checklist here, not a certificate: checks that need GitHub or npm
+account state stay unverified until read there.
 The 2026-09-05 user-requested implementation re-audit adds the binding
 [S01–S09 strict-code contract](strict-code.md), including exact lint presets,
 immutable command decisions and individually justified local mutation.
