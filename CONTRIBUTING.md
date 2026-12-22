@@ -112,7 +112,10 @@ precise, and within the per-Intensity size budget. Use the terms in
 ## Testing and release
 
 Run `npm test` for the fast suite and `npm run ci` for the complete gate,
-including build, docs, packaging, and coverage. Release ownership and the
+including build, docs, packaging, and coverage. A test that runs a real `git`
+process must use `gitFixtureEnvironment` or `withGitFixtureEnvironment` from
+`tests/helpers/git-environment.ts`: inherited `GIT_*` variables would point it
+at this repository. Release ownership and the
 GitHub-to-npm flow are documented in [docs/release.md](docs/release.md).
 The gate compares two clean tarballs; do not edit source or install dependencies
 while it runs. Coverage scope and missing files are reported explicitly;
