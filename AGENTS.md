@@ -12,8 +12,9 @@ npm ci
 npm run ci
 ```
 
-`npm run lint` is the product diagram linter. `npm run eslint` is the
-TypeScript code linter.
+`npm run lint:diagrams -- <file.md>` is the product diagram linter.
+`npm run eslint` is the TypeScript code linter. `npm run lint` runs ESLint and
+checks the public documentation; it does not take file arguments.
 
 ## Canonical sources
 

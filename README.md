@@ -351,7 +351,7 @@ npm run ci
 ```
 
 Before opening a pull request, run `npm run ci` and lint each changed Markdown file
-with `npm run lint -- <file.md>`. Use Conventional Commits. Keep changes focused and
+with `npm run lint:diagrams -- <file.md>`. Use Conventional Commits. Keep changes focused and
 add a test for changed behavior.
 
 The quality gate checks formatting, types, typed lint, behavior, coverage scope,
