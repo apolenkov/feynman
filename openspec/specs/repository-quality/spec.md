@@ -134,22 +134,22 @@ Repository maintenance tools SHALL inspect metadata and read content through the
 
 ### Requirement: Review growth of implementation units
 
-The project SHALL review implementation modules above 300 significant lines and functions above 50 significant lines. A retained exception SHALL be an ESLint disable directive at the function or file it covers that names the rule, the reason and the test that protects its behavior. Lint SHALL fail on a directive that no longer suppresses a violation. A reduction elsewhere SHALL NOT offset a new exception.
+ESLint SHALL reject a function above 30 lines in every TypeScript file it checks, tests included; blank and comment lines count. ESLint SHALL reject an implementation module in `bin/`, `hooks/`, `lib/` or `scripts/` above 300 lines, not counting blank and comment-only lines. Each function and module SHALL meet its limit separately: a reduction elsewhere SHALL NOT offset growth. Inline ESLint directives SHALL be forbidden, and lint SHALL accept no warnings. Size limits SHALL have no exception list.
 
 #### Scenario: A change introduces a long function
 
-- **WHEN** a production or automation function exceeds the review threshold for the first time
-- **THEN** the change must either separate cohesive responsibilities with characterization tests or document a specific reviewed exception
+- **WHEN** a function exceeds 30 lines
+- **THEN** lint fails until its cohesive responsibilities are separated, with tests that protect the behavior
 
-#### Scenario: An existing exception changes identity
+#### Scenario: A change introduces a long module
 
-- **WHEN** a reviewed exception disappears and another symbol crosses the same threshold
-- **THEN** the new symbol requires its own review even if the total violation count stays constant
+- **WHEN** an implementation module exceeds 300 significant lines
+- **THEN** lint fails until the module is split
 
-#### Scenario: An exception outlives its violation
+#### Scenario: A directive tries to disable a size limit
 
-- **WHEN** a function with a size exception falls below the threshold
-- **THEN** lint fails until its directive is removed
+- **WHEN** a TypeScript file contains an `eslint-disable` directive for a size rule
+- **THEN** the directive has no effect and lint fails because of the directive itself
 
 ### Requirement: a rewritten skill is compared with answers without Feynman under a plan fixed in advance
 
