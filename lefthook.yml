@@ -31,24 +31,24 @@ pre-push:
   parallel: true
   jobs:
     - name: format
-      run: npm run -s format
+      run: npm run format
     - name: lint
-      run: npm run -s lint
+      run: npm run lint
     - name: typecheck
-      run: npm run -s typecheck
+      run: npm run typecheck
     - name: markdownlint
-      run: npm run -s lint:md
+      run: npm run lint:md
     - name: spell
-      run: npm run -s spell
+      run: npm run spell
     - name: layers
-      run: npm run -s layers
+      run: npm run layers
     - name: ls-lint
-      run: npm run -s ls-lint
+      run: npm run ls-lint
     - name: standards
-      run: npm run -s standards:verify
+      run: npm run standards:verify
     - name: unused
-      run: npm run -s unused
+      run: npm run unused
     - name: copies
-      run: npm run -s copies
+      run: npm run copies
     - name: test
       run: node --test tests/*.test.ts
