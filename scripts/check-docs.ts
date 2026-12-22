@@ -12,7 +12,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 // --- doc-drift guard (capability: doc-drift-guard) ---------------------------
 // ADR 0001 superseded the "CommonJS-only / Node >= 18 / no build step" contract.
 // These phrases are correct ONLY inside decision records; on any live surface
-// they are stale and must fail CI. See openspec/changes/refresh-deps-and-doc-drift-guard.
+// they are stale and must fail CI. See openspec/specs/doc-drift-guard/spec.md.
 export const FORBIDDEN_PHRASES: readonly string[] = [
   'CommonJS-only',
   'CommonJS only',
@@ -23,8 +23,7 @@ export const FORBIDDEN_PHRASES: readonly string[] = [
 
 // Decision records legitimately quote the superseded phrases; the guard script
 // itself holds them as the constants above; and the guard's own capability spec
-// documents the phrases it forbids — on archive that spec is promoted from
-// openspec/changes/ (excluded) to openspec/specs/, so it must stay excluded too.
+// documents the phrases it forbids, so it stays excluded too.
 // Everything else is a live surface.
 export const DRIFT_EXCLUDED_PATHS: readonly string[] = [
   'docs/adr/',

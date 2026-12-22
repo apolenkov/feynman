@@ -174,7 +174,7 @@ test('autofix(text) — full document rewriting: does not touch frames inside fe
 // rules (L11/L12/L13/L15): a frame's inner rows are the fully-bordered │ … │
 // lines between the opener and the first matching closer found scanning forward,
 // even past a hole (blank line or stray prose). These cases pin the resulting
-// behaviour change. See openspec change consolidate-autofix-frame-iteration.
+// behaviour. See openspec/specs/diagram-autofix/spec.md.
 // Scenario (a): a frame with a non-bordered inner line (here a blank line) is
 // still one frame — the closer is found past the hole and the │ … │ rows are
 // aligned. The hole line is collapsed away.

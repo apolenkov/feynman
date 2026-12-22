@@ -84,7 +84,7 @@ test('isDriftExcluded: excludes decision-record directories by prefix', () => {
 test('isDriftExcluded: excludes exact-file entries', () => {
   assert.equal(isDriftExcluded('CHANGELOG.md'), true);
   assert.equal(isDriftExcluded('scripts/check-docs.ts'), true);
-  // the guard's own spec, promoted to openspec/specs/ on archive
+  // the guard's own spec documents the phrases it forbids
   assert.equal(isDriftExcluded('openspec/specs/doc-drift-guard/spec.md'), true);
 });
 
@@ -116,9 +116,8 @@ test('detectDrift: passes the same phrase inside a decision record', () => {
   assert.deepEqual(findings, []);
 });
 
-test("detectDrift: passes the guard's own capability spec promoted to openspec/specs", () => {
-  // On archive, doc-drift-guard/spec.md moves from openspec/changes/ (excluded
-  // by prefix) to openspec/specs/, where it documents the very phrases it forbids.
+test("detectDrift: passes the guard's own capability spec", () => {
+  // The spec documents the very phrases it forbids.
   const findings = detectDrift([
     { rel: 'openspec/specs/doc-drift-guard/spec.md', content: withPhrase },
   ]);

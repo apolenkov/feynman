@@ -72,7 +72,7 @@ configuration, Markdown, JSON, JSONC and YAML. `npm run format` verifies the
 same scope in local CI and GitHub Actions. Markdown diagrams and intentional lint
 fixtures retain their exact spacing and are checked by the product linter instead.
 Embedded-language formatting is disabled so template-string content is not
-rewritten. Archived change records are historical and excluded from formatting.
+rewritten.
 
 ## Where changes belong
 
