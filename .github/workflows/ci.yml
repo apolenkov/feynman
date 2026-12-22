@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  # The full set, macOS included, runs once per batch of accepted pull requests on manual dispatch.
+  # The full set, macOS and newer Node.js versions included, runs on manual dispatch
+  # once per batch of accepted pull requests.
   workflow_dispatch:
 
 permissions:
@@ -11,14 +12,59 @@ permissions:
 
 jobs:
   test:
-    name: Test (Node ${{ matrix.node }} on ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    # Branch protection requires this exact name.
+    name: Test (Node 22 on ubuntu-latest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install pinned Codex CLI for native tests
+        run: |
+          npm ci --prefix tools/codex --ignore-scripts
+          echo "$GITHUB_WORKSPACE/tools/codex/node_modules/.bin" >> "$GITHUB_PATH"
+          tools/codex/node_modules/.bin/codex --version
+
+      - name: Run the complete local gate
+        run: npm run ci
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: dist/*.tgz
+          retention-days: 14
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          retention-days: 7
+
+  # Lint, formatting and coverage do not depend on the Node.js version, so newer versions
+  # check only types, the build, the tests and the built package.
+  test-newer-node:
+    name: Test (Node ${{ matrix.node }} on ubuntu-latest)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        node: [22, 24, 26]
+        node: [24, 26]
 
     steps:
       - name: Checkout
@@ -41,24 +87,17 @@ jobs:
           echo "$GITHUB_WORKSPACE/tools/codex/node_modules/.bin" >> "$GITHUB_PATH"
           tools/codex/node_modules/.bin/codex --version
 
-      - name: Run the complete local gate
-        run: npm run ci
+      - name: Check types
+        run: npm run typecheck
 
-      - name: Upload package artifact
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: npm-package
-          path: dist/*.tgz
-          retention-days: 14
+      - name: Build the package
+        run: npm run build
 
-      - name: Upload coverage artifact
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-lcov
-          path: coverage/lcov.info
-          retention-days: 7
+      - name: Run the tests
+        run: npm test
+
+      - name: Test the built package
+        run: npm run test:release
 
   # A separate job with a literal name: it shows up as skipped on pull requests, so the
   # required check stays satisfied there. Hosted macOS runners are scarce, so it runs on

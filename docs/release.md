@@ -65,10 +65,10 @@ promote additional `[Unreleased]` notes: those notes remain pending for review.
 
 ## GitHub publication
 
-The CI run on a pull request uses only the Ubuntu matrix, and the release
+The CI run on a pull request uses only Node 22 on Ubuntu, and the release
 workflow runs on Ubuntu only. After the tag is pushed and while `main` still
-points at the tagged commit, run the full set on it and wait for the macOS job
-to pass:
+points at the tagged commit, run the full set on it and wait for the macOS,
+Node 24 and Node 26 jobs to pass:
 
 ```bash
 gh workflow run ci.yml --ref main

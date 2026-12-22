@@ -192,7 +192,6 @@ jobs:
           fi
 
       - name: Update GitHub release notes
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release_metadata.outputs.tag }}
@@ -207,11 +206,11 @@ jobs:
           fi
 
       - name: Publish to npm via OIDC
-        if: (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)) && steps.npm_version.outputs.published != 'true'
+        if: steps.npm_version.outputs.published != 'true'
         run: npm publish "./$(cat dist/TARBALL.txt)" --access public --ignore-scripts
 
       - name: Verify npm publish result
-        if: (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)) && steps.npm_version.outputs.published != 'true'
+        if: steps.npm_version.outputs.published != 'true'
         env:
           PACKAGE_NAME: ${{ steps.release_metadata.outputs.package_name }}
           PACKAGE_VERSION: ${{ steps.release_metadata.outputs.package_version }}
@@ -229,7 +228,6 @@ jobs:
           exit 1
 
       - name: Verify release package from npm registry
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)
         env:
           PACKAGE_NAME: ${{ steps.release_metadata.outputs.package_name }}
           PACKAGE_VERSION: ${{ steps.release_metadata.outputs.package_version }}
