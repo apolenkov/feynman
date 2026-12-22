@@ -4,7 +4,7 @@ Common files that repositories copy with `standards:sync` and compare with `stan
 
 - `eslint.ts` exports `standardEslintConfig`; a repository imports it and adds its own layers and paths.
 - `test-syntax.ts` lists banned test patterns: silent skips, `only`, `todo`, tests registered under `if`; `eslint.ts` applies it to `*.test.ts`.
-- `tsconfig-base.json` holds the shared strict compiler options; a repository extends it.
+- `tsconfig-base.json` holds the shared strict compiler options; a repository extends it. `lib` names the language only; a repository with browser code adds `DOM` itself.
 - `checks.json` lists the mandatory package scripts and the scripts each lefthook stage calls, by name.
 - `jscpd.json` (8 lines, 30 tokens, 0 %), `prettier.json` (width 100) and `cspell.json` (shared part) hold the thresholds; a repository connects them: `jscpd --config standards/jscpd.json`, `...import("./standards/prettier.json")`, `"import": ["./standards/cspell.json"]`.
 - `verify-hash.ts` checks copied files against `version.json` without network access.
