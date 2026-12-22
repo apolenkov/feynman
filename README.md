@@ -337,8 +337,9 @@ Decisions:
 [OpenSpec for planning and specifications](docs/adr/0002-retire-gsd-adopt-openspec.md),
 [a Codex-only CLI and hook built as ports and adapters](docs/adr/0006-codex-only-ports-and-adapters.md),
 [one explanation skill shared across agents](docs/adr/0008-portable-native-skill.md).
-Three comparisons with and without the skill missed their pass criteria; the
-[latest report](docs/evaluation-3ab9de4.md) stays published.
+Four comparisons with and without the skill missed their pass criteria; their
+reports stay published, the latest is the
+[paired comparison](docs/paired-comparison.md).
 More: [how it was built](docs/how-it-was-built.md).
 
 ## Development
@@ -355,11 +356,10 @@ with `npm run lint:diagrams -- <file.md>`. Use Conventional Commits. Keep change
 add a test for changed behavior.
 
 The quality gate checks formatting, types, typed lint, behavior, coverage scope,
-documentation and byte-for-byte package reproducibility. The live comparison
-of explanations is separate: the latest 96-answer experiment completed and
-failed its acceptance criteria. See the [results](docs/evaluation-3ab9de4.md)
-and [protocol](evals/single-run-protocol.md).
-The new [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
+documentation and byte-for-byte package reproducibility. The live comparisons
+of explanations are separate; see [how they run](evals/README.md) and the
+[latest report](docs/paired-comparison.md).
+The [ASCII transformation protocol](evals/ascii-transformation-protocol.md)
 tests complete fact preservation and readable relationships through the actual
 delivery paths. Its [research rationale](docs/ascii-explanation-research.md)
 distinguishes these checks from unproven claims about human reading speed.

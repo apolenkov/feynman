@@ -25,9 +25,11 @@ of the project:
   2026-11-20 because its pinned commit SHAs returned 404, and the schedule was
   disabled on 2026-11-22. On 2026-11-25 the pipeline was removed from the repository (commit `407cd8b`) instead of being repaired.
 
-Three controlled comparisons with and without the skill did not pass their
-acceptance gates. Their reports stay published with those results; the latest
-is [docs/evaluation-3ab9de4.md](evaluation-3ab9de4.md).
+Four controlled comparisons with and without the skill did not pass their
+acceptance gates. Their reports stay published with those results:
+[fa0d2d5](evaluation-fa0d2d5.md), [72c6eb9](evaluation-72c6eb9.md),
+[3ab9de4](evaluation-3ab9de4.md) and the latest, the
+[paired comparison](paired-comparison.md).
 
 A longer write-up in Russian:
 [how I run open source with coding agents](https://apolenkov.github.io/open-source/).
