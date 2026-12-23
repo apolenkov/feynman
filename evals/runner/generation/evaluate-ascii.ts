@@ -101,7 +101,7 @@ interface ResolvedAsciiContext {
 function resolveAsciiContext(options: Readonly<AsciiEvaluationOptions>): ResolvedAsciiContext {
   const environment = options.environment ?? process.env;
   return {
-    root: options.root ?? path.resolve(import.meta.dirname, '../../../..'),
+    root: options.root ?? path.resolve(import.meta.dirname, '../../..'),
     output: path.resolve(options.outputDirectory),
     development: options.development ?? false,
     comparison: options.comparison ?? options.comparisonMode ?? options.mode === 'comparison',

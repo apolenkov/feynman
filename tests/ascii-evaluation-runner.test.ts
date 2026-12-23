@@ -2,10 +2,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { parseAsciiEvaluationArguments } from '../evals/runner/generation/evaluate-ascii.ts';
+import {
+  parseAsciiEvaluationArguments,
+  runAsciiEvaluation,
+} from '../evals/runner/generation/evaluate-ascii.ts';
 import { fixture, isRecord, readJsonRecord } from './helpers/ascii-fixture.ts';
 import {
   assertPendingAcceptance,
@@ -18,6 +22,30 @@ import {
 
 test('ASCII evaluation runner: parses the bounded plural transport-probe filters', () => {
   assert.deepEqual(parseAsciiEvaluationArguments(SAMPLE_PROBE_ARGS), EXPECTED_SAMPLE_PROBE);
+});
+
+test('ASCII evaluation runner: the default root is the repository that holds the task sets', async () => {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-default-root-'));
+  const gitRoots = new Set<string | undefined>();
+  try {
+    // The missing auth file stops the run after the task sets are read and before any model call.
+    await assert.rejects(
+      runAsciiEvaluation({
+        model: 'exact-model',
+        outputDirectory: path.join(workspace, 'output'),
+        development: true,
+        authSource: path.join(workspace, 'missing-auth.json'),
+        runCommand: (command, _args, options) => {
+          if (command === 'git') gitRoots.add(options.cwd);
+          return { status: 0, signal: null, stdout: '', stderr: '' };
+        },
+      }),
+      /auth\.json is unavailable/u,
+    );
+    assert.deepEqual([...gitRoots], [path.resolve(import.meta.dirname, '..')]);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
 });
 
 function assertFrozenTarballImmutable(
