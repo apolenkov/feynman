@@ -10,19 +10,19 @@ import {
   type CommandResult,
   type CommandRunner,
   runCommand,
-} from '../scripts/build-package.ts';
+} from '../scripts/release/build-package.ts';
 import {
   type ReleaseCommandRunner,
   releaseSmoke,
   releaseSmokeMain,
   runReleaseCommand,
-} from '../scripts/release-smoke.ts';
+} from '../scripts/release/smoke.ts';
 import {
   type PublishedCommandRunner,
   runPublishedCommand,
   verifyPublishedPackage,
   verifyPublishedPackageMain,
-} from '../scripts/verify-published-package.ts';
+} from '../scripts/release/verify-published-package.ts';
 import { gitFixtureEnvironment } from './helpers/git-environment.ts';
 import { withSavedExitCode } from './helpers/test-utils.ts';
 

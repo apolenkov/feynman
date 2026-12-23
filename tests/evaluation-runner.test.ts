@@ -7,7 +7,7 @@ import {
   type EvaluationCommandResult,
   type EvaluationCommandRunner,
   runEvaluationCommand,
-} from '../scripts/evaluate.ts';
+} from '../evals/runner/evaluate.ts';
 import {
   events,
   fixture,

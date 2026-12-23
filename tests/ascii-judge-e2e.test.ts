@@ -20,8 +20,8 @@ import {
   COMPARISON_JUDGE_MODELS,
   createComparisonFreeze,
   writeComparisonFreeze,
-} from '../scripts/ascii-comparison-freeze.ts';
-import { REASONING } from '../scripts/ascii-evidence.ts';
+} from '../evals/runner/comparison/freeze.ts';
+import { REASONING } from '../evals/runner/generation/evidence.ts';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'feynman-judge-e2e-'));
 const repoRoot = path.join(root, 'repo');
@@ -33,7 +33,7 @@ const packets = path.join(root, 'packets');
 const state = path.join(root, 'private-state');
 const freezePath = path.join(root, 'freeze.json');
 const fullPrompt = 'Convert all supplied prose into a clear ASCII diagram.';
-const judgeCli = path.resolve(import.meta.dirname, '../scripts/ascii-judge.ts');
+const judgeCli = path.resolve(import.meta.dirname, '../evals/runner/judge/cli.ts');
 
 after(() => {
   rmSync(root, { recursive: true, force: true });

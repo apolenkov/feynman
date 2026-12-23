@@ -7,7 +7,7 @@ import {
   type BumpEnvironment,
   type BumpOptions,
   type CommandResult,
-} from '../../scripts/feynman-bump.ts';
+} from '../../scripts/release/version-bump.ts';
 
 function noOpLog(): void {
   return undefined;

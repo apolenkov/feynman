@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { parseAsciiEvaluationArguments } from '../scripts/evaluate-ascii.ts';
+import { parseAsciiEvaluationArguments } from '../evals/runner/generation/evaluate-ascii.ts';
 import { fixture, isRecord, readJsonRecord } from './helpers/ascii-fixture.ts';
 import {
   assertPendingAcceptance,

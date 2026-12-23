@@ -5,11 +5,11 @@ import { test } from 'node:test';
 import {
   buildCallPlan,
   EXPECTED_MODEL_CALLS,
-  isRecord,
   NATIVE_INVOCATION_PREFIX,
   parseAsciiFixture,
   parseSuppressionFixture,
-} from '../scripts/ascii-call-plan.ts';
+} from '../evals/runner/comparison/call-plan.ts';
+import { readAsciiFixture } from '../evals/runner/comparison/fixtures.ts';
 import {
   bindSkillRead,
   buildComparisonCallPlan,
@@ -18,9 +18,9 @@ import {
   selectComparisonCalls,
   UNSEEN_TASK_IDS,
   type UnseenFact,
-} from '../scripts/ascii-comparison-plan.ts';
-import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
-import { parseAsciiEvaluationArguments } from '../scripts/evaluate-ascii.ts';
+} from '../evals/runner/comparison/plan.ts';
+import { parseAsciiEvaluationArguments } from '../evals/runner/generation/evaluate-ascii.ts';
+import { isRecord } from '../scripts/lib/is-record.ts';
 import { EXPECTED_SAMPLE_PROBE, SAMPLE_PROBE_ARGS } from './helpers/ascii-transport.ts';
 
 interface FixtureTask {

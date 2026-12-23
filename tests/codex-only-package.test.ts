@@ -22,6 +22,7 @@ const RUNTIME_SURFACES = [
   'package.json',
   'rules',
   'scripts',
+  'evals/runner',
   'uninstall.sh',
 ];
 
@@ -52,13 +53,11 @@ test('Codex-only package contract: does not publish legacy adapter metadata', ()
 });
 
 test('Codex-only package contract: keeps release verification on the Codex runtime only', () => {
-  for (const file of ['scripts/release-smoke.ts', 'scripts/verify-published-package.ts']) {
+  for (const file of ['scripts/release/smoke.ts', 'scripts/release/verify-published-package.ts']) {
     const source = read(file).toLowerCase();
     assert.doesNotMatch(source, /claude|opencode|--target ['"]both/);
     assert.doesNotMatch(source, /--target/);
-    const install = file.endsWith('/release-smoke.ts')
-      ? /\['install'\]/
-      : /\['install', '--force'\]/;
+    const install = file.endsWith('/smoke.ts') ? /\['install'\]/ : /\['install', '--force'\]/;
     assert.match(source, install);
   }
 });
@@ -147,7 +146,7 @@ test('Codex-only package contract: keeps shared skill settings commands scoped t
 const JUDGE_METADATA_FILES = new Set([
   'evals/paired-comparison-plan.md',
   'evals/paired-comparison-run.md',
-  'scripts/ascii-comparison-freeze.ts',
+  'evals/runner/comparison/freeze.ts',
 ]);
 const RETIRED_PATHS = [
   '.claude',

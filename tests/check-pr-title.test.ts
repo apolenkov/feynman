@@ -4,9 +4,9 @@ import { hash } from 'node:crypto';
 import path from 'node:path';
 import test from 'node:test';
 
-import { titleProblems } from '../scripts/pr-title-rules.ts';
+import { titleProblems } from '../scripts/checks/pr-title-rules.ts';
 
-const script = path.resolve(import.meta.dirname, '../scripts/check-pr-title.ts');
+const script = path.resolve(import.meta.dirname, '../scripts/checks/pr-title.ts');
 
 function run(title: string): number | null {
   return spawnSync(process.execPath, [script], { env: { ...process.env, PR_TITLE: title } }).status;

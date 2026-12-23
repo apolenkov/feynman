@@ -66,7 +66,13 @@ export const LOCAL_MUTATION_SELECTORS: readonly SyntaxSelector[] = Object.freeze
 );
 
 const SOURCE_FILES = ['**/*.ts', '.dependency-cruiser.ts'];
-const IMPLEMENTATION_FILES = ['bin/**/*.ts', 'hooks/**/*.ts', 'lib/**/*.ts', 'scripts/**/*.ts'];
+const IMPLEMENTATION_FILES = [
+  'bin/**/*.ts',
+  'evals/**/*.ts',
+  'hooks/**/*.ts',
+  'lib/**/*.ts',
+  'scripts/**/*.ts',
+];
 const CONFIG_FILES = [
   'eslint.config.ts',
   'knip.ts',
@@ -297,7 +303,7 @@ export default defineConfig([
 
   {
     // Only a main function outside lib sets the exit code; lib cannot reach process.
-    files: ['bin/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts'],
+    files: ['bin/**/*.ts', 'evals/**/*.ts', 'hooks/**/*.ts', 'scripts/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', NAMED_EXPORT, NAMED_COLOR, EXIT_CODE_ONLY_IN_MAIN],
     },

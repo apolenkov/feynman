@@ -8,7 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 
-import { discoverInstalledSkills, trustInstalledHooks } from '../scripts/evaluate-ascii.ts';
+import {
+  discoverInstalledSkills,
+  trustInstalledHooks,
+} from '../evals/runner/generation/evaluate-ascii.ts';
 import { isRecord } from './helpers/ascii-fixture.ts';
 
 const DISCOVERY_SKILL = {

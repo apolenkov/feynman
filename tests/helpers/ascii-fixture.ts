@@ -84,7 +84,7 @@ const STATIC_FIXTURE_FILES: readonly (readonly [readonly string[], string])[] = 
   [['plugins', 'feynman', 'skills', 'feynman', 'SKILL.md'], 'fixture skill\n'],
   [['plugins', 'feynman', 'skills', 'feynman', 'references', 'settings.md'], 'fixture settings\n'],
   [['rules', 'feynman-contract.md'], CONTRACT_FIXTURE],
-  [['scripts', 'capture-evaluation-hook.ts'], 'fixture capture adapter\n'],
+  [['evals', 'runner', 'delivery', 'capture-evaluation-hook.ts'], 'fixture capture adapter\n'],
   [['dist', 'TARBALL.txt'], 'dist/feynman-fixture.tgz\n'],
   [['dist', 'feynman-fixture.tgz'], 'synthetic tarball bytes\n'],
 ];

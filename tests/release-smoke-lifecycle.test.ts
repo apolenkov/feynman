@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { it, type TestContext } from 'node:test';
 
-import { type ReleaseCommandRunner, releaseSmoke } from '../scripts/release-smoke.ts';
+import { type ReleaseCommandRunner, releaseSmoke } from '../scripts/release/smoke.ts';
 
 const PLUGIN_BRAND_COLOR = '#2563EB';
 

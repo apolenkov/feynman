@@ -7,7 +7,7 @@ import {
   displayWidth,
   findFencedCodeBlocks,
   inspectFencedWidths,
-} from '../scripts/ascii-width.ts';
+} from '../evals/runner/judge/width.ts';
 
 function block(line: string, fence = '```'): string {
   return `${fence}\n${line}\n${fence}`;

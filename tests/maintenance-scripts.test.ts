@@ -20,7 +20,7 @@ import {
   runSystemCommand,
   updateManifestVersion,
   updatePackageLock,
-} from '../scripts/feynman-bump.ts';
+} from '../scripts/release/version-bump.ts';
 import {
   assertReleaseBytes,
   bumpEnvironment,

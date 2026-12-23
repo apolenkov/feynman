@@ -14,7 +14,7 @@ import {
   readComparisonFreeze,
   verifyComparisonFreeze,
   writeComparisonFreeze,
-} from '../scripts/ascii-comparison-freeze.ts';
+} from '../evals/runner/comparison/freeze.ts';
 
 const roots: string[] = [];
 
@@ -124,11 +124,11 @@ function addLocalImports(file: string, modules: Set<string>): void {
 test('comparison freeze coverage: hashes every local module the comparison commands import', () => {
   const root = path.join(import.meta.dirname, '..');
   const entries = [
-    'scripts/evaluate-ascii.ts',
-    'scripts/ascii-judge.ts',
-    'scripts/ascii-judge-packets.ts',
-    'scripts/ascii-judge-results.ts',
-    'scripts/ascii-comparison-freeze.ts',
+    'evals/runner/generation/evaluate-ascii.ts',
+    'evals/runner/judge/cli.ts',
+    'evals/runner/judge/packets.ts',
+    'evals/runner/judge/results.ts',
+    'evals/runner/comparison/freeze.ts',
   ];
   const modules = new Set(entries.map((entry) => path.join(root, entry)));
   for (const file of modules) addLocalImports(file, modules);

@@ -11,7 +11,7 @@ import {
   coverageSourceFiles,
   lineCoverage,
   productionSourceFiles,
-} from '../scripts/check-coverage.ts';
+} from '../scripts/checks/coverage.ts';
 import { makeTempDir } from './helpers/test-utils.ts';
 
 test('coverage gate: uses aggregate LH/LF records from lcov', () => {

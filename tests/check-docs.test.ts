@@ -1,5 +1,5 @@
 // tests/check-docs.test.ts — unit tests for the doc-drift guard.
-// Pure-function checks for scripts/check-docs.ts (capability: doc-drift-guard).
+// Pure-function checks for scripts/checks/docs.ts (capability: doc-drift-guard).
 // Zero deps. node:test + node:assert/strict.
 //
 // NOTE: forbidden phrases are referenced via the imported FORBIDDEN_PHRASES
@@ -19,7 +19,7 @@ import {
   FORBIDDEN_PHRASES,
   isDriftExcluded,
   runDocsCheck,
-} from '../scripts/check-docs.ts';
+} from '../scripts/checks/docs.ts';
 import { assertDefined } from './helpers/assertions.ts';
 import { gitFixtureEnvironment, withGitFixtureEnvironment } from './helpers/git-environment.ts';
 import { makeTempDir } from './helpers/test-utils.ts';
@@ -83,7 +83,7 @@ test('isDriftExcluded: excludes decision-record directories by prefix', () => {
 
 test('isDriftExcluded: excludes exact-file entries', () => {
   assert.equal(isDriftExcluded('CHANGELOG.md'), true);
-  assert.equal(isDriftExcluded('scripts/check-docs.ts'), true);
+  assert.equal(isDriftExcluded('scripts/checks/docs.ts'), true);
   // the guard's own spec documents the phrases it forbids
   assert.equal(isDriftExcluded('openspec/specs/doc-drift-guard/spec.md'), true);
 });
@@ -148,7 +148,7 @@ test('guard constants: keeps the superseded-contract phrase set non-empty', () =
 });
 
 test('guard constants: excludes the guard script itself so it does not flag its own constants', () => {
-  assert.ok(DRIFT_EXCLUDED_PATHS.includes('scripts/check-docs.ts'));
+  assert.ok(DRIFT_EXCLUDED_PATHS.includes('scripts/checks/docs.ts'));
 });
 
 function withDocsFixture(check: (root: string) => void): void {

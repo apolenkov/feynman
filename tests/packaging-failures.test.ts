@@ -5,12 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { buildPackage, type CommandRunner, runCommand } from '../scripts/build-package.ts';
-import { type ReleaseCommandRunner, releaseSmoke } from '../scripts/release-smoke.ts';
+import { buildPackage, type CommandRunner, runCommand } from '../scripts/release/build-package.ts';
+import { type ReleaseCommandRunner, releaseSmoke } from '../scripts/release/smoke.ts';
 import {
   type PublishedCommandRunner,
   verifyPublishedPackage,
-} from '../scripts/verify-published-package.ts';
+} from '../scripts/release/verify-published-package.ts';
 
 const PLUGIN_BRAND_COLOR = '#2563EB';
 
@@ -198,7 +198,7 @@ test('packaging failure cleanup: propagates child diagnostics, exits nonzero, an
     path.join(root, 'package.json'),
     JSON.stringify({ name: '@test/feynman', version: '1.2.3' }),
   );
-  const moduleUrl = new URL('../scripts/verify-published-package.ts', import.meta.url).href;
+  const moduleUrl = new URL('../scripts/release/verify-published-package.ts', import.meta.url).href;
   const source = [
     `import { verifyPublishedPackageMain } from ${JSON.stringify(moduleUrl)};`,
     `verifyPublishedPackageMain({ root: ${JSON.stringify(root)}, temporaryRoot: ${JSON.stringify(temporaryRoot)},`,

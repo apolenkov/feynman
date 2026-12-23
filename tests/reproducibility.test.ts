@@ -9,7 +9,7 @@ import {
   type ReproducibilityCommandResult,
   type ReproducibilityRunner,
   runReproducibilityCommand,
-} from '../scripts/check-reproducibility.ts';
+} from '../scripts/checks/reproducibility.ts';
 import { withGitFixtureEnvironment } from './helpers/git-environment.ts';
 import { assertCommandAdapterContract } from './helpers/test-utils.ts';
 
@@ -20,9 +20,9 @@ interface Fixture {
 
 function fixture(): Fixture {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-repro-test-'));
-  fs.mkdirSync(path.join(root, 'scripts'));
+  fs.mkdirSync(path.join(root, 'scripts/release'), { recursive: true });
   fs.writeFileSync(path.join(root, 'source.txt'), 'stable');
-  fs.writeFileSync(path.join(root, 'scripts/build-package.ts'), 'synthetic');
+  fs.writeFileSync(path.join(root, 'scripts/release/build-package.ts'), 'synthetic');
   return {
     root,
     dispose: () => {
@@ -41,7 +41,8 @@ const result = (status = 0, stderr = ''): ReproducibilityCommandResult => ({
 function runner(build: (attempt: number) => ReproducibilityCommandResult): ReproducibilityRunner {
   let attempt = 0;
   return (command) => {
-    if (command === 'git') return { ...result(), stdout: 'source.txt\0scripts/build-package.ts\0' };
+    if (command === 'git')
+      return { ...result(), stdout: 'source.txt\0scripts/release/build-package.ts\0' };
     attempt++;
     return build(attempt);
   };
@@ -117,8 +118,8 @@ test('reproducibility check: accepts two byte-identical simulated builds and ret
 test('reproducibility check: hashes missing, dangling and ENOTDIR entries as the same deletion', (test) => {
   const fx = fixture();
   test.after(fx.dispose);
-  // git still lists scripts/build-package.ts through all three snapshots.
-  const parent = path.join(fx.root, 'scripts');
+  // git still lists scripts/release/build-package.ts through all three snapshots.
+  const parent = path.join(fx.root, 'scripts/release');
   const child = path.join(parent, 'build-package.ts');
   fs.unlinkSync(child);
   const output = checkReproducibility({
@@ -141,7 +142,7 @@ test('reproducibility check: rejects a tracked symlink to an existing file with 
   test.after(fx.dispose);
   const source = path.join(fx.root, 'source.txt');
   fs.unlinkSync(source);
-  fs.symlinkSync('scripts/build-package.ts', source);
+  fs.symlinkSync('scripts/release/build-package.ts', source);
   assert.throws(
     () => checkReproducibility({ root: fx.root, runCommand: runner(() => result()) }),
     /unsupported source entry: source\.txt/,

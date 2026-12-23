@@ -95,12 +95,12 @@ test('reports every kind of local mutation in implementation code', async () => 
 test('allows process.exitCode only in a main function outside lib and still requires a mutation exception', async () => {
   const helper = await ruleIds(
     'export function helper(): void { process.exitCode = 1; }',
-    'scripts/release-smoke.ts',
+    'scripts/release/smoke.ts',
   );
   assert.ok(helper.includes('no-restricted-syntax'));
   const main = await ruleIds(
     'export function releaseMain(): void { process.exitCode = 1; }',
-    'scripts/release-smoke.ts',
+    'scripts/release/smoke.ts',
   );
   assert.ok(!main.includes('no-restricted-syntax'));
   assert.ok(main.includes(MUTATION), 'a main function still needs its mutation exception');
@@ -185,9 +185,9 @@ test('forbids inline eslint-disable comments and keeps underlying rules active',
 });
 
 test('rejects module-level let and functions longer than the standard limit', async () => {
-  const moduleLet = await ruleIds('export let count = 1;\n', 'scripts/release-smoke.ts');
+  const moduleLet = await ruleIds('export let count = 1;\n', 'scripts/release/smoke.ts');
   assert.ok(moduleLet.includes('functional/no-let'));
-  const longFn = await ruleIds(longFunction('tally', OVER_LIMIT_LINES), 'scripts/release-smoke.ts');
+  const longFn = await ruleIds(longFunction('tally', OVER_LIMIT_LINES), 'scripts/release/smoke.ts');
   assert.ok(longFn.includes('max-lines-per-function'));
 });
 

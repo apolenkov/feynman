@@ -67,7 +67,7 @@ function assertAcyclic(
 }
 
 test('cli-structure guard: bin/feynman.ts: has no circular relative module dependencies in first-party code', () => {
-  const files = ['bin', 'hooks', 'lib', 'scripts'].flatMap((directory) =>
+  const files = ['bin', 'hooks', 'lib', 'scripts', 'evals/runner'].flatMap((directory) =>
     fs
       .readdirSync(path.join(REPO_DIR, directory), { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.ts'))

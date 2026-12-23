@@ -4,7 +4,7 @@ import path from 'node:path';
 import { it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import type * as EvaluateModule from '../scripts/evaluate.ts';
+import type * as EvaluateModule from '../evals/runner/evaluate.ts';
 import { isRecord, parseJsonObject } from './helpers/assertions.ts';
 import { events, fixture, ok, run, runnerForExec } from './helpers/evaluation-fixture.ts';
 import { assertManifestBytes } from './helpers/evaluation-manifest.ts';
@@ -29,9 +29,9 @@ function copiedRunner(value: unknown): value is Pick<typeof EvaluateModule, 'run
 function copyEvaluator(copyRoot: string, variant: string): void {
   const sourceRoot = path.resolve(import.meta.dirname, '..');
   const modules = [
-    'scripts/evaluate.ts',
-    'scripts/cleanup-error.ts',
-    'scripts/evaluation-tasks.ts',
+    'evals/runner/evaluate.ts',
+    'scripts/lib/cleanup-error.ts',
+    'evals/runner/evaluation-tasks.ts',
     'lib/state/model.ts',
     'lib/state/rules.ts',
   ];
@@ -41,7 +41,7 @@ function copyEvaluator(copyRoot: string, variant: string): void {
     fs.copyFileSync(path.join(sourceRoot, module), destination);
   }
   if (variant === 'changed') {
-    const taskFile = path.join(copyRoot, 'scripts/evaluation-tasks.ts');
+    const taskFile = path.join(copyRoot, 'evals/runner/evaluation-tasks.ts');
     const taskSource = fs.readFileSync(taskFile, 'utf8');
     fs.writeFileSync(
       taskFile,
@@ -58,7 +58,7 @@ async function runCopiedEvaluatorVariant(
   copyEvaluator(copyRoot, variant);
   const output = `${fx.output}-${variant}`;
   const imported: unknown = await import(
-    pathToFileURL(path.join(copyRoot, 'scripts/evaluate.ts')).href
+    pathToFileURL(path.join(copyRoot, 'evals/runner/evaluate.ts')).href
   );
   assert.ok(copiedRunner(imported));
   assert.throws(() => {
