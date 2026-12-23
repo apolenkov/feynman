@@ -23,6 +23,8 @@ pre-commit:
       run: npm run ls-lint
     - name: standards
       run: npm run standards:verify
+    - name: secrets
+      run: gitleaks git --pre-commit --staged --no-banner --redact
 commit-msg:
   jobs:
     - name: commitlint
