@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 
-import { runDocsCheck } from '../scripts/check-docs.ts';
+import { runDocsCheck } from '../scripts/checks/docs.ts';
 
 const readmePath = path.resolve(import.meta.dirname, '..', 'README.md');
 const readme = fs.readFileSync(readmePath, 'utf8');

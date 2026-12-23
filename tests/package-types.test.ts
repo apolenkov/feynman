@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { isRecord } from '../scripts/lib/is-record.ts';
 import {
   buildPackage,
   type CommandRunner,
@@ -12,8 +13,7 @@ import {
   packageManifest,
   runCommand,
   stageCompiled,
-} from '../scripts/build-package.ts';
-import { isRecord } from '../scripts/package-inspection.ts';
+} from '../scripts/release/build-package.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');

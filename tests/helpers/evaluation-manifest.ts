@@ -6,15 +6,20 @@ import path from 'node:path';
 
 import ts from 'typescript';
 
-const scripts = path.resolve(import.meta.dirname, '../../scripts');
+const runners = path.resolve(import.meta.dirname, '../../evals/runner');
+const ENTRY_FILES: Readonly<Record<string, string>> = {
+  evaluate: 'evaluate.ts',
+  'evaluate-ascii': 'generation/evaluate-ascii.ts',
+};
 
 function digest(file: string): string {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
 function isSplitRunner(entry: string): boolean {
-  if (entry === 'evaluate') return fs.existsSync(path.join(scripts, 'evaluation-tasks.ts'));
-  if (entry === 'evaluate-ascii') return fs.existsSync(path.join(scripts, 'ascii-evidence.ts'));
+  if (entry === 'evaluate') return fs.existsSync(path.join(runners, 'evaluation-tasks.ts'));
+  if (entry === 'evaluate-ascii')
+    return fs.existsSync(path.join(runners, 'generation/evidence.ts'));
   return false;
 }
 
@@ -26,7 +31,7 @@ function addLocalImports(file: string, modules: Set<string>): void {
 }
 
 function expectedRunnerHash(entry: string): string {
-  const runner = path.join(scripts, entry + '.ts');
+  const runner = path.join(runners, ENTRY_FILES[entry] ?? `${entry}.ts`);
   // Before the ASCII runner was split, its manifest hashed only the entrypoint.
   if (!isSplitRunner(entry)) {
     return digest(runner);

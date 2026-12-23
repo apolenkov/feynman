@@ -6,7 +6,7 @@ import {
   type EvaluationCommandResult,
   type EvaluationCommandRunner,
   runEvaluation,
-} from '../../scripts/evaluate.ts';
+} from '../../evals/runner/evaluate.ts';
 
 interface EvaluationFixture {
   readonly root: string;

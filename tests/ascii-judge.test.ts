@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { outcome } from '../scripts/ascii-judge-core.ts';
-import { deterministicOrder, mentionsFeynmanSkill } from '../scripts/ascii-judge-packets.ts';
+import { outcome } from '../evals/runner/judge/core.ts';
+import { deterministicOrder, mentionsFeynmanSkill } from '../evals/runner/judge/packets.ts';
 
 const score = (
   options: Partial<{

@@ -7,7 +7,10 @@ import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { test } from 'node:test';
 
-import { captureHook, decodeHookCommand } from '../scripts/capture-evaluation-hook.ts';
+import {
+  captureHook,
+  decodeHookCommand,
+} from '../evals/runner/delivery/capture-evaluation-hook.ts';
 import { assertRecord, assertString } from './helpers/assertions.ts';
 
 const quote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
@@ -31,7 +34,7 @@ test('actual hook output capture: runs the CLI through a symlinked directory and
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-capture-entry-'));
   try {
     const alias = path.join(home, 'alias');
-    fs.symlinkSync(path.resolve('scripts'), alias, 'junction');
+    fs.symlinkSync(path.resolve('evals/runner/delivery'), alias, 'junction');
     const script = path.join(alias, 'capture-evaluation-hook.ts');
     const capturePath = path.join(home, 'capture.json');
     const result = spawnSync(

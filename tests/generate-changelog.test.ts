@@ -14,7 +14,7 @@ import {
   mergeGeneratedChangelog,
   promoteUnreleased,
   render,
-} from '../scripts/generate-changelog.ts';
+} from '../scripts/release/generate-changelog.ts';
 import { gitFixtureEnvironment, withGitFixtureEnvironment } from './helpers/git-environment.ts';
 
 test('promoteUnreleased: promotes curated notes without duplicating legacy tag history', () => {

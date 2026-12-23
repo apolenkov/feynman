@@ -11,5 +11,5 @@
     "sourceMap": false
   },
   "include": ["hooks/**/*.ts", "bin/**/*.ts", "lib/**/*.ts"],
-  "exclude": ["tests/**", "scripts/**", "node_modules/**", ".build/**"]
+  "exclude": ["tests/**", "scripts/**", "evals/**", "node_modules/**", ".build/**"]
 }

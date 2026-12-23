@@ -32,4 +32,4 @@ jobs:
       - name: Check the title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: node scripts/check-pr-title.ts
+        run: node scripts/checks/pr-title.ts

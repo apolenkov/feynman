@@ -9,7 +9,7 @@ contract by rejecting superseded toolchain statements.
 
 ### Requirement: Superseded toolchain contract is blocked on live surfaces
 
-The documentation gate `scripts/check-docs.ts` SHALL exit nonzero when a
+The documentation gate `scripts/checks/docs.ts` SHALL exit nonzero when a
 superseded toolchain phrase appears in live tracked text. Live surfaces are
 all tracked text files except `docs/adr/`, `CHANGELOG.md`, its older releases in
 `docs/changelog-earlier.md`, `openspec/changes/` and the guard script itself.
@@ -44,13 +44,13 @@ CI SHALL run it through `npm run test:docs` and `npm run ci`.
 ### Requirement: Forbidden phrases are a single named constant
 
 The forbidden-phrase set and the excluded decision-record paths SHALL be defined
-as named constants in `scripts/check-docs.ts`, not inlined as magic strings at
+as named constants in `scripts/checks/docs.ts`, not inlined as magic strings at
 the call site, so the contract being enforced is auditable and editable in one
 place.
 
 #### Scenario: Auditing the enforced contract
 
-- **WHEN** a maintainer opens `scripts/check-docs.ts`
+- **WHEN** a maintainer opens `scripts/checks/docs.ts`
 - **THEN** the full list of forbidden phrases and excluded paths is readable as
   named constants without tracing through scan logic
 

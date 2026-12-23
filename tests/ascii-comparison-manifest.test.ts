@@ -8,14 +8,14 @@ import {
   type GenerationCall,
   parseAsciiFixture,
   parseSuppressionFixture,
-} from '../scripts/ascii-call-plan.ts';
+} from '../evals/runner/comparison/call-plan.ts';
+import { readAsciiFixture } from '../evals/runner/comparison/fixtures.ts';
 import {
   buildComparisonCallPlan,
   parseUnseenFixture,
   UNSEEN_TASK_IDS,
-} from '../scripts/ascii-comparison-plan.ts';
-import { newManifest, sourceFileHashes } from '../scripts/ascii-evidence.ts';
-import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
+} from '../evals/runner/comparison/plan.ts';
+import { newManifest, sourceFileHashes } from '../evals/runner/generation/evidence.ts';
 import { STANDARD_NATIVE_ACTIVATION } from './helpers/ascii-transport.ts';
 
 const ROOT = path.join(import.meta.dirname, '..');

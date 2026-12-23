@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 
-import { fixtureParts, renderFixture } from '../scripts/eval-fixtures.ts';
+import { fixtureParts, renderFixture } from '../evals/runner/comparison/fixtures.ts';
 
 const roots: string[] = [];
 after(() => {

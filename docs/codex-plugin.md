@@ -28,4 +28,4 @@ The CLI owns Codex-local state writes; the skill never edits state files itself.
 
 The repository marketplace is the distribution source for the native plugin;
 the npm package distributes the CLI and hook. Keep their versions synchronized
-through `scripts/feynman-bump.ts` and verify both with `npm run ci`.
+through `scripts/release/version-bump.ts` and verify both with `npm run ci`.

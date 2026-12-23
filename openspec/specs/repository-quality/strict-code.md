@@ -6,7 +6,7 @@ Q14; it does not replace or lower the live evaluation, coverage percentage,
 public behavior, or delivery requirements in `spec.md`.
 
 The baseline contains 36 tracked production TypeScript files under `bin/`,
-`hooks/`, `lib/`, and `scripts/`. Tests and configuration are also in review
+`hooks/`, `lib/`, `scripts/`, and `evals/runner/`. Tests and configuration are also in review
 scope. Newly added first-party files join the scope automatically. Generated
 packages, dependencies and temporary evaluation evidence are not first-party
 application source.

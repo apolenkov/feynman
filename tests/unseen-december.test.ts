@@ -4,10 +4,13 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { parseAsciiFixture } from '../scripts/ascii-call-plan.ts';
-import { parseUnseenFixture } from '../scripts/ascii-comparison-plan.ts';
-import { checkUnseenChecksum, renderUnseenFixture } from '../scripts/build-unseen-december.ts';
-import { readAsciiFixture } from '../scripts/eval-fixtures.ts';
+import {
+  checkUnseenChecksum,
+  renderUnseenFixture,
+} from '../evals/runner/comparison/build-unseen-december.ts';
+import { parseAsciiFixture } from '../evals/runner/comparison/call-plan.ts';
+import { readAsciiFixture } from '../evals/runner/comparison/fixtures.ts';
+import { parseUnseenFixture } from '../evals/runner/comparison/plan.ts';
 
 test('December primary tasks reproduce their checksum and author brief', () => {
   const read = (name: string) => readFileSync(new URL(`../evals/${name}`, import.meta.url), 'utf8');

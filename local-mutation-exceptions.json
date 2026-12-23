@@ -180,265 +180,265 @@
     "test": "tests/lint-document.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server-io.ts",
+    "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createAppServerStdout",
     "reason": "Each reader owns its bounded stdout capture, pending JSON line, and forward byte cursor through the terminal reply or byte cap.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server-io.ts",
+    "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createAppServerStdout.#pushChunk",
     "reason": "A forward byte cursor splits one chunk at newlines and stops at the terminal reply or the byte cap.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server-io.ts",
+    "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createSettler",
     "reason": "Each invocation marks its app-server response settled once and terminates its owned child process.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server-io.ts",
+    "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createSettler.settle",
     "reason": "Sets the settled flag before killing the child, so a second reply or the timeout cannot resolve twice.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server-io.ts",
+    "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createStderrCollector",
     "reason": "Each app-server invocation owns a local stderr buffer for process diagnostics.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server-io.ts",
+    "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createStderrCollector.#push",
     "reason": "Appends one chunk to the owned stderr buffer after checking the byte cap.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server.ts",
+    "file": "evals/runner/delivery/app-server.ts",
     "owner": "createDiscoveryLineHandler",
     "reason": "Invocation-local guard sends the skills discovery RPC exactly once after initialization.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server.ts",
+    "file": "evals/runner/delivery/app-server.ts",
     "owner": "createDiscoveryLineHandler.#sendSkillsRequest",
     "reason": "Sets the sent flag before the request, so repeated initialize replies cannot send it twice.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server.ts",
+    "file": "evals/runner/delivery/app-server.ts",
     "owner": "discoverInstalledSkills",
     "reason": "Each discovery invocation retains the matched skills/list payload in a local slot until the session finishes.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server.ts",
+    "file": "evals/runner/delivery/app-server.ts",
     "owner": "trustInstalledHooks.#hooks#onLine.#setInitial",
     "reason": "Stores the first hooks/list reply of this invocation as evidence.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-app-server.ts",
+    "file": "evals/runner/delivery/app-server.ts",
     "owner": "trustInstalledHooks.#hooks#onLine.#setVerified",
     "reason": "Stores the hooks/list reply read after trusting as evidence.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-comparison-freeze.ts",
+    "file": "evals/runner/comparison/freeze.ts",
     "owner": "freezeCliMain",
     "reason": "Outer CLI boundary reports freeze validation or generation failure through process status.",
     "test": "tests/ascii-comparison-freeze.test.ts"
   },
   {
-    "file": "scripts/ascii-delivery.ts",
+    "file": "evals/runner/delivery/delivery.ts",
     "owner": "createSelectedHomes",
     "reason": "An invocation-owned list tracks each created isolated home so a mid-setup failure cleans up all homes created so far.",
     "test": "tests/ascii-evaluation-lifecycle.test.ts"
   },
   {
-    "file": "scripts/ascii-evaluation-options.ts",
+    "file": "evals/runner/generation/options.ts",
     "owner": "parseOptionalArguments",
     "reason": "An argument cursor advances by one or two tokens per flag or value option while replacing immutable option state.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-execution.ts",
+    "file": "evals/runner/generation/execution.ts",
     "owner": "executeSelectedCalls",
     "reason": "Sequential call execution updates the manifest reference after each call and stops immediately on failure.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/ascii-judge.ts",
+    "file": "evals/runner/judge/cli.ts",
     "owner": "main",
     "reason": "Outer CLI boundary sets a nonzero process exit code when judging fails.",
     "test": "tests/ascii-judge.test.ts"
   },
   {
-    "file": "scripts/ascii-width.ts",
+    "file": "evals/runner/judge/width.ts",
     "owner": "afterQuoteMarker",
     "reason": "Forward character cursor scans one blockquote marker in linear time without backtracking.",
     "test": "tests/ascii-width.test.ts"
   },
   {
-    "file": "scripts/ascii-width.ts",
+    "file": "evals/runner/judge/width.ts",
     "owner": "parseLinePrefix",
     "reason": "Forward cursor counts nested blockquote markers and leading indentation in one linear pass.",
     "test": "tests/ascii-width.test.ts"
   },
   {
-    "file": "scripts/ascii-width.ts",
+    "file": "evals/runner/judge/width.ts",
     "owner": "parseFenceLine",
     "reason": "Forward cursor measures consecutive fence marker characters in linear time.",
     "test": "tests/ascii-width.test.ts"
   },
   {
-    "file": "scripts/ascii-width.ts",
+    "file": "evals/runner/judge/width.ts",
     "owner": "stripFencePrefix",
     "reason": "Forward cursor strips matching quote markers and opening fence indentation once per line.",
     "test": "tests/ascii-width.test.ts"
   },
   {
-    "file": "scripts/ascii-width.ts",
+    "file": "evals/runner/judge/width.ts",
     "owner": "findFencedCodeBlocks",
     "reason": "Single-pass fence state machine collects closed fenced blocks into an owned array.",
     "test": "tests/ascii-width.test.ts"
   },
   {
-    "file": "scripts/ascii-width.ts",
+    "file": "evals/runner/judge/width.ts",
     "owner": "parseWidthArguments",
     "reason": "An argument cursor steps by one or two tokens per CLI flag while replacing immutable parsed state.",
     "test": "tests/ascii-width.test.ts"
   },
   {
-    "file": "scripts/ascii-width.ts",
+    "file": "evals/runner/judge/width.ts",
     "owner": "main",
     "reason": "Outer CLI boundary records the width-check exit code on process status.",
     "test": "tests/ascii-width.test.ts"
   },
   {
-    "file": "scripts/build-package.ts",
+    "file": "scripts/release/build-package.ts",
     "owner": "buildPackage",
     "reason": "Local catch slots retain the primary failure and packed tarball path while cleanup runs unconditionally.",
     "test": "tests/packaging-failures.test.ts"
   },
   {
-    "file": "scripts/build-package.ts",
+    "file": "scripts/release/build-package.ts",
     "owner": "buildPackageMain",
     "reason": "Outer CLI boundary records failure only after build cleanup has completed.",
     "test": "tests/packaging-behavior.test.ts"
   },
   {
-    "file": "scripts/capture-evaluation-hook.ts",
+    "file": "evals/runner/delivery/capture-evaluation-hook.ts",
     "owner": "readAndRelay",
     "reason": "Invocation-owned stream buffer collects at most 4 MiB while tracking byte count and awaiting unchanged output relay.",
     "test": "tests/capture-evaluation-hook.test.ts"
   },
   {
-    "file": "scripts/capture-evaluation-hook.ts",
+    "file": "evals/runner/delivery/capture-evaluation-hook.ts",
     "owner": "hookCaptureMain",
     "reason": "Outer CLI boundary exposes the child and relay outcome through process status.",
     "test": "tests/capture-evaluation-hook.test.ts"
   },
   {
-    "file": "scripts/check-coverage.ts",
+    "file": "scripts/checks/coverage.ts",
     "owner": "iterateLcovRecords",
     "reason": "Single mutable open-record cursor with immutable field replacements streams LCOV records once without quadratic array copying.",
     "test": "tests/check-coverage.test.ts"
   },
   {
-    "file": "scripts/check-reproducibility.ts",
+    "file": "scripts/checks/reproducibility.ts",
     "owner": "updateSourceHash",
     "reason": "Invocation-owned cryptographic builder streams sorted source metadata and bytes without concatenating the entire repository in memory.",
     "test": "tests/reproducibility.test.ts"
   },
   {
-    "file": "scripts/check-reproducibility.ts",
+    "file": "scripts/checks/reproducibility.ts",
     "owner": "reproducibilityMain",
     "reason": "Outer CLI boundary reports a failed reproducibility check through process status.",
     "test": "tests/reproducibility.test.ts"
   },
   {
-    "file": "scripts/check-workflows.ts",
+    "file": "scripts/checks/workflows.ts",
     "owner": "disposeActionlint",
     "reason": "The checker clears its cached download and removes its private tool directory after validation or at process exit.",
     "test": "tests/check-workflows.test.ts"
   },
   {
-    "file": "scripts/check-workflows.ts",
+    "file": "scripts/checks/workflows.ts",
     "owner": "actionlintBinary",
     "reason": "One process-owned promise shares the verified download across workflows and clears itself on failure so callers can retry.",
     "test": "tests/check-workflows.test.ts"
   },
   {
-    "file": "scripts/check-workflows.ts",
+    "file": "scripts/checks/workflows.ts",
     "owner": "writeVerifiedActionlint",
     "reason": "Records the newly created private tool directory on the module cache so disposal and process exit remove it.",
     "test": "tests/check-workflows.test.ts"
   },
   {
-    "file": "scripts/check-workflows.ts",
+    "file": "scripts/checks/workflows.ts",
     "owner": "workflowMain",
     "reason": "The CLI sets the process exit code when workflow validation or the pinned binary download fails.",
     "test": "tests/check-workflows.test.ts"
   },
   {
-    "file": "scripts/evaluate-ascii.ts",
+    "file": "evals/runner/generation/evaluate-ascii.ts",
     "owner": "runAsciiEvaluation",
     "reason": "Outer I/O boundary retains the terminal error across evidence writes and unconditional isolated-home cleanup.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/evaluate-ascii.ts",
+    "file": "evals/runner/generation/evaluate-ascii.ts",
     "owner": "asciiEvaluationMain",
     "reason": "Outer CLI boundary reports failure after the runner completes isolated-home cleanup.",
     "test": "tests/ascii-evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/evaluate.ts",
+    "file": "evals/runner/evaluate.ts",
     "owner": "evaluateMain",
     "reason": "Outer CLI boundary reports failure after the evaluation runner has cleaned its isolated home.",
     "test": "tests/evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/evaluation-tasks.ts",
+    "file": "evals/runner/evaluation-tasks.ts",
     "owner": "runEvaluationAttempt",
     "reason": "The per-attempt catch slot preserves the original model-attempt failure when isolated-home cleanup also fails.",
     "test": "tests/evaluation-runner.test.ts"
   },
   {
-    "file": "scripts/feynman-bump.ts",
+    "file": "scripts/release/version-bump.ts",
     "owner": "bumpMain",
     "reason": "Outer CLI boundary assigns the validated command outcome to process status.",
     "test": "tests/maintenance-scripts.test.ts"
   },
   {
-    "file": "scripts/generate-changelog.ts",
+    "file": "scripts/release/generate-changelog.ts",
     "owner": "changelogMain",
     "reason": "Outer CLI boundary reports failure after atomic-write cleanup has completed.",
     "test": "tests/generate-changelog.test.ts"
   },
   {
-    "file": "scripts/release-smoke.ts",
+    "file": "scripts/release/smoke.ts",
     "owner": "releaseSmoke",
     "reason": "The invocation-local catch slot preserves the original consumer failure when temporary-directory cleanup also fails.",
     "test": "tests/packaging-failures.test.ts"
   },
   {
-    "file": "scripts/release-smoke.ts",
+    "file": "scripts/release/smoke.ts",
     "owner": "releaseSmokeMain",
     "reason": "Outer CLI boundary reports failure after isolated consumer cleanup has completed.",
     "test": "tests/packaging-behavior.test.ts"
   },
   {
-    "file": "scripts/verify-published-package.ts",
+    "file": "scripts/release/verify-published-package.ts",
     "owner": "verifyPublishedPackage",
     "reason": "The invocation-local catch slot preserves the original registry or installed-consumer failure when temporary-directory cleanup also fails.",
     "test": "tests/packaging-failures.test.ts"
   },
   {
-    "file": "scripts/verify-published-package.ts",
+    "file": "scripts/release/verify-published-package.ts",
     "owner": "verifyPublishedPackageMain",
     "reason": "Outer CLI boundary reports failure after the isolated published-consumer cleanup finishes.",
     "test": "tests/packaging-behavior.test.ts"

@@ -3,13 +3,16 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { EvaluationCommandResult, EvaluationCommandRunner } from '../../scripts/evaluate.ts';
+import type {
+  EvaluationCommandResult,
+  EvaluationCommandRunner,
+} from '../../evals/runner/evaluate.ts';
 import {
   type AsciiEvaluationOptions,
   type HookTrustRunner,
   runAsciiEvaluation,
   type SkillDiscoveryRunner,
-} from '../../scripts/evaluate-ascii.ts';
+} from '../../evals/runner/generation/evaluate-ascii.ts';
 import { fixture, isRecord, type TestFixture, write } from './ascii-fixture.ts';
 import {
   HOOKS_FILE,

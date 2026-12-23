@@ -11,7 +11,7 @@ import {
   disposeActionlint,
   validateNativeWorkflow,
   validateWorkflowSchema,
-} from '../scripts/check-workflows.ts';
+} from '../scripts/checks/workflows.ts';
 import { shouldSkipActionlintDownload } from './helpers/offline.ts';
 
 const directory = path.resolve(import.meta.dirname, '..', '.github', 'workflows');
@@ -72,7 +72,7 @@ it('exits unsuccessfully when the downloaded actionlint archive fails its checks
     [
       '--import',
       `data:text/javascript,${encodeURIComponent(fetchStub)}`,
-      path.resolve(import.meta.dirname, '../scripts/check-workflows.ts'),
+      path.resolve(import.meta.dirname, '../scripts/checks/workflows.ts'),
     ],
     { encoding: 'utf8' },
   );

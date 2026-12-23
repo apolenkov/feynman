@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { errorFromUnknown, errorMessage, finishCleanup } from '../scripts/cleanup-error.ts';
+import { errorFromUnknown, errorMessage, finishCleanup } from '../scripts/lib/cleanup-error.ts';
 
 const describeError = (error: Error): string => error.message;
 const FALLBACK_MESSAGE = 'Unknown error';

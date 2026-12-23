@@ -5,7 +5,7 @@ status: accepted
 # TypeScript source with a packaging-time build, zero runtime deps preserved
 
 The hook and CLI are authored in TypeScript (ESM, `type: module`) and compiled
-to plain JavaScript by `scripts/build-package.ts` (`tsc`) only at npm-packaging
+to plain JavaScript by `scripts/release/build-package.ts` (`tsc`) only at npm-packaging
 time. In development the `.ts` files run directly via Node's type-stripping
 (`engines.node >= 22.18`); the published tarball ships compiled `.js` with all
 hook/CLI references rewritten `.ts` → `.js`. This supersedes the original
