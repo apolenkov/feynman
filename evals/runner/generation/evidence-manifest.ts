@@ -252,6 +252,9 @@ export function withManifestProgress(
 
 // Paths from evals/runner/, in the order of the resolved file paths.
 const ASCII_RUNNER_FILES = [
+  '../../bin/adapters/codex-config.ts',
+  '../../bin/adapters/fs.ts',
+  '../../bin/adapters/state-store.ts',
   'comparison/call-plan.ts',
   'comparison/fixtures.ts',
   'comparison/freeze-schema.ts',
