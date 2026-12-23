@@ -10,12 +10,18 @@ import { test } from 'node:test';
 import {
   captureHook,
   decodeHookCommand,
+  type HookCaptureOptions,
 } from '../evals/runner/delivery/capture-evaluation-hook.ts';
 import { assertRecord, assertString } from './helpers/assertions.ts';
 
 const quote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
-const encoded = (code: string): string =>
-  Buffer.from(`${quote(process.execPath)} -e ${quote(code)}`).toString('base64url');
+const hookCommand = (
+  code: string,
+): Pick<HookCaptureOptions, 'encodedCommand' | 'executable' | 'args'> => ({
+  encodedCommand: Buffer.from(`${quote(process.execPath)} -e ${quote(code)}`).toString('base64url'),
+  executable: process.execPath,
+  args: ['-e', code],
+});
 
 function collector(): { readonly stream: Writable; readonly text: () => string } {
   const chunks: Buffer[] = [];
@@ -37,9 +43,10 @@ test('actual hook output capture: runs the CLI through a symlinked directory and
     fs.symlinkSync(path.resolve('evals/runner/delivery'), alias, 'junction');
     const script = path.join(alias, 'capture-evaluation-hook.ts');
     const capturePath = path.join(home, 'capture.json');
+    const hook = hookCommand('process.stdin.resume(); process.stdout.write("observed");');
     const result = spawnSync(
       process.execPath,
-      [script, encoded('process.stdin.resume(); process.stdout.write("observed");')],
+      [script, hook.encodedCommand, hook.executable, ...hook.args],
       {
         encoding: 'utf8',
         input: '',
@@ -82,11 +89,11 @@ test('actual hook output capture: relays input and both output streams exactly b
   const stderr = collector();
   try {
     const capturePath = path.join(home, 'capture.json');
-    const command = encoded(
+    const command = hookCommand(
       'process.stdin.on("data", data => process.stdout.write(data)); process.stdin.on("end", () => process.stderr.write("diagnostic\\n"));',
     );
     const status = await captureHook({
-      encodedCommand: command,
+      ...command,
       capturePath,
       input: Readable.from(['Привет 東京\n']),
       stdout: stdout.stream,
@@ -95,7 +102,10 @@ test('actual hook output capture: relays input and both output streams exactly b
     assert.equal(status, 0);
     assert.equal(stdout.text(), 'Привет 東京\n');
     assert.equal(stderr.text(), 'diagnostic\n');
-    assertCapturedRelayFile(capturePath, command, { stdout: stdout.text(), stderr: stderr.text() });
+    assertCapturedRelayFile(capturePath, command.encodedCommand, {
+      stdout: stdout.text(),
+      stderr: stderr.text(),
+    });
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -106,7 +116,7 @@ test('actual hook output capture: retains a failed hook and does not turn partia
   try {
     const capturePath = path.join(home, 'capture.json');
     const status = await captureHook({
-      encodedCommand: encoded(
+      ...hookCommand(
         'process.stdin.resume(); process.stdout.write("partial"); process.exitCode=7;',
       ),
       capturePath,
@@ -132,9 +142,7 @@ test('actual hook output capture: refuses an existing capture before executing t
     fs.writeFileSync(capturePath, 'keep');
     await assert.rejects(
       captureHook({
-        encodedCommand: encoded(
-          `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'bad')`,
-        ),
+        ...hookCommand(`require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'bad')`),
         capturePath,
         input: Readable.from([]),
         stdout: collector().stream,
@@ -159,7 +167,7 @@ test('actual hook output capture: does not confirm output whose relay failed', a
   try {
     const capturePath = path.join(home, 'capture.json');
     const status = await captureHook({
-      encodedCommand: encoded('process.stdin.resume(); process.stdout.write("evidence");'),
+      ...hookCommand('process.stdin.resume(); process.stdout.write("evidence");'),
       capturePath,
       input: Readable.from([]),
       stdout: broken,

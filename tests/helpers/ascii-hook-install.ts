@@ -63,7 +63,7 @@ export function wrappedHookCommand(codexHome: string): string {
 
 export function originalCommandFromWrapper(codexHome: string): string {
   const wrapped = wrappedHookCommand(codexHome);
-  const match = /'([A-Za-z0-9_-]+)'$/u.exec(wrapped);
+  const match = /capture-evaluation-hook\.ts' '([A-Za-z0-9_-]+)' /u.exec(wrapped);
   const encodedCommand = match?.[1];
   if (typeof encodedCommand !== 'string') throw new Error('missing encoded hook command');
   return Buffer.from(encodedCommand, 'base64url').toString('utf8');
