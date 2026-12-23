@@ -28,10 +28,10 @@ use temporary homes and do not require a successful model request.
 Run the package check after `npm ci` and before publishing:
 
 ```bash
-node scripts/check-reproducibility.ts
+node scripts/checks/reproducibility.ts
 ```
 
-It runs `scripts/build-package.ts` twice in sequence, keeps the second tarball
+It runs `scripts/release/build-package.ts` twice in sequence, keeps the second tarball
 in `dist/`, and accepts only byte-identical package bytes. It prints the
 retained tarball's SHA-256. Run it in a worktree where no user, editor, or
 process changes source files, lockfiles, or installed dependencies until it
@@ -42,11 +42,11 @@ snapshot cannot be detected.
 ## Version and notes
 
 1. Curate the top `[Unreleased]` section in `CHANGELOG.md`.
-2. Run `node scripts/feynman-bump.ts <version> --dry-run`.
+2. Run `node scripts/release/version-bump.ts <version> --dry-run`.
 3. Run the bump with its explicit commit, tag, and push flags:
 
 ```bash
-node scripts/feynman-bump.ts <version> --commit --tag --push
+node scripts/release/version-bump.ts <version> --commit --tag --push
 ```
 
 The script updates `package.json`, `package-lock.json`, and the native Codex

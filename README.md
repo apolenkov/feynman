@@ -316,6 +316,7 @@ application         bin/commands/          CLI use cases
 adapters            bin/adapters/, hooks/  Codex filesystem and SessionStart integration
 lint subsystem      lib/lint/              parser, rules, reporter
 quality             tests/, scripts/       tests, checks, package build
+evaluation          evals/                 fixed task sets, runners, judge tools
 skill distribution  plugins/feynman/       native plugin manifests and shared skill
 documentation       docs/, CONTEXT.md      architecture, decisions, vocabulary
 specifications      openspec/specs/        active testable requirements

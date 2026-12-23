@@ -83,7 +83,7 @@ unit-test suite does not establish usefulness.
 After confirming an available Codex session and its usage allowance:
 
 ```bash
-node scripts/evaluate.ts <exact-model-id> eval/<new-run-directory>
+node evals/runner/evaluate.ts <exact-model-id> eval/<new-run-directory>
 ```
 
 The runner uses medium reasoning, rotates condition order, and stops at the

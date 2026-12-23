@@ -8,7 +8,7 @@ Incomplete, duplicate, non-numeric and inconsistent line-total fields are
 rejected before calculation.
 
 The gate also requires a coverage record for every first-party TypeScript file
-under `bin/`, `hooks/`, `lib/` and `scripts/`, plus the executable
+under `bin/`, `evals/`, `hooks/`, `lib/` and `scripts/`, plus the executable
 `eslint.config.ts`. Missing sources and arbitrary records outside that inventory
 fail acceptance. Tests are excluded from the production measurement,
 as are `standards/eslint.ts`, `standards/layout.ts` and

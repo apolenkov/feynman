@@ -31,8 +31,8 @@ asynchronous helpers must be awaited or handle rejection.
 
 A function has at most 30 lines in all TypeScript, tests included; blank and
 comment lines count. Nested functions count both independently and within their
-enclosing function. An implementation file in `bin/`, `hooks/`, `lib/` or
-`scripts/` has at most 300 lines, not counting blank and comment-only lines.
+enclosing function. An implementation file in `bin/`, `evals/`, `hooks/`,
+`lib/` or `scripts/` has at most 300 lines, not counting blank and comment-only lines.
 
 Local mutation in the same files is an exception too: `let`, `var`,
 assignment, `++` and `--`, `delete`, and calls of array, map, set and builder
@@ -84,7 +84,10 @@ rewritten.
 - `hooks/` — Codex event adapter.
 - `lib/state/` — state model and pure rule parsing; no filesystem access.
 - `lib/lint/` — lint core, including the parser, diagnostics, and reporter.
-- `scripts/` — evaluation automation and release automation, by operation.
+- `scripts/checks/` — repository checks and the pull request title rules.
+- `scripts/release/` — package build, version bump, changelog and package verification.
+- `scripts/lib/` — helpers shared by more than one of these folders.
+- `evals/runner/` — the evaluation runners and judge tools.
 - `plugins/feynman/` — native Codex and Claude Code manifests and shared skill.
 - `tests/` — behavior and structural tests.
 - `docs/`, `CONTEXT.md`, `openspec/specs/` — architecture and requirements.

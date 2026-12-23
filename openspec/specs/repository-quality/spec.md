@@ -134,7 +134,7 @@ Repository maintenance tools SHALL inspect metadata and read content through the
 
 ### Requirement: Review growth of implementation units
 
-ESLint SHALL reject a function above 30 lines in every TypeScript file it checks, tests included; blank and comment lines count. ESLint SHALL reject an implementation module in `bin/`, `hooks/`, `lib/` or `scripts/` above 300 lines, not counting blank and comment-only lines. Each function and module SHALL meet its limit separately: a reduction elsewhere SHALL NOT offset growth. Inline ESLint directives SHALL be forbidden, and lint SHALL accept no warnings. Size limits SHALL have no exception list.
+ESLint SHALL reject a function above 30 lines in every TypeScript file it checks, tests included; blank and comment lines count. ESLint SHALL reject an implementation module in `bin/`, `evals/`, `hooks/`, `lib/` or `scripts/` above 300 lines, not counting blank and comment-only lines. Each function and module SHALL meet its limit separately: a reduction elsewhere SHALL NOT offset growth. Inline ESLint directives SHALL be forbidden, and lint SHALL accept no warnings. Size limits SHALL have no exception list.
 
 #### Scenario: A change introduces a long function
 
