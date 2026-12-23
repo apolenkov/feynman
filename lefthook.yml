@@ -27,28 +27,41 @@ commit-msg:
   jobs:
     - name: commitlint
       run: npx commitlint --edit {1}
+# A constant file keeps each job enabled when lefthook sees no push files (an empty commit, a branch
+# deletion, a branch that is not checked out); the command ignores it.
 pre-push:
   parallel: true
   jobs:
     - name: format
-      run: npm run format
+      files: echo package.json
+      run: ': {files} && node --run format'
     - name: lint
-      run: npm run lint
+      files: echo package.json
+      run: ': {files} && node --run lint'
     - name: typecheck
-      run: npm run typecheck
+      files: echo package.json
+      run: ': {files} && node --run typecheck'
     - name: markdownlint
-      run: npm run lint:md
+      files: echo package.json
+      run: ': {files} && node --run lint:md'
     - name: spell
-      run: npm run spell
+      files: echo package.json
+      run: ': {files} && node --run spell'
     - name: layers
-      run: npm run layers
+      files: echo package.json
+      run: ': {files} && node --run layers'
     - name: ls-lint
-      run: npm run ls-lint
+      files: echo package.json
+      run: ': {files} && node --run ls-lint'
     - name: standards
-      run: npm run standards:verify
+      files: echo package.json
+      run: ': {files} && node --run standards:verify'
     - name: unused
-      run: npm run unused
+      files: echo package.json
+      run: ': {files} && node --run unused'
     - name: copies
-      run: npm run copies
+      files: echo package.json
+      run: ': {files} && node --run copies'
     - name: test
-      run: node --test tests/*.test.ts
+      files: echo package.json
+      run: ': {files} && node --test tests/*.test.ts'
