@@ -18,6 +18,7 @@ linted, every staged file is checked by ESLint (code rules and the folder
 structure), staged TypeScript is spell-checked, typecheck and naming checks run
 before commit, [Conventional Commits](https://www.conventionalcommits.org/)
 are enforced by commitlint, and all local checks and tests run before push.
+The pre-commit hook also scans staged changes for secrets with [gitleaks](https://github.com/gitleaks/gitleaks), which you install yourself.
 
 Use Node.js 22.18 or newer. Tests use Node's built-in `node:test` runner.
 Lint changed documentation with `npm run lint:diagrams -- <files>`.
