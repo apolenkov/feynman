@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 // Evaluation-only observer: execute the installed hook and relay its real bytes.
+// It runs as a lone copy inside the isolated home, so it imports only Node built-ins.
 import { type ChildProcessByStdio, spawn } from 'node:child_process';
 import { hash } from 'node:crypto';
 import fs from 'node:fs';
 import type { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
-
-import { parseLiteralShellCommand } from '../../../bin/adapters/codex-config.ts';
 
 const MAX_BYTES = 4_194_304;
 const CAPTURE_FILE_MODE = 0o600;
@@ -26,6 +25,9 @@ interface ChildCloseResult {
 
 export interface HookCaptureOptions {
   readonly encodedCommand: string;
+  /** The words of the encoded command; the shell has already applied its environment prefix. */
+  readonly executable: string;
+  readonly args: readonly string[];
   readonly capturePath: string;
   readonly input: Readable;
   readonly stdout: Writable;
@@ -115,13 +117,11 @@ function relayHookInput(
   );
 }
 
-function spawnParsedHook(
-  originalCommand: string,
+function spawnHook(
+  executable: string,
+  args: readonly string[],
 ): ChildProcessByStdio<Writable, Readable, Readable> {
-  const parsed = parseLiteralShellCommand(originalCommand);
-  if (parsed === null) throw new Error('Unsupported shell syntax in hook command');
-  return spawn(parsed.executable, parsed.args, {
-    env: { ...process.env, ...parsed.env },
+  return spawn(executable, args, {
     stdio: ['pipe', 'pipe', 'pipe'],
     timeout: HOOK_TIMEOUT_MS,
   });
@@ -152,7 +152,7 @@ export async function captureHook(options: Readonly<HookCaptureOptions>): Promis
   // Fail before executing anything if evidence cannot be created or already exists.
   const capture = fs.openSync(options.capturePath, 'wx', CAPTURE_FILE_MODE);
   try {
-    const child = spawnParsedHook(originalCommand);
+    const child = spawnHook(options.executable, options.args);
     const stop = (): void => {
       child.kill('SIGTERM');
     };
@@ -176,18 +176,20 @@ export async function captureHook(options: Readonly<HookCaptureOptions>): Promis
 
 async function hookCaptureMain(args: readonly string[]): Promise<void> {
   try {
-    const [encodedCommand] = args;
+    const [encodedCommand, executable, ...hookArgs] = args;
     const capturePath = process.env.FEYNMAN_EVAL_CAPTURE;
     if (
-      args.length !== 1 ||
       encodedCommand === undefined ||
+      executable === undefined ||
       capturePath === undefined ||
       capturePath.length === 0
     ) {
-      throw new Error('Expected encoded hook command and FEYNMAN_EVAL_CAPTURE');
+      throw new Error('Expected encoded hook command, its words and FEYNMAN_EVAL_CAPTURE');
     }
     process.exitCode = await captureHook({
       encodedCommand,
+      executable,
+      args: hookArgs,
       capturePath,
       input: process.stdin,
       stdout: process.stdout,

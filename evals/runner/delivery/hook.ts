@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { parseLiteralShellCommand } from '../../../bin/adapters/codex-config.ts';
 import { isRecord } from '../../../scripts/lib/is-record.ts';
 import { type GenerationCall } from '../comparison/call-plan.ts';
 import type { EvaluationCommandRunner } from '../evaluate.ts';
@@ -97,16 +98,24 @@ function replaceGroupCommand(
   });
 }
 
+/** Put the adapter in front of the hook: the shell sets the same environment and splits the words. */
+function wrapHookCommand(originalCommand: string, adapterPath: string): string {
+  const parsed = parseLiteralShellCommand(originalCommand);
+  if (parsed === null) throw new Error('Unsupported shell syntax in hook command');
+  const encodedCommand = Buffer.from(originalCommand).toString('base64url');
+  return [
+    ...Object.entries(parsed.env).map(([name, value]) => `${name}=${shellQuote(value)}`),
+    ...[process.execPath, adapterPath, encodedCommand, parsed.executable, ...parsed.args].map(
+      shellQuote,
+    ),
+  ].join(' ');
+}
+
 function installHookCaptureWrapper(root: string, output: string, home: IsolatedHome): HookWrapper {
   const hooksPath = path.join(home.codexHome, 'hooks.json');
   const { parsed, hooks, groups, originalCommand } = readInstalledSessionStart(hooksPath);
   const { adapterPath, adapterHash } = freezeCaptureAdapter(root, output, home);
-  const encodedCommand = Buffer.from(originalCommand).toString('base64url');
-  const wrappedCommand = [
-    shellQuote(process.execPath),
-    shellQuote(adapterPath),
-    shellQuote(encodedCommand),
-  ].join(' ');
+  const wrappedCommand = wrapHookCommand(originalCommand, adapterPath);
   const wrappedGroups = replaceGroupCommand(groups, originalCommand, wrappedCommand);
   writeJson(hooksPath, { ...parsed, hooks: { ...hooks, SessionStart: wrappedGroups } });
   const wrapper: HookWrapper = { originalCommand, wrappedCommand, adapterPath, adapterHash };
