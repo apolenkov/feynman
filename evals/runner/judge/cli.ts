@@ -57,7 +57,7 @@ function main(args: readonly string[]): void {
     dispatchCommand(args);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    // CLI failure is surfaced through Node's exit status. Test: tests/evals/ascii-judge.test.ts.
+    // CLI failure is surfaced through Node's exit status. Test: tests/evals/comparison/ascii-judge.test.ts.
     process.exitCode = 1;
   }
 }
