@@ -30,7 +30,9 @@ owns all state writes; skill instructions do not write state files directly.
 
 ## Release checks
 
-- CI passes on the supported Node.js baseline on Ubuntu and macOS.
+- The release workflow runs `npm run ci` on the supported Node.js baseline on
+  Ubuntu. It does not require macOS; the maintainer runs that check by hand, see
+  the [release guide](docs/release.md#github-publication).
 - `npm run audit` reports no moderate-or-higher vulnerabilities.
 - The GitHub tag matches `package.json` with a `v` prefix.
 - An existing release tag must resolve to the source commit being published,
