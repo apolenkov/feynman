@@ -301,16 +301,17 @@ test('install.sh: uninstall.sh (if present): uninstall.sh removes feynman hook a
 // -------------------------------------------------------------------------
 test('install.sh: edge: node not found in PATH: exits non-zero with helpful error', () => {
   const tmpHome = makeTempHome();
-  const result = runInstall(tmpHome, { PATH: '/usr/bin:/bin' });
-  // On systems where node is not in /usr/bin, install.sh fails with a node-related message.
-  if (result.status !== 0) {
-    assert.ok(
-      result.stderr.includes('node') || result.stderr.includes('Node'),
-      `expected node-related error in stderr: ${result.stderr}`,
-    );
-  } else {
-    assert.equal(result.status, 0);
+  // Only what the script calls before it looks for node: some systems keep node in /usr/bin.
+  const binWithoutNode = path.join(tmpHome, 'bin');
+  fs.mkdirSync(binWithoutNode);
+  for (const tool of ['bash', 'dirname']) {
+    const source = ['/bin', '/usr/bin'].map((dir) => path.join(dir, tool)).find(fs.existsSync);
+    assert.ok(source !== undefined, `${tool} is not installed`);
+    fs.symlinkSync(source, path.join(binWithoutNode, tool));
   }
+  const result = runInstall(tmpHome, { PATH: binWithoutNode });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /node not found/);
 });
 
 // -------------------------------------------------------------------------

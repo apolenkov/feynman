@@ -21,37 +21,37 @@
     "file": "bin/feynman-lint.ts",
     "owner": "main",
     "reason": "The CLI boundary records the lint status for stdin, files and --fix, letting stdout and stderr drain before process exit.",
-    "test": "tests/bin/lint-execution.test.ts"
+    "test": "tests/bin/lint/lint-execution.test.ts"
   },
   {
     "file": "lib/lint/fix/align-junctions.ts",
     "owner": "expandedArrowRange",
     "reason": "Cursors widen the fan over adjacent arrow rows in a single pass so long input costs linear time.",
-    "test": "tests/lib/lint/autofix-junction-shafts.test.ts"
+    "test": "tests/lib/lint/autofix/autofix-junction-shafts.test.ts"
   },
   {
     "file": "lib/lint/fix/align-junctions.ts",
     "owner": "allMovedGroupsIntact",
     "reason": "A cursor steps once over each moved arrow group in source order without repeatedly slicing the array.",
-    "test": "tests/lib/lint/autofix-junction-shafts.test.ts"
+    "test": "tests/lib/lint/autofix/autofix-junction-shafts.test.ts"
   },
   {
     "file": "lib/lint/fix/align-rows.ts",
     "owner": "regionAt",
     "reason": "Indexed lookahead collects one contiguous run into an owned array without repeated copying.",
-    "test": "tests/lib/lint/autofix.test.ts"
+    "test": "tests/lib/lint/autofix/autofix.test.ts"
   },
   {
     "file": "lib/lint/fix/align-rows.ts",
     "owner": "buildSkipSet",
     "reason": "Single source-order fence scan builds an owned membership set without repeated set copying while replacing one immutable fence state value.",
-    "test": "tests/lib/lint/autofix.test.ts"
+    "test": "tests/lib/lint/autofix/autofix.test.ts"
   },
   {
     "file": "lib/lint/fix/align-rows.ts",
     "owner": "alignRowRegions",
     "reason": "A cursor steps over row regions and splices aligned rows into a private output copy, avoiding repeated whole-document copies.",
-    "test": "tests/lib/lint/autofix-patterns.test.ts"
+    "test": "tests/lib/lint/autofix/autofix-patterns.test.ts"
   },
   {
     "file": "lib/lint/syntax/arrows.ts",
@@ -63,25 +63,25 @@
     "file": "lib/lint/autofix.ts",
     "owner": "createFrameReader",
     "reason": "A segment cursor and frame iterator advance in source order across fence-free segments without rescanning earlier lines.",
-    "test": "tests/lib/lint/autofix-conversion.test.ts"
+    "test": "tests/lib/lint/autofix/autofix-conversion.test.ts"
   },
   {
     "file": "lib/lint/autofix.ts",
     "owner": "createFrameReader.#reset",
     "reason": "Clears the owned frame iterator so the next read starts a new fence-free segment.",
-    "test": "tests/lib/lint/autofix-conversion.test.ts"
+    "test": "tests/lib/lint/autofix/autofix-conversion.test.ts"
   },
   {
     "file": "lib/lint/autofix.ts",
     "owner": "createFrameReader.#next",
     "reason": "Opens the owned frame iterator once per segment and then only advances it.",
-    "test": "tests/lib/lint/autofix-conversion.test.ts"
+    "test": "tests/lib/lint/autofix/autofix-conversion.test.ts"
   },
   {
     "file": "lib/lint/autofix.ts",
     "owner": "rewriteDocumentFrames",
     "reason": "A cursor and owned output buffer advance once in source order, retaining untouched lines and converted frame payloads.",
-    "test": "tests/lib/lint/autofix-conversion.test.ts"
+    "test": "tests/lib/lint/autofix/autofix-conversion.test.ts"
   },
   {
     "file": "lib/lint/syntax/boxes.ts",
@@ -93,7 +93,7 @@
     "file": "lib/lint/syntax/fences.ts",
     "owner": "nextFenceLine",
     "reason": "Forward cursor returns at the next fence without materializing and searching a suffix copy.",
-    "test": "tests/lib/lint/autofix.test.ts"
+    "test": "tests/lib/lint/autofix/autofix.test.ts"
   },
   {
     "file": "lib/lint/checks/flow-rules.ts",
@@ -135,7 +135,7 @@
     "file": "lib/lint/checks/mermaid-rules.ts",
     "owner": "hasAsciiFlow",
     "reason": "A local label iterator and same-line match state advance once through the input, including multiline labels.",
-    "test": "tests/lib/lint/lint-flow.test.ts"
+    "test": "tests/lib/lint/frames/lint-flow.test.ts"
   },
   {
     "file": "lib/lint/checks/mermaid-rules.ts",
@@ -183,151 +183,151 @@
     "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createAppServerStdout",
     "reason": "Each reader owns its bounded stdout capture, pending JSON line, and forward byte cursor through the terminal reply or byte cap.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createAppServerStdout.#pushChunk",
     "reason": "A forward byte cursor splits one chunk at newlines and stops at the terminal reply or the byte cap.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createSettler",
     "reason": "Each invocation marks its app-server response settled once and terminates its owned child process.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createSettler.settle",
     "reason": "Sets the settled flag before killing the child, so a second reply or the timeout cannot resolve twice.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createStderrCollector",
     "reason": "Each app-server invocation owns a local stderr buffer for process diagnostics.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server-io.ts",
     "owner": "createStderrCollector.#push",
     "reason": "Appends one chunk to the owned stderr buffer after checking the byte cap.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server.ts",
     "owner": "createDiscoveryLineHandler",
     "reason": "Invocation-local guard sends the skills discovery RPC exactly once after initialization.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server.ts",
     "owner": "createDiscoveryLineHandler.#sendSkillsRequest",
     "reason": "Sets the sent flag before the request, so repeated initialize replies cannot send it twice.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server.ts",
     "owner": "discoverInstalledSkills",
     "reason": "Each discovery invocation retains the matched skills/list payload in a local slot until the session finishes.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server.ts",
     "owner": "trustInstalledHooks.#hooks#onLine.#setInitial",
     "reason": "Stores the first hooks/list reply of this invocation as evidence.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/delivery/app-server.ts",
     "owner": "trustInstalledHooks.#hooks#onLine.#setVerified",
     "reason": "Stores the hooks/list reply read after trusting as evidence.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/comparison/freeze.ts",
     "owner": "freezeCliMain",
     "reason": "Outer CLI boundary reports freeze validation or generation failure through process status.",
-    "test": "tests/evals/ascii-comparison-freeze.test.ts"
+    "test": "tests/evals/comparison/ascii-comparison-freeze.test.ts"
   },
   {
     "file": "evals/runner/delivery/delivery.ts",
     "owner": "createSelectedHomes",
     "reason": "An invocation-owned list tracks each created isolated home so a mid-setup failure cleans up all homes created so far.",
-    "test": "tests/evals/ascii-evaluation-lifecycle.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-lifecycle.test.ts"
   },
   {
     "file": "evals/runner/generation/options.ts",
     "owner": "parseOptionalArguments",
     "reason": "An argument cursor advances by one or two tokens per flag or value option while replacing immutable option state.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/generation/execution.ts",
     "owner": "executeSelectedCalls",
     "reason": "Sequential call execution updates the manifest reference after each call and stops immediately on failure.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/judge/cli.ts",
     "owner": "main",
     "reason": "Outer CLI boundary sets a nonzero process exit code when judging fails.",
-    "test": "tests/evals/ascii-judge.test.ts"
+    "test": "tests/evals/comparison/ascii-judge.test.ts"
   },
   {
     "file": "evals/runner/judge/width.ts",
     "owner": "afterQuoteMarker",
     "reason": "Forward character cursor scans one blockquote marker in linear time without backtracking.",
-    "test": "tests/evals/ascii-width.test.ts"
+    "test": "tests/evals/comparison/ascii-width.test.ts"
   },
   {
     "file": "evals/runner/judge/width.ts",
     "owner": "parseLinePrefix",
     "reason": "Forward cursor counts nested blockquote markers and leading indentation in one linear pass.",
-    "test": "tests/evals/ascii-width.test.ts"
+    "test": "tests/evals/comparison/ascii-width.test.ts"
   },
   {
     "file": "evals/runner/judge/width.ts",
     "owner": "parseFenceLine",
     "reason": "Forward cursor measures consecutive fence marker characters in linear time.",
-    "test": "tests/evals/ascii-width.test.ts"
+    "test": "tests/evals/comparison/ascii-width.test.ts"
   },
   {
     "file": "evals/runner/judge/width.ts",
     "owner": "stripFencePrefix",
     "reason": "Forward cursor strips matching quote markers and opening fence indentation once per line.",
-    "test": "tests/evals/ascii-width.test.ts"
+    "test": "tests/evals/comparison/ascii-width.test.ts"
   },
   {
     "file": "evals/runner/judge/width.ts",
     "owner": "findFencedCodeBlocks",
     "reason": "Single-pass fence state machine collects closed fenced blocks into an owned array.",
-    "test": "tests/evals/ascii-width.test.ts"
+    "test": "tests/evals/comparison/ascii-width.test.ts"
   },
   {
     "file": "evals/runner/judge/width.ts",
     "owner": "parseWidthArguments",
     "reason": "An argument cursor steps by one or two tokens per CLI flag while replacing immutable parsed state.",
-    "test": "tests/evals/ascii-width.test.ts"
+    "test": "tests/evals/comparison/ascii-width.test.ts"
   },
   {
     "file": "evals/runner/judge/width.ts",
     "owner": "main",
     "reason": "Outer CLI boundary records the width-check exit code on process status.",
-    "test": "tests/evals/ascii-width.test.ts"
+    "test": "tests/evals/comparison/ascii-width.test.ts"
   },
   {
     "file": "scripts/release/build-package.ts",
     "owner": "buildPackage",
     "reason": "Local catch slots retain the primary failure and packed tarball path while cleanup runs unconditionally.",
-    "test": "tests/scripts/packaging-failures.test.ts"
+    "test": "tests/scripts/package/packaging-failures.test.ts"
   },
   {
     "file": "scripts/release/build-package.ts",
     "owner": "buildPackageMain",
     "reason": "Outer CLI boundary records failure only after build cleanup has completed.",
-    "test": "tests/scripts/packaging-behavior.test.ts"
+    "test": "tests/scripts/package/packaging-behavior.test.ts"
   },
   {
     "file": "evals/runner/delivery/capture-evaluation-hook.ts",
@@ -351,13 +351,13 @@
     "file": "scripts/checks/reproducibility.ts",
     "owner": "updateSourceHash",
     "reason": "Invocation-owned cryptographic builder streams sorted source metadata and bytes without concatenating the entire repository in memory.",
-    "test": "tests/scripts/reproducibility.test.ts"
+    "test": "tests/scripts/package/reproducibility.test.ts"
   },
   {
     "file": "scripts/checks/reproducibility.ts",
     "owner": "reproducibilityMain",
     "reason": "Outer CLI boundary reports a failed reproducibility check through process status.",
-    "test": "tests/scripts/reproducibility.test.ts"
+    "test": "tests/scripts/package/reproducibility.test.ts"
   },
   {
     "file": "scripts/checks/workflows.ts",
@@ -387,25 +387,25 @@
     "file": "evals/runner/generation/evaluate-ascii.ts",
     "owner": "runAsciiEvaluation",
     "reason": "Outer I/O boundary retains the terminal error across evidence writes and unconditional isolated-home cleanup.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/generation/evaluate-ascii.ts",
     "owner": "asciiEvaluationMain",
     "reason": "Outer CLI boundary reports failure after the runner completes isolated-home cleanup.",
-    "test": "tests/evals/ascii-evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/ascii-evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/evaluate.ts",
     "owner": "evaluateMain",
     "reason": "Outer CLI boundary reports failure after the evaluation runner has cleaned its isolated home.",
-    "test": "tests/evals/evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/evaluation-runner.test.ts"
   },
   {
     "file": "evals/runner/evaluation-tasks.ts",
     "owner": "runEvaluationAttempt",
     "reason": "The per-attempt catch slot preserves the original model-attempt failure when isolated-home cleanup also fails.",
-    "test": "tests/evals/evaluation-runner.test.ts"
+    "test": "tests/evals/evaluation/evaluation-runner.test.ts"
   },
   {
     "file": "scripts/release/version-bump.ts",
@@ -423,24 +423,24 @@
     "file": "scripts/release/smoke.ts",
     "owner": "releaseSmoke",
     "reason": "The invocation-local catch slot preserves the original consumer failure when temporary-directory cleanup also fails.",
-    "test": "tests/scripts/packaging-failures.test.ts"
+    "test": "tests/scripts/package/packaging-failures.test.ts"
   },
   {
     "file": "scripts/release/smoke.ts",
     "owner": "releaseSmokeMain",
     "reason": "Outer CLI boundary reports failure after isolated consumer cleanup has completed.",
-    "test": "tests/scripts/packaging-behavior.test.ts"
+    "test": "tests/scripts/package/packaging-behavior.test.ts"
   },
   {
     "file": "scripts/release/verify-published-package.ts",
     "owner": "verifyPublishedPackage",
     "reason": "The invocation-local catch slot preserves the original registry or installed-consumer failure when temporary-directory cleanup also fails.",
-    "test": "tests/scripts/packaging-failures.test.ts"
+    "test": "tests/scripts/package/packaging-failures.test.ts"
   },
   {
     "file": "scripts/release/verify-published-package.ts",
     "owner": "verifyPublishedPackageMain",
     "reason": "Outer CLI boundary reports failure after the isolated published-consumer cleanup finishes.",
-    "test": "tests/scripts/packaging-behavior.test.ts"
+    "test": "tests/scripts/package/packaging-behavior.test.ts"
   }
 ]
