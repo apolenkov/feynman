@@ -87,7 +87,7 @@ per session, this is the largest single token-economy lever feynman has.
 table columns (`│ key │ value │`) — those genuinely need the frame's
 grouping. L13 (double-wrap) handles the tree case separately.
 
-**Source:** [`L11_overdecoration`](../lib/lint/frame-economy.ts)
+**Source:** [`L11_overdecoration`](../lib/lint/checks/frame-economy.ts)
 
 ### Valid (same data as dot-leader)
 
@@ -142,7 +142,7 @@ the trimmed inner text.
 the frame to fit content, drop to a lighter visual, or accept the
 token tax explicitly.
 
-**Source:** [`L12_token_budget`](../lib/lint/frame-economy.ts)
+**Source:** [`L12_token_budget`](../lib/lint/checks/frame-economy.ts)
 
 ### Valid (content-dominated frame)
 
@@ -179,7 +179,7 @@ file:1: explain: equivalent dot-leader: ~120 chars
 file:1: explain: saving: -160 chars
 ```
 
-Cost data comes from `estimateFrameCost` in [`lib/lint/frame-economy.ts`](../lib/lint/frame-economy.ts)
+Cost data comes from `estimateFrameCost` in [`lib/lint/checks/frame-economy.ts`](../lib/lint/checks/frame-economy.ts)
 — the same source L12 uses for its threshold check.
 
 ---
@@ -194,7 +194,7 @@ at full border cost.
 double-encoding; the frame contributes nothing the indentation does not
 already deliver. Drop the frame, keep the tree.
 
-**Source:** [`L13_double_wrap`](../lib/lint/frame-economy.ts)
+**Source:** [`L13_double_wrap`](../lib/lint/checks/frame-economy.ts)
 
 ### Valid (bare tree, no frame)
 
@@ -242,8 +242,8 @@ check in [`lib/lint/parser.ts`](../lib/lint/parser.ts): a high share of box-draw
 arrow characters, tree branches, labeled boxes with arrows, pipe-table rows,
 or two bracketed labels on one line) and that also contain a line-drawing
 character (`DIAGRAM_CHAR_RE` in
-[`lib/lint/frame-economy.ts`](../lib/lint/frame-economy.ts)) or a flow arrow
-(`hasFlowArrow` in [`lib/lint/arrows.ts`](../lib/lint/arrows.ts)).
+[`lib/lint/checks/frame-economy.ts`](../lib/lint/checks/frame-economy.ts)) or a flow arrow
+(`hasFlowArrow` in [`lib/lint/syntax/arrows.ts`](../lib/lint/syntax/arrows.ts)).
 It warns when the line directly before the opening fence, or directly after
 the closing fence, is prose. For borderline blocks the code is the reference.
 
@@ -331,7 +331,7 @@ not checked on its own. If another frame at the same indent follows in the same
 block, L15 pairs the first top border with that frame's bottom border and
 checks both as one.
 
-**Source:** [`L15_homogeneous_frame`](../lib/lint/frame-economy.ts)
+**Source:** [`L15_homogeneous_frame`](../lib/lint/checks/frame-economy.ts)
 
 ### Valid for L15 — status frame stays framed
 

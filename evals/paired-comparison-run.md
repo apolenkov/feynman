@@ -7,7 +7,7 @@ Use the clean source revision recorded in the run freeze. It must include the ru
 From the repository root, check the exact dataset bytes, install the locked dependencies and check Codex connectivity in the same environment the runner will inherit.
 
 ```sh
-node scripts/build-unseen-december.ts
+node evals/runner/comparison/check-unseen-checksum.ts
 npm ci
 codex doctor --network-only
 ```

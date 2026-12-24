@@ -54,7 +54,7 @@ file:2:1: L01 Unclosed box: '┌' at line 2, col 1 has no matching '└' at same
 **Why:** `├──` means "more siblings follow"; `└──` means "last child." Using
 `├──` for the last item misleads the reader about the list's structure.
 
-**Source:** [`L02_tree_chars`](../lib/lint/flow-rules.ts)
+**Source:** [`L02_tree_chars`](../lib/lint/checks/flow-rules.ts)
 
 ### Valid
 
@@ -101,7 +101,7 @@ Recognized styles:
 **Why:** Mixed arrow styles force the reader to verify that the styles are
 equivalent rather than distinct, adding cognitive overhead without information.
 
-**Source:** [`L03_arrow_style`](../lib/lint/flow-rules.ts)
+**Source:** [`L03_arrow_style`](../lib/lint/checks/flow-rules.ts)
 
 ### Valid
 
@@ -131,7 +131,7 @@ The separator row (`|---|---|`) must match the header column count.
 **Why:** Mismatched column counts break the visual grid — the reader must
 count pipes instead of reading structure.
 
-**Source:** [`L04_column_widths`](../lib/lint/flow-rules.ts)
+**Source:** [`L04_column_widths`](../lib/lint/checks/flow-rules.ts)
 
 ### Valid
 
@@ -168,7 +168,7 @@ consecutive pair.
 symbol somewhere in prose between them does not identify a relationship; the
 whole region must use a recognized connector.
 
-**Source:** [`L05_flow_integrity`](../lib/lint/flow-rules.ts)
+**Source:** [`L05_flow_integrity`](../lib/lint/checks/flow-rules.ts)
 
 Recognized forms include bare arrows (`->`, `<-`, `-->`, `<--`, `<->`, `<-->`,
 `→`, `←`, `↔`, `─→`, `──>`, `->>`, `-->>`), bare undirected dash runs (`--` or
@@ -215,7 +215,7 @@ file:1:1: L05 2 boxes on same line with no connection between them: [Auth], [Han
 cannot determine whether the listed items are near the top or bottom of
 the full range.
 
-**Source:** [`L06_priority_scale`](../lib/lint/flow-rules.ts)
+**Source:** [`L06_priority_scale`](../lib/lint/checks/flow-rules.ts)
 
 ### Valid
 
@@ -253,7 +253,7 @@ diagram characters such as box corners, arrows, or tree branches.
 between visual vocabularies. It also signals that the response lacks a coherent
 visual strategy.
 
-**Source:** [`L07_no_mermaid_mix`](../lib/lint/flow-rules.ts)
+**Source:** [`L07_no_mermaid_mix`](../lib/lint/checks/flow-rules.ts)
 
 ### Valid
 
@@ -293,7 +293,7 @@ display width (measured in terminal columns).
 **Why:** Ragged right edges in a frame add visual noise without information.
 Consistent width makes the frame a clean visual container.
 
-**Source:** [`L08_frame_width`](../lib/lint/frame-geometry.ts)
+**Source:** [`L08_frame_width`](../lib/lint/checks/frame-geometry.ts)
 
 Display width counts each Unicode character as 1 column (box-drawing
 characters, arrows, Latin, and Cyrillic are single-width); characters with
@@ -340,7 +340,7 @@ A common real-world example is `│  long row PASS │` whose right `│` extend
 past the top `┐`: L08 may flag the width difference, but L09 reports the
 column-precise drift on every offending row, including the bottom `┘`.
 
-**Source:** [`L09_right_edge_alignment`](../lib/lint/frame-geometry.ts)
+**Source:** [`L09_right_edge_alignment`](../lib/lint/checks/frame-geometry.ts)
 
 L09 uses visual-column indexing via the shared `lib/lint/width.ts` helper:
 ANSI escapes (`\x1b[...m`), combining marks (U+0300..U+036F and U+20D0..U+20FF),

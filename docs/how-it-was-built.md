@@ -30,8 +30,8 @@ its decision was ADR 0007, and that number is not reused.
 
 Four controlled comparisons with and without the skill did not pass their
 acceptance gates. Their reports stay published with those results:
-[fa0d2d5](evaluation-fa0d2d5.md), [72c6eb9](evaluation-72c6eb9.md),
-[3ab9de4](evaluation-3ab9de4.md) and the latest, the
+[fa0d2d5](evaluation-repeated-runs.md), [72c6eb9](evaluation-corrected-rerun.md),
+[3ab9de4](evaluation-single-run.md) and the latest, the
 [paired comparison](paired-comparison.md).
 
 A longer write-up in Russian:

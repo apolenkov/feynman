@@ -1,13 +1,14 @@
-import { detectAndFixJunctions, JUNCTION_RE } from './align-junctions.ts';
-import { detectAndFixArrows, detectAndFixSeparators } from './align-rows.ts';
-import { hasFlowArrow } from './arrows.ts';
+import { detectAndFixJunctions, JUNCTION_RE } from './fix/align-junctions.ts';
+import { detectAndFixArrows, detectAndFixSeparators } from './fix/align-rows.ts';
 import {
   autofixFrame,
   autofixFrameToDotLeader,
   autofixFrameToPlain,
   type FrameNodeFull,
   isL11Eligible,
-} from './autofix-frames.ts';
+} from './fix/autofix-frames.ts';
+import { frameIndent, type FrameInfo, iterateFrames } from './frames.ts';
+import { hasFlowArrow } from './syntax/arrows.ts';
 import {
   advanceFence,
   type FenceState,
@@ -15,8 +16,7 @@ import {
   nextFenceLine,
   OUTSIDE_FENCE,
   splitLines,
-} from './fences.ts';
-import { frameIndent, type FrameInfo, iterateFrames } from './frames.ts';
+} from './syntax/fences.ts';
 import { visualWidth } from './width.ts';
 
 export type { FrameNodeFull };

@@ -102,7 +102,7 @@ CI and release workflows SHALL install their npm-distributed tools from integrit
 #### Scenario: Release rehearsal and publication
 
 - **WHEN** the release workflow installs dependencies and builds or publishes a package
-- **THEN** both jobs use the same exact Node version and its bundled npm, check the executing npm meets the Trusted Publishing minimum before release writes, and run native tests with the locked Codex CLI
+- **THEN** every job uses the same exact Node version and its bundled npm and checks the executing npm meets the Trusted Publishing minimum before release writes; the jobs that run checks use native tests with the locked Codex CLI, and the job with write and OIDC permissions installs no dependencies
 
 ### Requirement: Preserve diagram behavior with linear token matching
 
@@ -187,23 +187,23 @@ The system SHALL support the fixed comparison in `evals/paired-comparison-plan.m
 
 ## Acceptance matrix
 
-| ID  | Required outcome                                             | Acceptance evidence                                                                                                                                          |
-| --- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Q01 | Delivery form follows the use case                           | Document skill-only, plugin, and hook/CLI tradeoffs; independently install and exercise the chosen delivery paths                                            |
-| Q02 | Skill performs visual explanation without setup side effects | A clean plugin-only installation can answer an explanation request without downloading a CLI or changing user state                                          |
-| Q03 | Contract accurately transforms text into readable diagrams   | Complete source-fact preservation and unambiguous rendered relationships under the ASCII transformation protocol; baseline comparison is reported separately |
-| Q04 | Contract respects user intent                                | Explicit prose-only requests and suppression cases pass; all intensity blocks have checked size budgets                                                      |
-| Q05 | Types and style are enforced                                 | Strict TypeScript, type-aware ESLint and formatter checks pass with zero warnings across first-party code and tests                                          |
-| Q06 | Core is pure and inputs immutable                            | Readonly public core data contracts; tests with frozen inputs; automated dependency rules exclude I/O and outer layers                                       |
-| Q07 | Complexity remains justified                                 | Review core and CLI ownership; no dead compatibility scaffolding, circular dependencies, or unexplained rule suppressions                                    |
-| Q08 | State transitions are safe                                   | Invalid commands do not write; corrupt/missing state, disabled state, repeated install/uninstall and unrelated configuration preservation are tested         |
-| Q09 | Tests cover real behavior                                    | CLI, hook, parser, lint, autofix, state and packaging positive/negative tests pass; autofix preserves valid input and converges                              |
-| Q10 | Coverage is honest                                           | At least 95% line coverage; explicitly enumerate production files and uncovered files; inspect critical negative branches, not only totals                   |
-| Q11 | Package is reproducible                                      | Two clean builds from the same source/dependencies produce identical package bytes; package content and isolated lifecycle smoke tests pass                  |
-| Q12 | CI matches local gates                                       | npm run ci runs locally; GitHub CI is disabled, once enabled it covers Node 22, 24, 26 and, on manual dispatch, macOS; runs not performed are not claimed    |
-| Q13 | Supply chain is controlled                                   | Lockfile install, dependency audit, least-privilege workflows, immutable action references, reviewed update policy, no runtime npm dependencies              |
-| Q14 | Documentation reflects behavior                              | Requirements, architecture, CLI help, skill, README and release instructions agree; links and examples are checked                                           |
-| Q15 | Release and maintenance are operable                         | Version consistency, artifact verification, release rehearsal, recovery instructions, security reporting and contribution workflow are verified              |
+| ID  | Required outcome                                             | Acceptance evidence                                                                                                                                                                                         |
+| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q01 | Delivery form follows the use case                           | Document skill-only, plugin, and hook/CLI tradeoffs; independently install and exercise the chosen delivery paths                                                                                           |
+| Q02 | Skill performs visual explanation without setup side effects | A clean plugin-only installation can answer an explanation request without downloading a CLI or changing user state                                                                                         |
+| Q03 | Contract accurately transforms text into readable diagrams   | Complete source-fact preservation and unambiguous rendered relationships under the ASCII transformation protocol; baseline comparison is reported separately                                                |
+| Q04 | Contract respects user intent                                | Explicit prose-only requests and suppression cases pass; all intensity blocks have checked size budgets                                                                                                     |
+| Q05 | Types and style are enforced                                 | Strict TypeScript, type-aware ESLint and formatter checks pass with zero warnings across first-party code and tests                                                                                         |
+| Q06 | Core is pure and inputs immutable                            | Readonly public core data contracts; tests with frozen inputs; automated dependency rules exclude I/O and outer layers                                                                                      |
+| Q07 | Complexity remains justified                                 | Review core and CLI ownership; no dead compatibility scaffolding, circular dependencies, or unexplained rule suppressions                                                                                   |
+| Q08 | State transitions are safe                                   | Invalid commands do not write; corrupt/missing state, disabled state, repeated install/uninstall and unrelated configuration preservation are tested                                                        |
+| Q09 | Tests cover real behavior                                    | CLI, hook, parser, lint, autofix, state and packaging positive/negative tests pass; autofix preserves valid input and converges                                                                             |
+| Q10 | Coverage is honest                                           | At least 95% line coverage; explicitly enumerate production files and uncovered files; inspect critical negative branches, not only totals                                                                  |
+| Q11 | Package is reproducible                                      | Two clean builds from the same source/dependencies produce identical package bytes; package content and isolated lifecycle smoke tests pass                                                                 |
+| Q12 | CI matches local gates                                       | npm run ci runs locally; the only required GitHub check is CodeQL Analyze; GitHub CI is disabled, once enabled it covers Node 22, 24, 26 and, on manual dispatch, macOS; runs not performed are not claimed |
+| Q13 | Supply chain is controlled                                   | Lockfile install, dependency audit, least-privilege workflows, immutable action references, reviewed update policy, no runtime npm dependencies                                                             |
+| Q14 | Documentation reflects behavior                              | Requirements, architecture, CLI help, skill, README and release instructions agree; links and examples are checked                                                                                          |
+| Q15 | Release and maintenance are operable                         | Version consistency, artifact verification, release rehearsal, recovery instructions, security reporting and contribution workflow are verified                                                             |
 
 ## Historical requirement: Useful explanations
 
@@ -242,8 +242,8 @@ experiment, not a claim of statistically established benefit for all users.
 The user authorized a revised comparison and fewer experiments on 2026-09-05.
 This explicitly transfers the majority gate from the original tasks to the new
 12 and reduces three repetitions to one. It does not retroactively pass earlier
-runs, whose failures remain in `docs/evaluation-fa0d2d5.md` and
-`docs/evaluation-72c6eb9.md`. The complete frozen protocol is
+runs, whose failures remain in `docs/evaluation-repeated-runs.md` and
+`docs/evaluation-corrected-rerun.md`. The complete frozen protocol is
 [`evals/single-run-protocol.md`](../../../evals/single-run-protocol.md).
 
 ### Scenario: The current design fails the comparison

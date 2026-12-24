@@ -8,7 +8,7 @@ status: accepted
 
 The repository is a linter for ASCII diagrams in Markdown and also contains an
 experimental skill that asks agents to answer with a diagram. In
-[the 3ab9de4 run](../evaluation-3ab9de4.md) the skill had 0 wins, 12 ties and 0
+[the 3ab9de4 run](../evaluation-single-run.md) the skill had 0 wins, 12 ties and 0
 losses against answers from the same model without Feynman on twelve new
 tasks. Those answers already had the top comprehension and readability score on
 every task, so that run showed no benefit of the skill.

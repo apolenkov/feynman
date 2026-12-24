@@ -5,9 +5,9 @@
 // with ≥15% box-drawing chars or a tree, flow, priority or table pattern
 // Zero deps. ESM only.
 
-import { hasFlowArrow } from './arrows.ts';
-import { boxes } from './boxes.ts';
-import { fenceOpening, type FenceState, nextFenceLine, splitLines } from './fences.ts';
+import { hasFlowArrow } from './syntax/arrows.ts';
+import { boxes } from './syntax/boxes.ts';
+import { fenceOpening, type FenceState, nextFenceLine, splitLines } from './syntax/fences.ts';
 
 const MIN_PROSE_WORD_CHARS = 5;
 const PROSE_TO_BOX_CHAR_RATIO = 3;

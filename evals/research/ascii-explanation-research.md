@@ -14,7 +14,7 @@ earlier comparison of short answers to a single question. In the earlier N01
 set, only four of the ten source facts were mandatory; a full answer to the
 chosen question could lose the other branches. The baseline received the
 maximum comprehension/readability score in all 12 cases. The earlier
-[unsuccessful experiment](../../docs/evaluation-3ab9de4.md) stays unchanged.
+[unsuccessful experiment](../../docs/evaluation-single-run.md) stays unchanged.
 
 The new task gets no credit for the mere presence of arrows. A full conversion
 must preserve the whole given system. For a narrow question, a clearly marked

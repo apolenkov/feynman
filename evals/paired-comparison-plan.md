@@ -36,7 +36,7 @@ task named here before the freeze.
 Does the same model, given the same request, help a reader more with the
 rewritten skill than without Feynman?
 
-In [the 3ab9de4 run](../docs/evaluation-3ab9de4.md) the answers without
+In [the 3ab9de4 run](../docs/evaluation-single-run.md) the answers without
 Feynman had the maximum comprehension and readability score on all twelve new
 tasks, so that rubric could not show a win. The differences were mostly
 factual: omitted facts and unsupported additions. This plan therefore makes facts the
