@@ -137,8 +137,12 @@ function readInput(file: string, required: boolean): string | null | undefined {
 }
 
 // Examples show what the skill should produce, so a lint warning in one fails too.
+function isExampleFile(file: string): boolean {
+  return /^examples[\\/]/.test(file);
+}
+
 function lintArguments(lint: string, file: string): string[] {
-  return /^examples[\\/]/.test(file) ? [lint, file, '--strict'] : [lint, file];
+  return isExampleFile(file) ? [lint, file, '--strict'] : [lint, file];
 }
 
 function readCheckedInputs(
@@ -154,19 +158,93 @@ function readCheckedInputs(
   );
 }
 
+function spawnLint(root: string, lint: string, args: readonly string[]): SpawnSyncReturns<string> {
+  return spawnSync(process.execPath, [lint, ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' },
+  });
+}
+
+function tryParseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function passedFileOf(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const entry: Readonly<Record<string, unknown>> = Object.fromEntries(Object.entries(value));
+  return entry.passed === true && typeof entry.file === 'string' ? entry.file : undefined;
+}
+
+function jsonEntries(parsed: unknown): readonly unknown[] | undefined {
+  if (Array.isArray(parsed)) return parsed.map((entry: unknown): unknown => entry);
+  return typeof parsed === 'object' && parsed !== null ? [parsed] : undefined;
+}
+
+// An unusable --json payload means the run cannot be trusted per file: re-check every file alone.
+function failedBatchFiles(files: readonly string[], stdout: string): readonly string[] {
+  const entries = jsonEntries(tryParseJson(stdout));
+  if (entries === undefined) return files;
+  const passed = new Set(
+    entries.flatMap((entry) => {
+      const file = passedFileOf(entry);
+      return file === undefined ? [] : [file];
+    }),
+  );
+  return files.filter((file) => !passed.has(file));
+}
+
+interface LintGroupSpec {
+  readonly files: readonly string[];
+  readonly strict: boolean;
+}
+
+// One batch --json run per mode replaces one spawn per file; a failing file is re-run
+// alone in plain mode so the reported diagnostics stay exactly the CLI's own output.
+function lintGroup(
+  root: string,
+  lint: string,
+  spec: LintGroupSpec,
+): DocsCheckResult['lintFailures'] {
+  if (spec.files.length === 0) return [];
+  const batch = spawnLint(root, lint, [
+    '--json',
+    ...spec.files,
+    ...(spec.strict ? ['--strict'] : []),
+  ]);
+  if (batch.status === 0) return [];
+  return failedBatchFiles(spec.files, batch.stdout).map((file) => {
+    const result = spawnLint(root, lint, lintArguments(lint, file));
+    return { file, stdout: result.stdout, stderr: result.stderr };
+  });
+}
+
 function runMarkdownLint(
   root: string,
   lint: string,
   spec: Readonly<{ files: readonly string[]; driftReadFailures: readonly string[] }>,
 ): DocsCheckResult['lintFailures'] {
-  return spec.files.flatMap((file) => {
-    if (spec.driftReadFailures.includes(file)) return [];
-    const result = spawnSync(process.execPath, lintArguments(lint, file), {
-      cwd: root,
-      encoding: 'utf8',
-      env: { ...process.env, NO_COLOR: '1' },
-    });
-    return result.status === 0 ? [] : [{ file, stdout: result.stdout, stderr: result.stderr }];
+  const files = spec.files.filter((file) => !spec.driftReadFailures.includes(file));
+  const failures = new Map(
+    [
+      ...lintGroup(root, lint, {
+        files: files.filter((file) => !isExampleFile(file)),
+        strict: false,
+      }),
+      ...lintGroup(root, lint, {
+        files: files.filter((file) => isExampleFile(file)),
+        strict: true,
+      }),
+    ].map((failure) => [failure.file, failure] as const),
+  );
+  // Report failed files in documentation order, exactly as the per-file run did.
+  return files.flatMap((file) => {
+    const failure = failures.get(file);
+    return failure === undefined ? [] : [failure];
   });
 }
 

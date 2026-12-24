@@ -11,6 +11,9 @@ import { advanceFence, OUTSIDE_FENCE } from '../../lib/lint/syntax/fences.ts';
 import { DEFAULT_STATE, INTENSITIES, OUTPUT_STYLES } from '../../lib/state/model.ts';
 import { assertRecord, assertString, assertUnknownArray } from '../helpers/assertions.ts';
 
+// One instance for the whole file: each project service builds the type-checked program once.
+const eslint = new ESLint();
+
 const STRICT_ESLINT_SENTINELS = [
   ['no-non-null-assertion', 'export const value = [1][0]!;'],
   ['no-unsafe-type-assertion', 'export const value = JSON.parse("1") as number;'],
@@ -32,7 +35,6 @@ const STRICT_ESLINT_SENTINELS = [
 ] as const;
 
 test('core ownership boundaries: rejects representative violations through the effective strict configuration', async () => {
-  const eslint = new ESLint();
   for (const [rule, source] of STRICT_ESLINT_SENTINELS) {
     const results = await eslint.lintText(source, { filePath: 'lib/lint/rules.ts' });
     assert.ok(
@@ -71,7 +73,6 @@ test('core ownership boundaries: freezes exported defaults and registries for Ja
 });
 
 test('core ownership boundaries: permits runner-owned registration but rejects floating application promises in tests', async () => {
-  const eslint = new ESLint();
   const filePath = 'tests/repository/core-boundaries.test.ts';
   const registration = await eslint.lintText(
     "import assert from 'node:assert/strict';\nimport { test as spec } from 'node:test';\nspec('case', () => { assert.ok(process.version); });",
@@ -107,7 +108,6 @@ test('core ownership boundaries: accepts every published package identifier with
 });
 
 test('core ownership boundaries: rejects external dependencies, re-exports, dynamic loading and ambient I/O', async () => {
-  const eslint = new ESLint();
   for (const source of [
     "import 'node:fs';",
     "import 'fs/promises';",
@@ -128,7 +128,6 @@ test('core ownership boundaries: rejects external dependencies, re-exports, dyna
 });
 
 test('core ownership boundaries: allows static core dependencies and I/O in adapters', async () => {
-  const eslint = new ESLint();
   for (const [filePath, source] of [
     ['lib/lint/rules.ts', "export * from './width.ts';"],
     ['lib/lint/rules.ts', "export * from './syntax/boxes.ts';"],

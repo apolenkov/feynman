@@ -32,6 +32,15 @@ export function validateWorkflowSchema(content: string, name: string): void {
     throw new Error('Workflow mapping absent');
 }
 const verified: { binary?: Promise<string> | undefined; directory?: string | undefined } = {};
+// The tools root holds the private per-process directory and the verified archive cache.
+// FEYNMAN_WORKFLOW_TOOLS_DIR points checks at an empty directory when the download path itself is under test.
+function toolsRoot(): string {
+  return (
+    process.env.FEYNMAN_WORKFLOW_TOOLS_DIR ??
+    path.resolve(import.meta.dirname, '../..', '.build', 'workflow-tools')
+  );
+}
+
 // shortcut: disposal does not wait for an in-flight download; callers dispose after their last validation.
 export function disposeActionlint(): void {
   verified.binary = undefined;
@@ -40,7 +49,8 @@ export function disposeActionlint(): void {
   verified.directory = undefined;
 }
 process.once('exit', disposeActionlint);
-// One verified download per process; the private tool directory is removed by disposeActionlint or at exit.
+// One verified download per process, reused from the archive cache across runs;
+// the private tool directory is removed by disposeActionlint or at exit.
 export function actionlintBinary(): Promise<string> {
   verified.binary ??= downloadActionlint().catch((error: unknown) => {
     verified.binary = undefined;
@@ -78,14 +88,45 @@ async function fetchPinnedArchive(url: string): Promise<Buffer> {
   throw new Error('Pinned upstream actionlint download failed');
 }
 
-function writeVerifiedActionlint(bytes: Buffer, expected: string): string {
+function readArchive(file: string): Buffer | undefined {
+  try {
+    return fs.readFileSync(file);
+  } catch {
+    return undefined;
+  }
+}
+
+// The cache is only an optimization: a stored archive must still hash to the pinned digest.
+function cachedArchive(file: string, expected: string): Buffer | undefined {
+  const bytes = readArchive(file);
+  return bytes !== undefined && crypto.hash('sha256', bytes, 'hex') === expected
+    ? bytes
+    : undefined;
+}
+
+function storeArchive(file: string, bytes: Buffer): void {
+  // Any cache failure must not fail an already verified check; the next run downloads again.
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const staging = fs.mkdtempSync(path.join(path.dirname(file), 'incoming-'));
+    const staged = path.join(staging, 'archive.tar.gz');
+    fs.writeFileSync(staged, bytes);
+    fs.renameSync(staged, file);
+    fs.rmSync(staging, { recursive: true, force: true });
+  } catch {
+    /* a cache directory that cannot be written leaves the check verified and the cache empty */
+  }
+}
+
+function writeVerifiedActionlint(bytes: Buffer, expected: string, archive: string): string {
   if (crypto.hash('sha256', bytes, 'hex') !== expected)
     throw new Error('Pinned upstream actionlint checksum mismatch');
+  storeArchive(archive, bytes);
   const executable = execFileSync('tar', ['-xzOf', '-', 'actionlint'], {
     input: bytes,
     maxBuffer: MAX_ARCHIVE_BUFFER,
   });
-  const directory = path.resolve(import.meta.dirname, '../..', '.build', 'workflow-tools');
+  const directory = toolsRoot();
   fs.mkdirSync(directory, { recursive: true });
   const privateDirectory = fs.mkdtempSync(path.join(directory, 'actionlint-'));
   verified.directory = privateDirectory;
@@ -94,14 +135,22 @@ function writeVerifiedActionlint(bytes: Buffer, expected: string): string {
   return binary;
 }
 
+function archiveName(platform: string): string {
+  return `actionlint_${RELEASE}_${platform}.tar.gz`;
+}
+
 async function downloadActionlint(): Promise<string> {
   const platform = `${process.platform}_${process.arch === 'x64' ? 'amd64' : process.arch}`;
   const expected = ARCHIVE_DIGESTS[platform];
   if (expected === undefined)
     throw new Error('Unsupported actionlint platform; no unverified fallback');
-  const url = `https://github.com/rhysd/actionlint/releases/download/v${RELEASE}/actionlint_${RELEASE}_${platform}.tar.gz`;
-  const bytes = await fetchPinnedArchive(url);
-  return writeVerifiedActionlint(bytes, expected);
+  const archive = path.join(toolsRoot(), 'archives', archiveName(platform));
+  const bytes =
+    cachedArchive(archive, expected) ??
+    (await fetchPinnedArchive(
+      `https://github.com/rhysd/actionlint/releases/download/v${RELEASE}/${archiveName(platform)}`,
+    ));
+  return writeVerifiedActionlint(bytes, expected, archive);
 }
 export async function validateNativeWorkflow(content: string, name: string): Promise<void> {
   validateWorkflowSchema(content, name);

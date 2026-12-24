@@ -59,7 +59,7 @@ const fixtureFiles = [
   ['bin/feynman.ts', '#!/usr/bin/env node\n'],
   [
     'bin/feynman-lint.ts',
-    "import fs from 'node:fs'; const text = fs.readFileSync(process.argv[2], 'utf8'); if (text.includes('LINT_FAIL')) process.exit(2); if (process.argv.includes('--strict') && text.includes('LINT_WARN')) process.exit(1);\n",
+    "import fs from 'node:fs'; const args = process.argv.slice(2); const strict = args.includes('--strict'); const files = args.filter((arg) => !arg.startsWith('-')); const reports = files.map((file) => { const text = fs.readFileSync(file, 'utf8'); return { file, passed: !text.includes('LINT_FAIL') && !(strict && text.includes('LINT_WARN')), issues: [] }; }); if (args.includes('--json')) process.stdout.write(JSON.stringify(files.length === 1 ? reports[0] : reports, null, 2) + '\\n'); process.exitCode = reports.every((report) => report.passed) ? 0 : 1;\n",
   ],
 ] as const;
 

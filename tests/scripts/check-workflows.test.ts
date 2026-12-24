@@ -65,7 +65,12 @@ it('accepts a valid workflow and rejects an unknown runner label', async (t) => 
   );
 });
 
-it('exits unsuccessfully when the downloaded actionlint archive fails its checksum', () => {
+it('exits unsuccessfully when the downloaded actionlint archive fails its checksum', (t) => {
+  // An empty tools directory leaves no verified archive cache to fall back on.
+  const toolsDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-workflow-tools-'));
+  t.after(() => {
+    fs.rmSync(toolsDirectory, { recursive: true, force: true });
+  });
   const fetchStub = "globalThis.fetch = async () => new Response('invalid archive')";
   const result = spawnSync(
     process.execPath,
@@ -74,7 +79,10 @@ it('exits unsuccessfully when the downloaded actionlint archive fails its checks
       `data:text/javascript,${encodeURIComponent(fetchStub)}`,
       path.resolve(import.meta.dirname, '../../scripts/checks/workflows.ts'),
     ],
-    { encoding: 'utf8' },
+    {
+      encoding: 'utf8',
+      env: { ...process.env, FEYNMAN_WORKFLOW_TOOLS_DIR: toolsDirectory },
+    },
   );
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /Pinned upstream actionlint checksum mismatch/);
