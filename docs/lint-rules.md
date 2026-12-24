@@ -14,6 +14,10 @@ The research behind the structural rules is in
 
 Run: `npx @albinocrabs/feynman lint <file.md>` or `feynman lint <file.md>`
 
+This page describes `main`. The published 2.1.1 takes one file per run, and its
+`--fix` also rewrites fenced blocks with a language tag; skipping them ships with
+the next release.
+
 Add `--fix` to repair misaligned frame borders, convert L11-overdecorated
 frames to dot-leader, or convert L15 homogeneous frames to plain text:
 `feynman lint --fix <file.md>` — see [L08](lint-rules-structure.md#l08-frame-width-discipline-severity-error),

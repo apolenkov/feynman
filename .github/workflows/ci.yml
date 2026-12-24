@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   test:
-    # Branch protection requires this exact name.
+    # The workflow is disabled on GitHub and runs only after it is enabled.
+    # Branch protection does not require this job.
     name: Test (Node 22 on ubuntu-latest)
     runs-on: ubuntu-latest
 
@@ -97,10 +98,9 @@ jobs:
       - name: Test the built package
         run: npm run test:release
 
-  # A separate job with a literal name: it shows up as skipped on pull requests, so the
-  # required check stays satisfied there. Hosted macOS runners are scarce, so it runs on
-  # manual workflow_dispatch only. Branch protection does not enforce that run: before
-  # merging, the maintainer dispatches CI on the batch branch and waits for it to pass.
+  # A separate job with a literal name: it shows up as skipped on pull requests. Hosted
+  # macOS runners are scarce, so it runs on manual workflow_dispatch only, and only after
+  # the disabled workflow is enabled. Branch protection does not enforce that run.
   test-macos:
     name: Test (Node 22 on macos-latest)
     if: github.event_name == 'workflow_dispatch'

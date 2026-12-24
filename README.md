@@ -88,7 +88,8 @@ the Codex in-app installer, and the local hook and CLI.
   worst of the files. `--fix` rewrites frames in place under the same fence
   rule: it realigns borders and turns over-decorated or homogeneous frames into
   dot-leader lists or plain text (L11, L15). Review its diff before you commit.
-  See [lint rules](docs/lint-rules.md).
+  See [lint rules](docs/lint-rules.md). This describes `main`; in the published
+  2.1.1 `--fix` can change tagged code blocks, see [CLI](#cli).
 - **Local only.** The CLI has zero third-party runtime dependencies, and the
   hook writes no telemetry.
 - **Visual explanation skill (experimental).** Asks the agent to extract
@@ -270,10 +271,10 @@ prose-only requests remain prose. Model compliance is not guaranteed.
 
 ```bash
 feynman lint README.md      # lint ASCII visuals in a file
-feynman lint docs/*.md      # lint several files in one run
+feynman lint docs/*.md      # several files in one run (next release)
 feynman lint --strict FILE  # treat warnings as errors
 feynman lint --json FILE    # print issues as JSON
-feynman lint --fix FILE     # repair frames in place (skips tagged fences)
+feynman lint --fix FILE     # repair frames in place
 feynman install             # register the Codex hook
 feynman doctor              # inspect the local Codex installation
 feynman state lite          # set diagram intensity
@@ -284,6 +285,11 @@ feynman examples            # list bundled examples
 feynman bootstrap --out DIR # export an operable local Codex bundle
 feynman version
 ```
+
+In the published 2.1.1, `lint` accepts one file (a second one fails with
+`too many file arguments`), and `--fix` also rewrites fenced blocks with a
+language tag, such as `ts` or `bash`. On `main`, `lint` checks several files
+and `--fix` skips tagged blocks; both changes ship with the next release.
 
 The CLI has zero third-party runtime dependencies and requires Node.js 22.18 or
 newer. Standalone skill explanations do not need Node.js; Codex settings

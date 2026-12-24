@@ -1,7 +1,8 @@
 # Release guide
 
 This is the release contract for `@albinocrabs/feynman`. Release ownership is
-the repository maintainer; CI and the GitHub Release workflow are the gates.
+the repository maintainer; `npm run ci` on your computer and the GitHub Release
+workflow are the gates. The `CI` workflow is disabled on GitHub.
 
 ## Preconditions
 
@@ -65,12 +66,13 @@ promote additional `[Unreleased]` notes: those notes remain pending for review.
 
 ## GitHub publication
 
-The CI run on a pull request uses only the Ubuntu jobs, and the release
-workflow runs on Ubuntu only. After the tag is pushed and while `main` still
-points at the tagged commit, run the full set on it and wait for the macOS job
-to pass:
+Pull request checks run on your computer: the `CI` workflow is disabled on
+GitHub and runs only after it is enabled. The release workflow runs on Ubuntu
+only. After the tag is pushed and while `main` still points at the tagged commit,
+enable `CI`, run the full set on it and wait for the macOS job to pass:
 
 ```bash
+gh workflow enable ci.yml
 gh workflow run ci.yml --ref main
 ```
 
