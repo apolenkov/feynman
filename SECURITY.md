@@ -17,7 +17,9 @@ aim to acknowledge reports within 72 hours.
 
 feynman is a local Codex hook. Sensitive surfaces are the Codex hook
 registration in `~/.codex/hooks.json`, reads from the installed package, and
-the local state files under `~/.codex/.feynman/`.
+the local state files under `~/.codex/.feynman/`. The
+[threat model](https://github.com/apolenkov/feynman/blob/main/docs/threat-model.md)
+covers assets, threat actors, entry points, and residual risks.
 
 The published package has zero runtime npm dependencies. The hook validates
 session input, confines state to the selected Codex home, and fails safe on
