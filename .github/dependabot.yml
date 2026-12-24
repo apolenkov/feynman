@@ -1,5 +1,5 @@
 # Monthly version updates: members of all-dependencies share one open version PR (limit 2).
-# A 3-day cooldown delays new releases; it does not guarantee their safety.
+# A 7-day cooldown delays new releases; it does not guarantee their safety.
 # Dependabot security updates are separate from this schedule and PR limit.
 version: 2
 
@@ -30,7 +30,7 @@ updates:
       interval: monthly
       time: '09:00'
     cooldown:
-      default-days: 3
+      default-days: 7
     groups:
       security-updates:
         applies-to: security-updates
@@ -48,7 +48,7 @@ updates:
       interval: monthly
       time: '09:00'
     cooldown:
-      default-days: 3
+      default-days: 7
     groups:
       security-updates:
         applies-to: security-updates
@@ -66,7 +66,7 @@ updates:
       interval: monthly
       time: '09:00'
     cooldown:
-      default-days: 3
+      default-days: 7
     groups:
       security-updates:
         applies-to: security-updates
