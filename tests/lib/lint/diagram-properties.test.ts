@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 import { autofix } from '../../../lib/lint/autofix.ts';
 import { lint } from '../../../lib/lint/index.ts';
@@ -208,8 +208,8 @@ function assertArrowAlignmentProperty(rows: readonly GeneratedArrowRow[]): void 
   if (allMovable) assert.ok(lines.some((line, k) => line.includes(`] ${rows[k]?.token ?? ''}`)));
 }
 
-it('parses generated arrow rows and aligns them idempotently without changing labels', () => {
-  fc.assert(
+it('parses generated arrow rows and aligns them idempotently without changing labels', async () => {
+  await fc.assert(
     fc.property(fc.array(arrowRowArbitrary(), { minLength: 2, maxLength: 6 }), (rows) => {
       assertArrowAlignmentProperty(rows);
     }),
@@ -223,7 +223,7 @@ function referenceArrowOffsets(line: string): number[] {
   return [...line.matchAll(/─+→|─{2,}>|-{2,}>|→/gu)].map((match) => match.index);
 }
 
-it('matches nonempty boxes and complete arrow tokens in generated rows', () => {
+it('matches nonempty boxes and complete arrow tokens in generated rows', async () => {
   const token = fc.constantFrom('->', '─>', '─→', '──>', '-->', '→');
   const piece = fc.oneof(
     token,
@@ -231,7 +231,7 @@ it('matches nonempty boxes and complete arrow tokens in generated rows', () => {
     fc.tuple(fc.constantFrom('─', '──', '-', '--'), token).map(([shaft, arrow]) => shaft + arrow),
     fc.constantFrom('[]', '[', ']', '[[x]', '[unclosed', '🧭', '─', '-'),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(piece, { minLength: 1, maxLength: 16 }), (pieces) => {
       const line = pieces.join('');
       const arrows = referenceArrowOffsets(line);
@@ -272,7 +272,7 @@ function referenceAsciiFlow(text: string): boolean {
   });
 }
 
-it('classifies generated ASCII flows beside a Mermaid fence', () => {
+it('classifies generated ASCII flows beside a Mermaid fence', async () => {
   const label = fc.constantFrom('a', 'some text', '漢字', 'x[y', 'a\nb');
   const box = fc.oneof(
     { weight: 6, arbitrary: label.map((text) => `[${text}]`) },
@@ -287,7 +287,7 @@ it('classifies generated ASCII flows beside a Mermaid fence', () => {
     { weight: 3, arbitrary: fc.constantFrom('', ' ', ' extra ') },
     { weight: 1, arbitrary: fc.constantFrom('\n', '\r', '\u2028', '\u2029') },
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.tuple(box, gap, arrow, gap, box), ([left, before, token, after, right]) => {
       const row = left + before + token + after + right;
       const hasDiagramGlyph = token.includes('─') || token.includes('→');

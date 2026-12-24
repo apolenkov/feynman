@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 import { autofix } from '../../../lib/lint/autofix.ts';
 import { lint } from '../../../lib/lint/index.ts';
@@ -36,8 +36,8 @@ function renderFencedBlock(
   ].join('\n');
 }
 
-test('finds the same fenced blocks in lint and in --fix', () => {
-  fc.assert(
+test('finds the same fenced blocks in lint and in --fix', async () => {
+  await fc.assert(
     fc.property(fc.array(block, { minLength: 1, maxLength: 4 }), (blocks) => {
       const text = blocks.map(renderFencedBlock).join('\n');
       const nodes = parse(text).map((node) => node.content);

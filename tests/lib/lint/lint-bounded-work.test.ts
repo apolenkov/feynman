@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 import { autofix } from '../../../lib/lint/autofix.ts';
 import { iterateFrames } from '../../../lib/lint/frames.ts';
@@ -14,13 +14,13 @@ const fenced = (content: string): string => `\`\`\`\n${content}\n\`\`\``;
 const locations = (input: string, rules: readonly string[]) =>
   lint(input, { rules }).issues.map(({ rule, line, column }) => [rule, line, column]);
 
-test('F25 labeled connections: preserves the accepted labels and L05 source locations', () => {
+test('F25 labeled connections: preserves the accepted labels and L05 source locations', async () => {
   const label = fc.array(fc.constantFrom('load', '\t', ' ', '-', '─', '<', '>', '→', '\u2028'), {
     maxLength: 10,
   });
   const start = fc.constantFrom('--', '<--', '----', '-', '<--- ');
   const end = fc.constantFrom('--', '-->', '---->', '-', '--> tail');
-  fc.assert(
+  await fc.assert(
     fc.property(start, label, end, (left, parts, right) => {
       const connection = ` ${left}${parts.join('')}${right} `;
       // Keep the audited grammar as an oracle on short, shrinkable values only.
@@ -132,7 +132,7 @@ const unclosed = '  ┌───┐\n  │ x │';
 
 const frameRules = ['L11', 'L12', 'L13', 'L15'];
 
-test('F26 frame iteration: preserves mixed-indent closer order and inner rows', () => {
+test('F26 frame iteration: preserves mixed-indent closer order and inner rows', async () => {
   const rows = fc.array(
     fc.constantFrom(
       '┌─ Title ─┐',
@@ -147,7 +147,7 @@ test('F26 frame iteration: preserves mixed-indent closer order and inner rows', 
     ),
     { maxLength: 24 },
   );
-  fc.assert(
+  await fc.assert(
     fc.property(rows, (lines) => {
       assert.deepEqual([...iterateFrames(Object.freeze(lines))], referenceFrames(lines));
     }),
@@ -255,9 +255,9 @@ function assertStandaloneBlockSuffix(lines: readonly string[]): void {
   assert.equal(autofix(autofix(mixed)), autofix(mixed));
 }
 
-test('F27 contiguous standalone blocks: keeps accepted blocks and recovers a diagram suffix at its original source range', () => {
+test('F27 contiguous standalone blocks: keeps accepted blocks and recovers a diagram suffix at its original source range', async () => {
   const lineArb = fc.constantFrom(row, row.replace('without', 'with │ '));
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(lineArb, { minLength: 1, maxLength: 12 }), (lines) => {
       assert.equal(autofix(lines.join('\n')), lines.join('\n'));
       assertStandaloneBlockSuffix(lines);
