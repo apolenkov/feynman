@@ -1,8 +1,4 @@
 # Names of this repository; the shared part is standards/ls-lint.yml.
-ls:
-  # Evaluation task files are named by the range of task numbers they hold: U01-U04.json.
-  .json: kebab-case | regex:[AU][0-9]{2}-[AU][0-9]{2}
-
 ignore:
   # A key in this file replaces the shared one, so the shared entries used here are repeated.
   # Git data, installed packages and local output are not files of the repository.

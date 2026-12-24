@@ -322,7 +322,9 @@ export default defineConfig([
         {
           patterns: [
             {
-              regex: '^(?!\\./[\\w-]+\\.ts$|\\.\\./(?:lint|state)/[\\w-]+\\.ts$)',
+              // Sibling modules, the lint subfolders, their parent and the state core.
+              regex:
+                '^(?!\\./(?:(?:checks|fix|syntax)/)?[\\w-]+\\.ts$|\\.\\./(?:(?:checks|fix|syntax|lint|state)/)?[\\w-]+\\.ts$)',
               message: 'Core imports must stay within lib; put I/O in an adapter.',
             },
           ],

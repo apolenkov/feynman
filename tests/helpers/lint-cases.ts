@@ -1,6 +1,6 @@
 // Golden lint cases shared by the lint, golden and autofix tests.
-import lintCases from '../lint-cases.json' with { type: 'json' };
-import frameCases from '../lint-cases-frames.json' with { type: 'json' };
+import lintCases from '../fixtures/lint-cases.json' with { type: 'json' };
+import frameCases from '../fixtures/lint-cases-frames.json' with { type: 'json' };
 
 export interface LintCase {
   readonly name: string;

@@ -32,7 +32,7 @@ factual errors (3, 3 and 0 by run; the ordinary answers had errors too, 4 in the
 third run) and 4 explicit instruction violations. Two model reviewers graded
 the answers; in the third run they gave the ordinary answers the top
 comprehension and readability score on all 12 new tasks, so no strict win was
-possible there. See the [evaluation report](docs/evaluation-3ab9de4.md) and an
+possible there. See the [evaluation report](docs/evaluation-single-run.md) and an
 illustrative question answered [without and with the skill](examples/service-migration.md).
 
 In the [paired comparison of the rewritten skill](docs/paired-comparison.md),
@@ -88,8 +88,9 @@ the Codex in-app installer, and the local hook and CLI.
   worst of the files. `--fix` rewrites frames in place under the same fence
   rule: it realigns borders and turns over-decorated or homogeneous frames into
   dot-leader lists or plain text (L11, L15). Review its diff before you commit.
-  See [lint rules](docs/lint-rules.md). This describes `main`; in the published
-  2.1.1 `--fix` can change tagged code blocks, see [CLI](#cli).
+  See [lint rules](docs/lint-rules.md). This describes `main`; the published
+  2.1.1 checks one file per run and its `--fix` can change tagged code blocks,
+  see [CLI](#cli).
 - **Local only.** The CLI has zero third-party runtime dependencies, and the
   hook writes no telemetry.
 - **Visual explanation skill (experimental).** Asks the agent to extract

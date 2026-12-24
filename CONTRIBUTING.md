@@ -55,7 +55,7 @@ named `owner` function in `file`:
 An entry covers only the named function and its anonymous callbacks, so a reviewer checks that new mutation
 inside that function is intended and does not leak to sibling functions.
 
-Automated tests in `tests/eslint-exceptions.test.ts` reject duplicate entries,
+Automated tests in `tests/repository/eslint-exceptions.test.ts` reject duplicate entries,
 missing reasons or test paths, and stale entries whose file no longer triggers
 `feynman/no-local-mutation` without that owner, so remove the entry when the
 function stops mutating. Adding or changing an entry is the explicit review
@@ -84,13 +84,13 @@ rewritten.
 - `bin/cli/` — CLI presentation only.
 - `hooks/` — Codex event adapter.
 - `lib/state/` — state model and pure rule parsing; no filesystem access.
-- `lib/lint/` — lint core, including the parser, diagnostics, and reporter.
+- `lib/lint/` — lint core: the entry points, parser, diagnostics, and reporter; `syntax/` (fences, boxes, arrows), `checks/` (rules), `fix/` (autofix passes).
 - `scripts/checks/` — repository checks and the pull request title rules.
 - `scripts/release/` — package build, version bump, changelog and package verification.
 - `scripts/lib/` — helpers shared by more than one of these folders.
 - `evals/runner/` — the evaluation runners and judge tools.
 - `plugins/feynman/` — native Codex and Claude Code manifests and shared skill.
-- `tests/` — behavior and structural tests.
+- `tests/` — behavior and structural tests, in folders that follow the code; shared data in `tests/fixtures/`, shared code in `tests/helpers/`.
 - `docs/`, `CONTEXT.md`, `openspec/specs/` — architecture and requirements.
 
 Keep dependencies pointing inward as described in

@@ -2,7 +2,8 @@
 
 This is the release contract for `@albinocrabs/feynman`. Release ownership is
 the repository maintainer; `npm run ci` on your computer and the GitHub Release
-workflow are the gates. The `CI` workflow is disabled on GitHub.
+workflow are the gates. The `CI` workflow is disabled on GitHub. A pull request
+requires one status check, CodeQL `Analyze`.
 
 ## Preconditions
 
@@ -17,7 +18,7 @@ bump.
 
 Native integration checks also need the Codex CLI version pinned in
 [tools/codex/package.json](../tools/codex/package.json) on `PATH`. CI, release rehearsal
-and publishing install the same version from the lockfile in `tools/codex`.
+and the release build install the same version from the lockfile in `tools/codex`.
 Validate native compatibility when updating that lockfile.
 With `CI=true`, a missing or unresponsive app-server fails the native tests.
 A local run without Codex may skip them, which is incomplete acceptance;
@@ -83,11 +84,11 @@ gh release create v<version> --title "<version>" --target main \
   --notes-file <release-notes.md>
 ```
 
-The release workflow checks out the tag, runs the full CI/build gate, uploads
-the package artifact, and publishes it through npm Trusted Publishing (GitHub
-OIDC). It then verifies registry propagation and runs the published-package
-smoke test. The workflow has the required `id-token: write` permission and
-does not receive an npm publish token. Both jobs read their exact Node.js version from
+The release workflow checks out the tag. Its build job runs the full CI/build
+gate and uploads the package artifact; its publish job downloads that artifact
+and publishes it through npm Trusted Publishing (GitHub OIDC). It then verifies
+registry propagation and runs the published-package smoke test. The workflow
+does not receive an npm publish token. Every job reads its exact Node.js version from
 [.node-version](../.node-version) and check that its bundled npm meets the Trusted
 Publishing minimum of 11.5.1 before proceeding.
 When adopting a Node.js security or maintenance release, update `.node-version` manually in a PR and run the release dry run with the new pin.
@@ -99,11 +100,12 @@ A publishing dispatch may omit a tag so the workflow can create it, but it must
 stop if that version tag already points to another commit. This keeps npm,
 GitHub Release, and source provenance bound to one commit.
 
-Workflow permissions default to `contents: read`. Only the publishing job gets
-repository write and OIDC permissions; `dry_run=true` runs a separate read-only
-job. Release runs are serialized, and checkout does not persist Git credentials.
-The exact artifact built and smoke-tested by CI is uploaded and published
-without rebuilding it afterward. Third-party actions are pinned to full commit
+Workflow permissions default to `contents: read`. Only the publish job gets
+repository write and OIDC permissions, and it installs no dependencies; the
+build and rehearsal jobs install them with `npm ci --ignore-scripts`.
+`dry_run=true` runs a separate read-only job. Release runs are serialized, and
+checkout does not persist Git credentials. The exact artifact built and
+smoke-tested by the build job is published without rebuilding it. Third-party actions are pinned to full commit
 SHAs verified against their official repositories; Dependabot proposes updates.
 
 ### One-time npm configuration
