@@ -2,18 +2,18 @@
 
 ## Purpose
 
-Keep dependency updates predictable: Dependabot raises version updates once a month in one grouped pull request with a small open pull request limit, while security updates stay separate.
+Keep dependency updates predictable: Dependabot raises version updates on the 1st and 15th in one grouped pull request with a small open pull request limit, while security updates stay separate.
 
 ## Requirements
 
-### Requirement: Monthly dependency version updates
+### Requirement: Twice-monthly dependency version updates
 
-Dependabot version updates SHALL run monthly for every configured package ecosystem and for every multi-ecosystem group.
+Dependabot version updates SHALL run on the 1st and 15th of each month for every configured package ecosystem and for every multi-ecosystem group.
 
 #### Scenario: Schedule declared for each entry
 
 - **WHEN** `.github/dependabot.yml` is parsed
-- **THEN** every update entry and the multi-ecosystem group declare `schedule.interval: monthly`
+- **THEN** every update entry and the multi-ecosystem group declare `schedule.interval: cron` with `cronjob: '0 9 1,15 * *'`
 
 ### Requirement: One version pull request per repository
 
