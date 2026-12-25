@@ -267,7 +267,7 @@ Severity of both L08 and L09: **error**.
 ### Requirement: L10 — tokens must not mix Cyrillic and Latin script
 
 The linter SHALL report a warning (L10) for any word-token that contains both Cyrillic
-letters (`А–Я`, `а–я`, `Ё`, `ё`) and Latin letters (`A–Z`, `a–z`). Hyphenated tokens,
+letters (`А–Я`, `а–я`, `Ё`, `ё` — the Russian alphabet) and Latin letters (`A–Z`, `a–z`). Hyphenated tokens,
 numeric-suffixed identifiers, and the published package name, keywords, or `bin`
 names SHALL NOT be flagged. Package identifiers use Latin script; tests SHALL
 verify their acceptance without filesystem access from the lint core.
@@ -275,7 +275,7 @@ Severity: **warn**.
 
 #### Scenario: pure-Cyrillic token
 
-- **WHEN** a line contains the token `алгоритм`
+- **WHEN** a line contains the token `алгоритм` (Russian for 'algorithm')
 - **THEN** L10 does not report any issue
 
 #### Scenario: mixed-script token
@@ -346,8 +346,8 @@ Status-marker frames SHALL be exempt from L15 and considered under L11.
   pairs or all plain prose, with no arrows, nested trees, embedded table
   columns or status-marker lines
 - **THEN** L15 reports a warning
-- **AND** a frame with lines ending in `← готов`, `✓` or `✗` is exempt from
-  L15 and considered under L11
+- **AND** a frame with lines ending in `← готов` (Russian for 'done'), `✓` or
+  `✗` is exempt from L15 and considered under L11
 
 ---
 
