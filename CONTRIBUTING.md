@@ -27,6 +27,9 @@ The pre-commit hook also scans staged changes for secrets with [gitleaks](https:
 
 Use Node.js 22.18 or newer. Tests use Node's built-in `node:test` runner.
 Lint changed documentation with `npm run lint:diagrams -- <files>`.
+The repository language is English: `tests/repository/cyrillic-exceptions.test.ts` fails when a
+tracked file carries Cyrillic outside `*.ru.md` translations and the exception list of data
+paths, where each path states its reason.
 
 `npm run eslint` analyzes TypeScript types in application code, automation and
 tests and accepts no warnings. Parse external JSON as `unknown` and validate
