@@ -2,13 +2,13 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 import { gitFixtureEnvironment } from '../helpers/git-environment.ts';
 
-const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const ROOT = resolve(import.meta.dirname, '..', '..');
 // Any letter of the Cyrillic script.
 const CYRILLIC = /\p{Script=Cyrillic}/u;
 // A translation sits next to its original: README.md and README.ru.md.
@@ -102,7 +102,7 @@ function trackedFiles(): readonly string[] {
     encoding: 'utf8',
     env: gitFixtureEnvironment(),
   });
-  return listing.split('\0').filter((file) => file !== '' && fs.existsSync(path.join(ROOT, file)));
+  return listing.split('\0').filter((file) => file !== '' && existsSync(join(ROOT, file)));
 }
 
 function cyrillicLines(file: string, content: string): readonly string[] {
@@ -114,7 +114,7 @@ function cyrillicLines(file: string, content: string): readonly string[] {
 }
 
 function textFileHits(file: string): readonly string[] {
-  const bytes = fs.readFileSync(path.join(ROOT, file));
+  const bytes = readFileSync(join(ROOT, file));
   return bytes.includes(0) ? [] : cyrillicLines(file, bytes.toString('utf8'));
 }
 
