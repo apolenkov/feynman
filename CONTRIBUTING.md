@@ -1,7 +1,8 @@
 # Contributing to feynman
 
-feynman is a focused Codex plugin. Small, test-backed pull requests are
-welcome.
+feynman is an ASCII diagram linter for Markdown with an experimental
+visual-explanation skill and a Codex session hook. Small, test-backed pull
+requests are welcome.
 
 ## Setup
 
@@ -9,8 +10,12 @@ welcome.
 git clone https://github.com/apolenkov/feynman.git
 cd feynman
 npm ci
-npm run ci
+npm ci --prefix tools/codex --ignore-scripts
+PATH="$PWD/tools/codex/node_modules/.bin:$PATH" npm run ci
 ```
+
+`npm run ci` and the pre-push hook run the native checks, which need the pinned
+Codex CLI on `PATH`: keep `tools/codex/node_modules/.bin` on `PATH` when you push.
 
 `npm install` registers git hooks through [lefthook](https://lefthook.dev/): staged
 TypeScript, Markdown, JSON, JSONC and YAML are format-checked, staged Markdown is
@@ -117,7 +122,10 @@ precise, and within the per-Intensity size budget. Use the terms in
 ## Testing and release
 
 Run `npm test` for the fast suite and `npm run ci` for the complete gate,
-including build, docs, packaging, and coverage. A test that runs a real `git`
+including build, docs, packaging, and coverage. The fast suite is hermetic
+and never skips; checks that need the pinned Codex CLI or the network to the
+pinned actionlint release live in `tests/**/*.check.ts` and run through
+`npm run test:native` and the coverage gate. A test that runs a real `git`
 process must use `gitFixtureEnvironment` or `withGitFixtureEnvironment` from
 `tests/helpers/git-environment.ts`: inherited `GIT_*` variables would point it
 at this repository. Release ownership and the

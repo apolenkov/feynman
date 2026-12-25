@@ -15,6 +15,7 @@ const config: KnipConfig = {
     'evals/runner/judge/cli.ts',
     'evals/runner/judge/results.ts',
     'tests/**/*.test.ts',
+    'tests/**/*.check.ts',
   ],
   project: ['**/*.ts'],
   // The copy of the shared standard is pinned by its hash; the source repository uses all its exports.

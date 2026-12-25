@@ -1,6 +1,7 @@
-// tests/hooks/codex-app-server.test.ts - Codex app-server contract test for hook output.
-// This test uses an isolated CODEX_HOME and stops as soon as the hook event is
-// observed, so it does not depend on a successful model request.
+// tests/hooks/codex-app-server.check.ts - Codex app-server contract check for hook output.
+// This lane runs through `npm run test:native` and needs the pinned Codex CLI on PATH.
+// It uses an isolated CODEX_HOME and stops as soon as the hook event is observed,
+// so it does not depend on a successful model request.
 
 import assert from 'node:assert/strict';
 import { type ChildProcessWithoutNullStreams, spawn, spawnSync } from 'node:child_process';
@@ -25,36 +26,6 @@ function makeTempHome(): string {
   const home = fs.mkdtempSync(path.join(tmpdir(), 'feynman-codex-app-'));
   fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
   return home;
-}
-
-function codexAppServerAvailable(): boolean {
-  const result = spawnSync('codex', ['app-server', '--help'], {
-    cwd: REPO_DIR,
-    encoding: 'utf8',
-    env: { ...process.env, NO_COLOR: '1' },
-  });
-  return result.status === 0;
-}
-
-/**
- * Probe whether a codex app-server process can actually start and respond to
- * an `initialize` RPC within the client's bounded request timeout. Binary
- * presence alone is not sufficient; slow startup must not silently skip CI.
- */
-async function codexAppServerReachable(): Promise<boolean> {
-  if (!codexAppServerAvailable()) return false;
-  const tmpHome = makeTempHome();
-  const client = createCodexAppServerClient(tmpHome);
-  try {
-    client.start();
-    await client.initialize();
-    return true;
-  } catch {
-    return false;
-  } finally {
-    client.close();
-    rmrf(tmpHome);
-  }
 }
 
 function runFeynman(
@@ -233,6 +204,9 @@ function startAppServer(runtime: ClientRuntime): void {
   child.stderr.on('data', (chunk: Buffer) => {
     runtime.appendStderr(chunk.toString());
   });
+  child.on('error', (error: Error) => {
+    rejectAllWaiters(runtime, new Error(`codex app-server failed to start: ${error.message}`));
+  });
   child.on('exit', (code: number | null, signal: string | null) => {
     rejectAllWaiters(
       runtime,
@@ -392,7 +366,7 @@ function installNativeMarketplacePlugin(tmpHome: string, codexHome: string): voi
       env: { PATH: process.env.PATH, HOME: tmpHome, CODEX_HOME: codexHome, NO_COLOR: '1' },
       timeout: 15_000,
     });
-    assert.equal(installed.status, 0, installed.stderr);
+    assert.equal(installed.status, 0, installed.error?.message ?? installed.stderr);
   }
 }
 
@@ -435,12 +409,7 @@ function assertDiscoveredSkillFiles(skill: Record<string, unknown>, codexHome: s
   );
 }
 
-test('Codex app-server hook visibility contract: installs the native marketplace plugin and discovers its skill without CLI bootstrap', async (t) => {
-  if (!(await codexAppServerReachable())) {
-    assert.notEqual(process.env.CI, 'true', 'A responsive Codex app-server is required in CI');
-    t.skip('codex app-server unavailable; native discovery is unverified');
-    return;
-  }
+test('Codex app-server hook visibility contract: installs the native marketplace plugin and discovers its skill without CLI bootstrap', async () => {
   const tmpHome = makeTempHome();
   const codexHome = path.join(tmpHome, '.codex');
   const client = createCodexAppServerClient(tmpHome);
@@ -505,12 +474,7 @@ function assertHookCompletedHasDiagramTokens(completed: unknown): void {
   );
 }
 
-test('Codex app-server hook visibility contract: exposes Feynman SessionStart output as hook context entries', async (t) => {
-  if (!(await codexAppServerReachable())) {
-    assert.notEqual(process.env.CI, 'true', 'A responsive Codex app-server is required in CI');
-    t.skip('codex app-server did not respond within probe timeout — server unavailable');
-    return;
-  }
+test('Codex app-server hook visibility contract: exposes Feynman SessionStart output as hook context entries', async () => {
   const tmpHome = makeTempHome();
   const codexHome = path.join(tmpHome, '.codex');
   const client = createCodexAppServerClient(tmpHome);

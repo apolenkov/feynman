@@ -9,7 +9,8 @@ Use Node.js 22.18 or newer and run:
 
 ```bash
 npm ci
-npm run ci
+npm ci --prefix tools/codex --ignore-scripts
+PATH="$PWD/tools/codex/node_modules/.bin:$PATH" npm run ci
 ```
 
 `npm run lint:diagrams -- <file.md>` is the product diagram linter.

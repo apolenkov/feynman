@@ -5,23 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { it } from 'node:test';
 
-import {
-  actionlintBinary,
-  checkWorkflows,
-  disposeActionlint,
-  validateNativeWorkflow,
-  validateWorkflowSchema,
-} from '../../scripts/checks/workflows.ts';
-import { shouldSkipActionlintDownload } from '../helpers/offline.ts';
+import { checkWorkflows, validateWorkflowSchema } from '../../scripts/checks/workflows.ts';
+import { VALID_WORKFLOW } from '../helpers/workflow-fixture.ts';
 
 const directory = path.resolve(import.meta.dirname, '..', '..', '.github', 'workflows');
-const workflow = `on: push
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ok
-`;
 
 it('checks the official schema for every repository workflow', async () => {
   const checked = new Set<string>();
@@ -42,27 +29,11 @@ it('rejects a new workflow with a misspelled job key', async (t) => {
   t.after(() => {
     fs.rmSync(fixture, { recursive: true, force: true });
   });
-  fs.writeFileSync(path.join(fixture, 'additional.yml'), workflow.replace('runs-on:', 'runz-on:'));
-  await assert.rejects(checkWorkflows(fixture, validateWorkflowSchema), /runz-on/);
-});
-
-it('accepts a valid workflow and rejects an unknown runner label', async (t) => {
-  t.after(disposeActionlint);
-  const name = 'additional.yml';
-  try {
-    await actionlintBinary();
-  } catch (error: unknown) {
-    if (shouldSkipActionlintDownload(error, process.env)) {
-      t.skip('Offline: the pinned actionlint release is unreachable');
-      return;
-    }
-    throw error;
-  }
-  await validateNativeWorkflow(workflow, name);
-  await assert.rejects(
-    validateNativeWorkflow(workflow.replace('ubuntu-latest', 'feynman-unknown-runner'), name),
-    /label "feynman-unknown-runner" is unknown\..*\[runner-label\]/,
+  fs.writeFileSync(
+    path.join(fixture, 'additional.yml'),
+    VALID_WORKFLOW.replace('runs-on:', 'runz-on:'),
   );
+  await assert.rejects(checkWorkflows(fixture, validateWorkflowSchema), /runz-on/);
 });
 
 it('exits unsuccessfully when the downloaded actionlint archive fails its checksum', (t) => {
@@ -71,6 +42,7 @@ it('exits unsuccessfully when the downloaded actionlint archive fails its checks
   t.after(() => {
     fs.rmSync(toolsDirectory, { recursive: true, force: true });
   });
+  // A stubbed fetch keeps this download check hermetic: no network answer is needed.
   const fetchStub = "globalThis.fetch = async () => new Response('invalid archive')";
   const result = spawnSync(
     process.execPath,
