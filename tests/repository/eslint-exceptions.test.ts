@@ -366,6 +366,29 @@ const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '  return own;\n' +
       '}\n',
   ],
+  [
+    'constructor name redefined in a nested block',
+    'export function f(input: Set<number>, limit: number): Set<number> {\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    let own = new Set<number>();\n' +
+      '    {\n' +
+      '      const Set = class { constructor() { return input; } };\n' +
+      '      own = new Set();\n' +
+      '    }\n' +
+      '    own.add(i);\n' +
+      '  }\n' +
+      '  return input;\n' +
+      '}\n',
+  ],
+  [
+    'loop element of a literal around a parameter',
+    'export function f(input: number[]): number[] {\n' +
+      '  for (const row of [input]) {\n' +
+      '    row.push(1);\n' +
+      '  }\n' +
+      '  return input;\n' +
+      '}\n',
+  ],
 ];
 
 test('inside a loop the rule accepts only state the function itself owns', async () => {

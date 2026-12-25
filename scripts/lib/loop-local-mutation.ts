@@ -109,11 +109,21 @@ function identifierText(node: unknown): string {
 }
 
 // Whether a plain name still stands for the built-in: a file that declares or
-// imports its own `Set` broke the allocation proof. Configured globals carry
-// no definitions, so an untouched built-in name passes.
+// imports its own `Set` in any scope broke the allocation proof. Configured
+// globals carry no definitions, so an untouched built-in name passes.
 function nameStandsForBuiltIn(scope: Scope.Scope, name: string): boolean {
-  const variable = lookupVariable(scope, name);
-  return variable === undefined || variable.defs.length === 0;
+  return !declaresName(fileScope(scope), name);
+}
+
+// The outermost scope; every other scope of the file is nested in it.
+function fileScope(scope: Scope.Scope): Scope.Scope {
+  return scope.upper === null ? scope : fileScope(scope.upper);
+}
+
+function declaresName(scope: Scope.Scope, name: string): boolean {
+  const own = scope.set.get(name);
+  if (own !== undefined && own.defs.length > 0) return true;
+  return scope.childScopes.some((child) => declaresName(child, name));
 }
 
 // `new Uint8Array(8)` and `new ArrayBuffer()` size themselves from the text;
