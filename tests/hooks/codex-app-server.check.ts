@@ -204,6 +204,9 @@ function startAppServer(runtime: ClientRuntime): void {
   child.stderr.on('data', (chunk: Buffer) => {
     runtime.appendStderr(chunk.toString());
   });
+  child.on('error', (error: Error) => {
+    rejectAllWaiters(runtime, new Error(`codex app-server failed to start: ${error.message}`));
+  });
   child.on('exit', (code: number | null, signal: string | null) => {
     rejectAllWaiters(
       runtime,

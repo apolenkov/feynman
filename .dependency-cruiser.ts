@@ -58,9 +58,10 @@ const config: IConfiguration = {
     {
       name: 'tests-without-check-tests',
       severity: 'error',
-      comment: 'Stricter than the standard: test helpers do not import a test module either.',
-      from: { pathNot: String.raw`\.test\.ts$` },
-      to: { path: String.raw`\.test\.ts$` },
+      comment:
+        'Stricter than the standard: test helpers do not import a test or check module either.',
+      from: { pathNot: String.raw`\.(?:test|check)\.ts$` },
+      to: { path: String.raw`\.(?:test|check)\.ts$` },
     },
   ],
   options: {

@@ -55,7 +55,7 @@ jobs:
           retention-days: 7
 
   # Lint, formatting and coverage do not depend on the Node.js version, so newer versions
-  # check only types, the build, the tests and the built package.
+  # check only types, the build, the tests, the native checks and the built package.
   test-newer-node:
     name: Test (Node ${{ matrix.node }} on ubuntu-latest)
     runs-on: ubuntu-latest
@@ -94,6 +94,9 @@ jobs:
 
       - name: Run the tests
         run: npm test
+
+      - name: Run the native checks
+        run: npm run test:native
 
       - name: Test the built package
         run: npm run test:release

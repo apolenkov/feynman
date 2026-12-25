@@ -66,4 +66,4 @@ pre-push:
       run: ': {files} && node --run copies'
     - name: test
       files: echo package.json
-      run: ': {files} && node --test "tests/**/*.test.ts"'
+      run: ': {files} && node --run test && node --run test:native'

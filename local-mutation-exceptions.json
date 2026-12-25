@@ -363,19 +363,19 @@
     "file": "scripts/checks/workflows.ts",
     "owner": "disposeActionlint",
     "reason": "The checker clears its cached download and removes its private tool directory after validation or at process exit.",
-    "test": "tests/scripts/check-workflows.test.ts"
+    "test": "tests/scripts/workflows-native.check.ts"
   },
   {
     "file": "scripts/checks/workflows.ts",
     "owner": "actionlintBinary",
     "reason": "One process-owned promise shares the verified download across workflows and clears itself on failure so callers can retry.",
-    "test": "tests/scripts/check-workflows.test.ts"
+    "test": "tests/scripts/workflows-native.check.ts"
   },
   {
     "file": "scripts/checks/workflows.ts",
     "owner": "writeVerifiedActionlint",
     "reason": "Records the newly created private tool directory on the module cache so disposal and process exit remove it.",
-    "test": "tests/scripts/check-workflows.test.ts"
+    "test": "tests/scripts/workflows-native.check.ts"
   },
   {
     "file": "scripts/checks/workflows.ts",
