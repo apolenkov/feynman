@@ -98,7 +98,7 @@ const LITERAL_VALUE = /^(?:ArrayExpression|ObjectExpression)$/;
 // or view what it is given, so its instances need a reviewed entry.
 const OWN_COLLECTION = /^(?:Array|Map|Set|WeakMap|WeakSet)$/;
 const OWN_NUMBER_ARRAY =
-  /^(?:ArrayBuffer|Int(?:8|16|32)|Uint8(?:Clamped)?|Uint(?:16|32)|Big(?:Int|Uint)64|Float(?:16|32|64))Array$/;
+  /^(?:ArrayBuffer|(?:Int(?:8|16|32)|Uint8(?:Clamped)?|Uint(?:16|32)|Big(?:Int|Uint)64|Float(?:16|32|64))Array)$/;
 
 function unwrapped(node: unknown): unknown {
   return WRAPPER.test(nodeType(node)) ? unwrapped(readField(node, 'expression')) : node;

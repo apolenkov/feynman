@@ -156,6 +156,16 @@ const LOOP_OWN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '  return counts;\n' +
       '}\n',
   ],
+  [
+    'own ArrayBuffer of a literal size',
+    'export function f(limit: number): ArrayBuffer {\n' +
+      '  const own = new ArrayBuffer(8);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
 ];
 
 const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
@@ -344,6 +354,16 @@ const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '    seen.add(item);\n' +
       '  }\n' +
       '  return seen;\n' +
+      '}\n',
+  ],
+  [
+    'ArrayBuffer of a computed size',
+    'export function f(limit: number): ArrayBuffer {\n' +
+      '  const own = new ArrayBuffer(limit);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
       '}\n',
   ],
 ];
