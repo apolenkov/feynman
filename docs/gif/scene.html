@@ -14,22 +14,12 @@
   Capture with one own session, one reload per beat:
     agent-browser --session gif-feynman4 set viewport 960 540
     agent-browser --session gif-feynman4 open "file://$PWD/docs/gif/scene.html?k=K"   # each K in 0..3
-    agent-browser --session gif-feynman4 screenshot /tmp/feynman-gif4/frame-N.png     # N = K + 1
-  Stitch without ffmpeg through Pillow (allowed outside the queue; the queued
-  ffmpeg route below was refused by this session's shell rights, kept here as
-  the recipe for a rerun): 4 frames as RGB -> P/adaptive, save_all, loop=0,
-  durations [3250, 3250, 3250, 3250] ms = 13.0 s total, about 104 KB.
+    agent-browser --session gif-feynman4 screenshot /tmp/feynman-gif/frame-N.png     # N = K + 1
+  Stitch with Pillow, four frames of 3250 ms, 13.0 s in total:
     python3: Image.open(frame-N.png).convert("RGB").convert("P",
       palette=Image.ADAPTIVE, colors=255) for N in 1..4, then
       frames[0].save("overview.gif", save_all=True, append_images=frames[1:],
       duration=[3250] * 4, loop=0, optimize=True)
-  Queue route if a stitched GIF is ever preferred:
-    frames.txt: frame-1.png 3.25s, frame-2.png 3.25s, frame-3.png 3.25s,
-    frame-4.png 3.25s, then frame-4.png repeated once without a duration.
-    sh ~/.agents/skills/streams/queue.sh 1 narrow 1553-gif-feynman -- ffmpeg -y \
-      -f concat -safe 0 -i /tmp/feynman-gif4/frames.txt -filter_complex \
-      "fps=4,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
-      /tmp/feynman-gif4/overview.gif   # then copy only the gif to docs/gif/
   Open with ?auto to auto-play, for humans reading the file. Keep the frames
   out of the tree; docs/gif/ holds only scene.html and overview.gif.
 -->
@@ -97,7 +87,7 @@
       .board {
         position: relative;
         display: inline-block;
-        align-self: flex-start;
+        align-self: center;
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 14px;
@@ -140,17 +130,23 @@
         font-size: 34px;
         color: var(--red);
       }
+      #b1 .board {
+        margin-right: 284px;
+        align-self: flex-end;
+      }
       #b2 h2 {
         font-size: 44px;
+        margin-bottom: 14px;
       }
       #b2 .step {
-        padding: 10px 24px;
+        width: 640px;
+        padding: 8px 24px;
       }
       #b2 .step pre {
         line-height: 1.25;
       }
       #b2 .down {
-        font-size: 34px;
+        font-size: 28px;
       }
       .page pre {
         margin: 10px 0;
@@ -159,7 +155,7 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        align-items: flex-start;
+        align-items: center;
       }
       .step {
         display: flex;
@@ -258,7 +254,7 @@
 ┌─ Release ────────────┐
 │ deploy │ done │ Tue        │
 │ review │ wait │ Fri │
-│ docs   │ ok   │ today    │
+│ docs   │ ok   │ Wed      │
 └────────────────────────┘</pre>
         </div>
       </div>
@@ -274,7 +270,7 @@
 ┌─ Release ────────────<span class="bad">┐</span>
 │ deploy │ done │ Tue        <span class="bad">│</span>
 │ review │ wait │ Fri <span class="bad">│</span>
-│ docs   │ ok   │ today    <span class="bad">│</span>
+│ docs   │ ok   │ Wed      <span class="bad">│</span>
 └────────────────────────<span class="bad">┘</span></pre>
         </div>
       </div>
@@ -290,7 +286,7 @@
 ┌─ Release ────────────┐
 │ deploy │ done │ Tue        │
 │ review │ wait │ Fri │
-│ docs   │ ok   │ today    │
+│ docs   │ ok   │ Wed      │
 └────────────────────────┘</pre>
         </div>
         <div class="down">↓</div>
@@ -300,7 +296,7 @@
 ┌─ Release ────────────┐
 │ deploy │ done │ Tue  │
 │ review │ wait │ Fri  │
-│ docs   │ ok   │ today│
+│ docs   │ ok   │ Wed  │
 └──────────────────────┘</pre>
         </div>
       </div>
@@ -317,9 +313,8 @@
 ┌─ Release ────────────┐
 │ deploy │ done │ Tue  │
 │ review │ wait │ Fri  │
-│ docs   │ ok   │ today│
+│ docs   │ ok   │ Wed  │
 └──────────────────────┘</pre>
-          <p>Nothing else waits on it.</p>
         </div>
       </div>
     </section>
