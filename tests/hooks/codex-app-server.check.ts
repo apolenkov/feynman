@@ -366,7 +366,7 @@ function installNativeMarketplacePlugin(tmpHome: string, codexHome: string): voi
       env: { PATH: process.env.PATH, HOME: tmpHome, CODEX_HOME: codexHome, NO_COLOR: '1' },
       timeout: 15_000,
     });
-    assert.equal(installed.status, 0, installed.stderr);
+    assert.equal(installed.status, 0, installed.error?.message ?? installed.stderr);
   }
 }
 

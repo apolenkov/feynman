@@ -2,7 +2,8 @@
 documents architecture, flows, trees or status as ASCII in Markdown, coding
 agents included: `feynman lint` runs fifteen rules (L01 to L15) and reports
 unclosed boxes, bad trees, mixed arrows and frame-width mismatches with line
-and column, so broken diagrams surface before review; `--fix` repairs diagrams.
+and column, so broken diagrams surface before review. `--fix` straightens borders,
+arrows and junctions and simplifies over-framed blocks.
 
 ![a text diagram with a crooked right border, that border pointed out, the same table straightened in one step, and the clean diagram in a document page](docs/gif/overview.gif)
 
@@ -86,11 +87,11 @@ the Codex in-app installer, and the local hook and CLI.
 ## Features
 
 - **ASCII linter.** `feynman lint` checks unfenced diagrams and plain ` ``` `
-  fenced blocks in one or more Markdown files against rules L01 to L15 (fenced
-  blocks with a language tag, such as ` ```text ` or ` ```ts `, are
-  skipped), with `--strict` and `--json` modes for CI; the exit code is the
+  fenced blocks in one or more Markdown files against rules L01 to L15 (diagram
+  rules skip fenced blocks with a language tag, such as ` ```text ` or
+  ` ```ts `; the full-text rules L07 and L10 still read them), with `--strict` and `--json` modes for CI; the exit code is the
   worst of the files. `--fix` rewrites diagrams in place under the same fence
-  rule: it realigns borders, repairs arrows, junctions and separators, and
+  rule: it realigns borders, arrow heads and junction corners, evens separators, and
   turns over-decorated or homogeneous frames into dot-leader lists or plain
   text (L11, L15). Review its diff before you commit.
   See [lint rules](docs/lint-rules.md). This describes `main`; the published
@@ -361,10 +362,11 @@ More: [how it was built](docs/how-it-was-built.md).
 git clone https://github.com/apolenkov/feynman.git
 cd feynman
 npm ci
-npm run ci
+npm ci --prefix tools/codex --ignore-scripts
+PATH="$PWD/tools/codex/node_modules/.bin:$PATH" npm run ci
 ```
 
-Before opening a pull request, run `npm run ci` and lint each changed Markdown file
+Before opening a pull request, run the last command and lint each changed Markdown file
 with `npm run lint:diagrams -- <file.md>`. Use Conventional Commits. Keep changes focused and
 add a test for changed behavior.
 
