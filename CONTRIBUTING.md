@@ -10,12 +10,12 @@ requests are welcome.
 git clone https://github.com/apolenkov/feynman.git
 cd feynman
 npm ci
-npm run ci
+npm ci --prefix tools/codex --ignore-scripts
+PATH="$PWD/tools/codex/node_modules/.bin:$PATH" npm run ci
 ```
 
 `npm run ci` and the pre-push hook run the native checks, which need the pinned
-Codex CLI on `PATH`: `npm ci --prefix tools/codex --ignore-scripts`, then add
-`tools/codex/node_modules/.bin` to `PATH`.
+Codex CLI on `PATH`: keep `tools/codex/node_modules/.bin` on `PATH` when you push.
 
 `npm install` registers git hooks through [lefthook](https://lefthook.dev/): staged
 TypeScript, Markdown, JSON, JSONC and YAML are format-checked, staged Markdown is
