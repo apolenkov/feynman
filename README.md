@@ -4,7 +4,7 @@ agents included: `feynman lint` runs fifteen rules (L01 to L15) and reports
 unclosed boxes, bad trees, mixed arrows and frame-width mismatches with line
 and column, so broken diagrams surface before review; `--fix` repairs diagrams.
 
-![feynman overview: broken diagrams surface before review; an L01 unclosed-box error with line and column; --fix rewrites diagrams in place; the npx lint command](docs/gif/overview.gif)
+![a text diagram with a crooked right border, that border pointed out, the same table straightened in one step, and the clean diagram in a document page](docs/gif/overview.gif)
 
 <p align="center">
   <picture>

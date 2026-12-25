@@ -1,250 +1,351 @@
 <!doctype html>
+<!--
+  Source scene for overview.gif (README top animation). Story in four beats,
+  each answering "what does the reader get", never "how the program works":
+  1 a text diagram with a visibly broken right border; 2 the broken border
+  highlighted with a plain-words note; 3 the same diagram before and after one
+  repair step (both diagrams are the verbatim output of fixing a real file:
+  the broken one is what was written, the straight one is what the repair
+  wrote back); 4 the repaired diagram sitting in a document page, easy to
+  read. Layout: 960x540, dark #0b1220, every text block >= 24 px, titles
+  >= 44 px, nothing within 16 px of the edge.
+
+  Deterministic: window.seek(k) renders beat k (0..3) with no animation.
+  Capture with one own session, one reload per beat:
+    agent-browser --session gif-feynman4 set viewport 960 540
+    agent-browser --session gif-feynman4 open "file://$PWD/docs/gif/scene.html?k=K"   # each K in 0..3
+    agent-browser --session gif-feynman4 screenshot /tmp/feynman-gif4/frame-N.png     # N = K + 1
+  Stitch without ffmpeg through Pillow (allowed outside the queue; the queued
+  ffmpeg route below was refused by this session's shell rights, kept here as
+  the recipe for a rerun): 4 frames as RGB -> P/adaptive, save_all, loop=0,
+  durations [3250, 3250, 3250, 3250] ms = 13.0 s total, about 104 KB.
+    python3: Image.open(frame-N.png).convert("RGB").convert("P",
+      palette=Image.ADAPTIVE, colors=255) for N in 1..4, then
+      frames[0].save("overview.gif", save_all=True, append_images=frames[1:],
+      duration=[3250] * 4, loop=0, optimize=True)
+  Queue route if a stitched GIF is ever preferred:
+    frames.txt: frame-1.png 3.25s, frame-2.png 3.25s, frame-3.png 3.25s,
+    frame-4.png 3.25s, then frame-4.png repeated once without a duration.
+    sh ~/.agents/skills/streams/queue.sh 1 narrow 1553-gif-feynman -- ffmpeg -y \
+      -f concat -safe 0 -i /tmp/feynman-gif4/frames.txt -filter_complex \
+      "fps=4,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
+      /tmp/feynman-gif4/overview.gif   # then copy only the gif to docs/gif/
+  Open with ?auto to auto-play, for humans reading the file. Keep the frames
+  out of the tree; docs/gif/ holds only scene.html and overview.gif.
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>feynman overview</title>
+    <title>feynman overview scene</title>
     <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #131c2e;
+        --line: #24334d;
+        --ink: #eef3fb;
+        --dim: #9db0cc;
+        --accent: #6ea8fe;
+        --red: #ff6b6b;
+        --green: #4ade80;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
       html,
       body {
-        margin: 0;
         width: 960px;
         height: 540px;
         overflow: hidden;
-        background: #f6f5ef;
-        background-image: radial-gradient(#e3e2d8 1.5px, transparent 1.6px);
-        background-size: 32px 32px;
-        color: #141816;
-        font-family: Menlo, Consolas, "Liberation Mono", monospace;
       }
-      .frame {
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font: 24px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      }
+      section {
         position: absolute;
         inset: 0;
-        padding: 42px 56px 52px;
-        box-sizing: border-box;
+        padding: 30px 30px 44px;
         display: none;
         flex-direction: column;
       }
-      .frame.on {
+      section.live {
         display: flex;
       }
-      .eyebrow {
-        font-size: 14px;
-        color: #5c655f;
-      }
-      .h {
-        font-weight: 700;
-        line-height: 1.18;
-        margin: 20px 0 0;
-      }
-      .h52 {
+      h2 {
         font-size: 52px;
-        letter-spacing: -2px;
-      }
-      .h34 {
-        font-size: 34px;
+        line-height: 1.12;
+        font-weight: 800;
         letter-spacing: -1px;
       }
-      .h36 {
-        font-size: 36px;
-        letter-spacing: -1px;
+      .hl {
+        color: var(--accent);
       }
-      .foot {
-        position: absolute;
-        bottom: 16px;
-        left: 56px;
-        right: 56px;
+      .stage {
+        flex: 1;
         display: flex;
-        justify-content: space-between;
-        font-size: 12px;
-        color: #8b948d;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 0;
       }
-      .mark {
-        color: #0b8a46;
+      .board {
+        position: relative;
+        display: inline-block;
+        align-self: flex-start;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 26px 30px;
       }
-      .cards {
-        display: flex;
-        gap: 18px;
-      }
-      .card {
-        background: #ffffff;
-        border: 1.5px solid #dcdad0;
-        border-radius: 10px;
-        padding: 18px 22px;
-        box-sizing: border-box;
-      }
-      .card .tag {
-        font-size: 12px;
-        color: #5c655f;
-        margin-bottom: 10px;
-      }
-      .card pre {
-        margin: 0;
-        font-family: inherit;
-        font-size: 17px;
+      .board pre {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 28px;
         line-height: 1.5;
-        white-space: pre-wrap;
+        white-space: pre;
       }
-      .val {
-        font-size: 21px;
-        font-weight: 700;
+      .board.sm pre {
+        font-size: 24px;
         line-height: 1.35;
       }
-      .err {
-        color: #b3261e;
+      .bad {
+        color: var(--red);
+        font-weight: 700;
+        text-shadow: 0 0 14px rgba(255, 107, 107, 0.55);
       }
-      .ok {
-        color: #0b8a46;
-      }
-      .dim {
-        color: #5c655f;
-      }
-      .green {
-        border-color: #0b8a46;
-      }
-      .arrow {
+      .hint {
+        position: absolute;
+        top: 46px;
+        left: calc(100% + 34px);
+        width: 250px;
+        border: 2px solid var(--red);
+        border-radius: 12px;
+        background: rgba(255, 107, 107, 0.08);
+        padding: 12px 16px;
         font-size: 26px;
-        color: #0b8a46;
+        line-height: 1.25;
+        font-weight: 700;
+        color: #ffd7d7;
       }
-      .chips {
+      .hint::before {
+        content: "←";
+        position: absolute;
+        left: -40px;
+        top: 6px;
+        font-size: 34px;
+        color: var(--red);
+      }
+      #b2 h2 {
+        font-size: 44px;
+      }
+      #b2 .step {
+        padding: 10px 24px;
+      }
+      #b2 .step pre {
+        line-height: 1.25;
+      }
+      #b2 .down {
+        font-size: 34px;
+      }
+      .page pre {
+        margin: 10px 0;
+      }
+      .rows {
         display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 26px;
+      }
+      .step.good {
+        border-color: rgba(74, 222, 128, 0.6);
+      }
+      .step pre {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 24px;
+        line-height: 1.3;
+        white-space: pre;
+      }
+      .tag {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        width: 120px;
+        flex: none;
+      }
+      .tag.red {
+        color: var(--red);
+      }
+      .tag.green {
+        color: var(--green);
+      }
+      .down {
+        align-self: center;
+        font-size: 40px;
+        line-height: 1;
+        color: var(--green);
+        font-weight: 800;
+      }
+      .page {
+        align-self: center;
+        width: 660px;
+        background: #faf7ee;
+        border-radius: 14px;
+        padding: 30px 36px;
+        color: #22291f;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      }
+      .page h3 {
+        font-size: 30px;
+        font-weight: 800;
+        margin-bottom: 8px;
+        color: #182016;
+      }
+      .page p {
+        font-size: 24px;
+        line-height: 1.35;
+        color: #4a5344;
+      }
+      .page pre {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 24px;
+        line-height: 1.35;
+        white-space: pre;
+        margin: 14px 0;
+        color: #1d2430;
+      }
+      footer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 18px;
+        display: flex;
+        justify-content: center;
         gap: 12px;
       }
-      .chip {
-        border: 1.5px solid #dcdad0;
-        border-radius: 999px;
-        padding: 8px 15px;
-        font-size: 14px;
-        background: #ffffff;
+      footer i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--line);
       }
-      .note {
-        font-size: 13px;
-        color: #8b948d;
-        margin-top: 14px;
-      }
-      .sp {
-        margin-top: auto;
-        margin-bottom: auto;
+      footer i.hot {
+        background: var(--accent);
       }
     </style>
   </head>
   <body>
-    <!-- Frame 1: why. Facts: README.md:1, 3, 4-5. -->
-    <section class="frame" id="f1">
-      <div class="eyebrow">feynman — a linter for ASCII diagrams in Markdown</div>
-      <div class="h h52">
-        Broken diagrams<br />
-        surface before review.
-      </div>
-      <div class="cards" style="margin-top: auto; margin-bottom: 64px">
-        <div class="card" style="flex: 1">
-          <div class="tag">rules</div>
-          <div class="val">fifteen<br />L01 to L15</div>
-        </div>
-        <div class="card" style="flex: 1">
-          <div class="tag">reports</div>
-          <div class="val">line and<br />column</div>
-        </div>
-        <div class="card" style="flex: 1">
-          <div class="tag">repair</div>
-          <div class="val">
-            <span class="ok">--fix</span> repairs<br /><span class="ok" style="visibility: hidden"
-              >x</span
-            >frames
-          </div>
+    <!-- Beat 0: the problem a reader sees, before any tool. -->
+    <section id="b0">
+      <h2>Text diagrams <span class="hl">break easily</span></h2>
+      <div class="stage">
+        <div class="board">
+          <pre>
+┌─ Release ────────────┐
+│ deploy │ done │ Tue        │
+│ review │ wait │ Fri │
+│ docs   │ ok   │ today    │
+└────────────────────────┘</pre>
         </div>
       </div>
-      <div class="foot"><span class="mark">feynman</span><span>1 / 4</span></div>
     </section>
 
-    <!-- Frame 2: what it finds + real diagnostic. Facts: README.md:3-4, 64; fixture :6-8. -->
-    <section class="frame" id="f2">
-      <div class="eyebrow">what the fifteen rules report</div>
-      <div class="h h34">
-        Unclosed boxes, bad trees,<br />
-        mixed arrows, width mismatches
-      </div>
-      <div class="cards" style="margin-top: auto; margin-bottom: 22px">
-        <div class="card">
-          <div class="tag">your diagram</div>
+    <!-- Beat 1: the same diagram, the crooked border called out in plain words. -->
+    <section id="b1">
+      <h2><span class="hl">Feynman</span> shows you where</h2>
+      <div class="stage">
+        <div class="board">
+          <div class="hint">this border is off</div>
           <pre>
-┌─ Status ─────────────┐
-│  item-a    done       │
-│  item-b    in progress│</pre>
-        </div>
-        <div class="card" style="flex: 1">
-          <div class="tag">feynman lint FILE</div>
-          <pre><span class="dim">tests/fixtures/invalid-l01-unclosed-box.md:6:1:</span>
-<span class="err">L01 error Unclosed box: '┌' at line 6, col 1</span>
-<span class="err">has no matching '└' at same column</span></pre>
+┌─ Release ────────────<span class="bad">┐</span>
+│ deploy │ done │ Tue        <span class="bad">│</span>
+│ review │ wait │ Fri <span class="bad">│</span>
+│ docs   │ ok   │ today    <span class="bad">│</span>
+└────────────────────────<span class="bad">┘</span></pre>
         </div>
       </div>
-      <div class="note">every finding names its line and column</div>
-      <div class="foot"><span class="mark">feynman</span><span>2 / 4</span></div>
     </section>
 
-    <!-- Frame 3: --fix. Facts: README.md:5, 90-92. Cards illustrate realignment. -->
-    <section class="frame" id="f3">
-      <div class="eyebrow">repair</div>
-      <div class="h h36">--fix rewrites frames in place</div>
-      <div class="cards" style="margin-top: auto; margin-bottom: 22px">
-        <div class="card">
-          <div class="tag">before</div>
+    <!-- Beat 2: before/after are the verbatim contents of one real file fixed once. -->
+    <section id="b2">
+      <h2>One step makes it <span class="hl">straight</span></h2>
+      <div class="stage rows">
+        <div class="step">
+          <span class="tag red">before</span>
           <pre>
-┌─ Status ─────┐
-│  item-a   done │
-│  item-b    wait│
-└──────────────┘</pre>
+┌─ Release ────────────┐
+│ deploy │ done │ Tue        │
+│ review │ wait │ Fri │
+│ docs   │ ok   │ today    │
+└────────────────────────┘</pre>
         </div>
-        <div class="arrow">→</div>
-        <div class="card green">
-          <div class="tag ok">after</div>
+        <div class="down">↓</div>
+        <div class="step good">
+          <span class="tag green">after</span>
           <pre>
-┌─ Status ──────┐
-│  item-a  done │
-│  item-b  wait │
-└───────────────┘</pre>
-        </div>
-        <div class="card" style="flex: 1">
-          <div class="tag">in the same run</div>
-          <pre>
-realigns borders
-
-L11, L15: over-decorated frames
-→ dot-leader lists or plain text</pre>
+┌─ Release ────────────┐
+│ deploy │ done │ Tue  │
+│ review │ wait │ Fri  │
+│ docs   │ ok   │ today│
+└──────────────────────┘</pre>
         </div>
       </div>
-      <div class="note">review its diff before you commit</div>
-      <div class="foot"><span class="mark">feynman</span><span>3 / 4</span></div>
     </section>
 
-    <!-- Frame 4: outcome. Facts: README.md:50, 53, 96-97, 18. -->
-    <section class="frame" id="f4">
-      <div class="eyebrow">try it on a file you already have</div>
-      <div class="h h36" style="margin-top: 34px">
-        No output means<br />
-        that no problems were found.
+    <!-- Beat 3: the payoff for a reader: the fixed diagram in the document. -->
+    <section id="b3">
+      <h2>Readers get a <span class="hl">clear picture</span></h2>
+      <div class="stage">
+        <div class="page">
+          <h3>Release Board</h3>
+          <p>This week's release, at a glance:</p>
+          <pre>
+┌─ Release ────────────┐
+│ deploy │ done │ Tue  │
+│ review │ wait │ Fri  │
+│ docs   │ ok   │ today│
+└──────────────────────┘</pre>
+          <p>Nothing else waits on it.</p>
+        </div>
       </div>
-      <div class="card green sp" style="display: inline-block; padding: 22px 28px">
-        <pre style="font-size: 23px">$ npx @albinocrabs/feynman@2.1.1 lint README.md</pre>
-      </div>
-      <div class="chips" style="margin-bottom: 4px">
-        <div class="chip">zero third-party runtime dependencies</div>
-        <div class="chip">writes no telemetry</div>
-        <div class="chip">Node.js 22.18+</div>
-      </div>
-      <div class="foot"><span class="mark">feynman</span><span>4 / 4</span></div>
     </section>
 
+    <footer id="dots"><i></i><i></i><i></i><i></i></footer>
     <script>
-      function show() {
-        const match = location.hash.match(/[1-4]/u);
-        const index = match ? Number(match[0]) : 1;
-        for (let i = 1; i <= 4; i += 1) {
-          document.getElementById("f" + String(i)).classList.toggle("on", i === index);
+      window.FRAME_COUNT = 4;
+      window.seek = (k) => {
+        for (let i = 0; i < 4; i += 1) {
+          document.getElementById("b" + String(i)).classList.toggle("live", i === k);
         }
+        const dots = document.querySelectorAll("#dots i");
+        dots.forEach((d, i) => d.classList.toggle("hot", i === k));
+      };
+      const wanted = Number((location.search.match(/[?&]k=(\d+)/) ?? [])[1]);
+      if (location.search.includes("auto")) {
+        let k = 0;
+        const tick = () => {
+          window.seek(k);
+          k = (k + 1) % 4;
+          setTimeout(tick, 3250);
+        };
+        tick();
+      } else {
+        window.seek(Number.isFinite(wanted) ? Math.min(wanted, 3) : 0);
       }
-      window.addEventListener("hashchange", show);
-      show();
     </script>
   </body>
 </html>
