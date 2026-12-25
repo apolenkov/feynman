@@ -1,3 +1,6 @@
+# Every record below stays on purpose after its path left the working tree: a four-part
+# fingerprint names the old commit, file and line, so any scan of git history reproduces
+# the finding, and deleting a record would make that commit report the canary as a leak.
 # Synthetic workflow-token example used by the parser fixture; it is not a credential.
 8ade4ebc7092c92e8b79b76036aea52d5e83f75f:scripts/check-factory-workflows.ts:generic-api-key:121
 # Test canaries exercise redaction of dummy API keys and tokens.
