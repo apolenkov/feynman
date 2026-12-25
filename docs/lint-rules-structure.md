@@ -400,7 +400,7 @@ file:3:11: L09 Frame inner row '│' at col 17 does not align with top '┐' at 
 
 **What:** A single word must not mix Cyrillic and Latin letters (e.g.
 `zaфикшено` or `Cyrвнутри`; the samples below quote Russian words —
-`зафикшено` 'recorded', `внутри` 'inside', `повторить` 'repeat',
+`зафикшено` 'fixed', `внутри` 'inside', `повторить` 'repeat',
 `проверь` 'check', `пакет` 'package', `тест` 'test', `слова` 'words' —
 and each mixed token splices Latin letters into one of the first two).
 Hyphenated kebab tokens (`build-cache`,
