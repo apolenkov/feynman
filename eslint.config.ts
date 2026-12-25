@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import type { Rule } from 'eslint';
+import type { Rule, Scope } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import * as eslintInternal from 'eslint/use-at-your-own-risk';
 import sonarjs from 'eslint-plugin-sonarjs';
@@ -191,6 +191,73 @@ function isRuleContext(value: unknown): value is Rule.RuleContext {
   return typeof value === 'object' && value !== null && 'report' in value && 'options' in value;
 }
 
+const LOOP_REGION =
+  /^(?:ForStatement|ForInStatement|ForOfStatement|WhileStatement|DoWhileStatement)$/;
+const FUNCTION_BLOCK = /^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/;
+
+// A mutation belongs to a loop when a loop owns it: its header, its test or its body.
+function insideLoop(node: Rule.Node): boolean {
+  if (node.type === 'Program') return false;
+  return LOOP_REGION.test(node.parent.type) || insideLoop(node.parent);
+}
+
+// The simple name a mutation acts on: `i` in `i++`, `rows` in `rows.push()`,
+// `state` in `state.a = 1`. Anything without such a name stays reported.
+function mutationRoot(node: unknown): string | undefined {
+  const type = nodeType(node);
+  if (type === 'Identifier') {
+    const name = readField(node, 'name');
+    return typeof name === 'string' ? name : undefined;
+  }
+  if (type === 'MemberExpression') return mutationRoot(readField(node, 'object'));
+  if (type === 'ChainExpression' || type === 'TSNonNullExpression') {
+    return mutationRoot(readField(node, 'expression'));
+  }
+  return undefined;
+}
+
+// The field path from each reported node kind down to what it mutates.
+const MUTATION_TARGET_FIELDS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  VariableDeclarator: Object.freeze(['id']),
+  AssignmentExpression: Object.freeze(['left']),
+  UpdateExpression: Object.freeze(['argument']),
+  UnaryExpression: Object.freeze(['argument']),
+  CallExpression: Object.freeze(['callee', 'object']),
+});
+
+function mutationName(node: Rule.Node): string | undefined {
+  const fields = MUTATION_TARGET_FIELDS[node.type];
+  if (fields === undefined) return undefined;
+  if (node.type === 'UnaryExpression' && node.operator !== 'delete') return undefined;
+  return mutationRoot(fields.reduce<unknown>((value, field) => readField(value, field), node));
+}
+
+function lookupVariable(scope: Scope.Scope, name: string): Scope.Variable | undefined {
+  const found = scope.set.get(name);
+  if (found !== undefined) return found;
+  return scope.upper === null ? undefined : lookupVariable(scope.upper, name);
+}
+
+// A binding is function-local when its scope chain reaches a function before
+// the module; module-level, imported, parameter and global bindings never do.
+function declaredInFunction(scope: Scope.Scope): boolean {
+  const block = nodeType(scope.block);
+  if (FUNCTION_BLOCK.test(block)) return true;
+  if (block === 'Program') return false;
+  return scope.upper !== null && declaredInFunction(scope.upper);
+}
+
+// Temporary loop state owned by the function — cursors, counters and accumulators
+// declared inside it — is what the rule allows without an entry; anything a caller,
+// the module or the process owns stays reported and needs a reviewed reason.
+function isLoopLocalMutation(context: Rule.RuleContext, node: Rule.Node): boolean {
+  const name = mutationName(node);
+  if (name === undefined || !insideLoop(node)) return false;
+  const variable = lookupVariable(context.sourceCode.getScope(node), name);
+  if (variable === undefined) return false;
+  return variable.defs[0]?.type === 'Variable' && declaredInFunction(variable.scope);
+}
+
 // Runs no-restricted-syntax and drops a report only when its exact owner path is listed for the file.
 function loadLocalMutationRule(): Rule.RuleModule {
   const rule = loadNoRestrictedSyntaxRule();
@@ -201,8 +268,12 @@ function loadLocalMutationRule(): Rule.RuleModule {
       const allowed = new Set<unknown>(Array.isArray(owners) ? owners : []);
       const report = (descriptor: Rule.ReportDescriptor): void => {
         const node: unknown = 'node' in descriptor ? descriptor.node : undefined;
-        if (!isRuleNode(node) || !allowed.has(ownerPath(node).join('.')))
-          context.report(descriptor);
+        if (
+          isRuleNode(node) &&
+          (allowed.has(ownerPath(node).join('.')) || isLoopLocalMutation(context, node))
+        )
+          return;
+        context.report(descriptor);
       };
       const filtered: unknown = Object.create(context, { report: { value: report } });
       if (!isRuleContext(filtered)) throw new Error('ESLint rule context is unavailable.');

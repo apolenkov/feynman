@@ -102,9 +102,11 @@ Both `lib/state/` and `lib/lint/` are pure core modules. ESLint permits only
 static imports of sibling core modules and rejects runtime imports, outer-layer
 dependencies, package metadata reads, and ambient I/O. Tests exercise the gate
 with prohibited imports and verify that rules and autofix accept frozen inputs.
-Input node fields, frame rows and options are readonly. Retained local buffers
-never alias caller-owned arrays and require a reviewed entry in
-`local-mutation-exceptions.json` scoped to the owning function for
+Input node fields, frame rows and options are readonly. Loop-local temporary
+state (cursors, counters and accumulators inside a loop that the same function
+declares) is accepted by `feynman/no-local-mutation` without an entry. Other
+retained local buffers never alias caller-owned arrays and require a reviewed
+entry in `local-mutation-exceptions.json` scoped to the owning function for
 `feynman/no-local-mutation`, with its reason and protecting test. Inline
 `eslint-disable` directives are forbidden and tests reject stale, duplicate, or
 undescribed table entries; readonly types, frozen-input tests and review

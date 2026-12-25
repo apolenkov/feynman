@@ -45,8 +45,15 @@ enclosing function. An implementation file in `bin/`, `evals/`, `hooks/`,
 
 Local mutation in the same files is an exception too: `let`, `var`,
 assignment, `++` and `--`, `delete`, and calls of array, map, set and builder
-mutators are reported by `feynman/no-local-mutation`. Only a function whose
-name ends in `main`, outside `lib/`, may set `process.exitCode`.
+mutators are reported by `feynman/no-local-mutation`. Temporary loop state is
+not an exception and needs no entry: a mutation inside a loop (`for`, `for…in`,
+`for…of`, `while`, `do…while`) whose target is a binding the same function
+declares is accepted by the rule itself — cursors, counters and accumulators
+that cannot escape the loop. Everything a caller, the module or the process
+owns stays reported: mutating a parameter, module-level state, `process` or a
+binding declared outside the loop still requires the reviewed entry below.
+Only a function whose name ends in `main`, outside `lib/`, may set
+`process.exitCode`.
 
 Inline `eslint-disable` comments are forbidden across the repository. A reviewed
 local-mutation exception is recorded in `local-mutation-exceptions.json` next to

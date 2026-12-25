@@ -37,12 +37,6 @@
   },
   {
     "file": "lib/lint/fix/align-rows.ts",
-    "owner": "regionAt",
-    "reason": "Indexed lookahead collects one contiguous run into an owned array without repeated copying.",
-    "test": "tests/lib/lint/autofix/autofix.test.ts"
-  },
-  {
-    "file": "lib/lint/fix/align-rows.ts",
     "owner": "buildSkipSet",
     "reason": "Single source-order fence scan builds an owned membership set without repeated set copying while replacing one immutable fence state value.",
     "test": "tests/lib/lint/autofix/autofix.test.ts"
@@ -84,51 +78,9 @@
     "test": "tests/lib/lint/autofix/autofix-conversion.test.ts"
   },
   {
-    "file": "lib/lint/syntax/boxes.ts",
-    "owner": "boxes",
-    "reason": "A local cursor advances past each closing bracket to scan labels in one forward pass.",
-    "test": "tests/lib/lint/diagram-properties.test.ts"
-  },
-  {
-    "file": "lib/lint/syntax/fences.ts",
-    "owner": "nextFenceLine",
-    "reason": "Forward cursor returns at the next fence without materializing and searching a suffix copy.",
-    "test": "tests/lib/lint/autofix/autofix.test.ts"
-  },
-  {
-    "file": "lib/lint/checks/flow-rules.ts",
-    "owner": "hasNextTreeSibling",
-    "reason": "Lookahead stops at the next sibling or shallower branch without materializing each suffix.",
-    "test": "tests/lib/lint/lint.test.ts"
-  },
-  {
-    "file": "lib/lint/checks/flow-rules.ts",
-    "owner": "collectArrowStyles",
-    "reason": "An invocation-local Map records the first line per arrow family in source order, avoiding repeated searches or copying maps.",
-    "test": "tests/lib/lint/lint.test.ts"
-  },
-  {
-    "file": "lib/lint/frames.ts",
-    "owner": "collectFramePairs",
-    "reason": "One backward pass records the nearest later closer per key in a local map and collects frame pairs in linear time.",
-    "test": "tests/lib/lint/lint-bounded-work.test.ts"
-  },
-  {
     "file": "lib/lint/frames.ts",
     "owner": "pairFrames",
     "reason": "One forward cursor yields non-overlapping frames and skips rows inside a closed frame in linear time.",
-    "test": "tests/lib/lint/lint-bounded-work.test.ts"
-  },
-  {
-    "file": "lib/lint/frames.ts",
-    "owner": "iterateFrames",
-    "reason": "Each yielded frame memoizes its filtered inner rows once on demand so overlapping rows after unclosed openers are read only when requested.",
-    "test": "tests/lib/lint/lint-bounded-work.test.ts"
-  },
-  {
-    "file": "lib/lint/frames.ts",
-    "owner": "iterateFrames.#inner",
-    "reason": "The getter stores its filtered rows once, so rows shared by overlapping openers are read only on request.",
     "test": "tests/lib/lint/lint-bounded-work.test.ts"
   },
   {
@@ -250,12 +202,6 @@
     "owner": "freezeCliMain",
     "reason": "Outer CLI boundary reports freeze validation or generation failure through process status.",
     "test": "tests/evals/comparison/ascii-comparison-freeze.test.ts"
-  },
-  {
-    "file": "evals/runner/delivery/delivery.ts",
-    "owner": "createSelectedHomes",
-    "reason": "An invocation-owned list tracks each created isolated home so a mid-setup failure cleans up all homes created so far.",
-    "test": "tests/evals/evaluation/ascii-evaluation-lifecycle.test.ts"
   },
   {
     "file": "evals/runner/generation/options.ts",

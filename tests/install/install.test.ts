@@ -269,16 +269,14 @@ test('install.sh: merge with existing settings.json: preserves unrelated Codex h
 });
 
 // -------------------------------------------------------------------------
-// Test 4: Uninstall (if uninstall.sh exists; otherwise skip)
+// Test 4: Uninstall. uninstall.sh is a shipped entry point listed in
+// package.json "files", so a missing file fails this check instead of passing
+// it silently.
 // -------------------------------------------------------------------------
 const UNINSTALL_SH = path.resolve(import.meta.dirname, '..', '..', 'uninstall.sh');
-const uninstallExists = fs.existsSync(UNINSTALL_SH);
 
-test('install.sh: uninstall.sh (if present): uninstall.sh removes feynman hook and preserves state', () => {
-  if (!uninstallExists) {
-    assert.equal(uninstallExists, false, 'uninstall.sh does not exist yet (Phase 7 REL-04)');
-    return;
-  }
+test('install.sh: uninstall.sh removes feynman hook and preserves state', () => {
+  assert.ok(fs.existsSync(UNINSTALL_SH), 'uninstall.sh must stay in the repository');
   const tmpHome = makeTempHome();
   runInstall(tmpHome);
   execFileSync('bash', [UNINSTALL_SH], {

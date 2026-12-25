@@ -43,7 +43,11 @@ operations stay at their named adapters or script boundaries.
 Each exception is a reviewed entry in `local-mutation-exceptions.json` for
 `feynman/no-local-mutation` scoped to one named function, recording `file`,
 `owner`, `reason`, and `test`; the rule is its automated enforcement and inline
-`eslint-disable` comments remain forbidden. New or widened exceptions need
+`eslint-disable` comments remain forbidden. A mutation inside a loop of a
+binding the same function declares (a cursor, counter or accumulator that
+cannot escape the loop) is temporary state: the rule accepts it and no entry is
+needed. Parameters, module-level state, process globals and bindings declared
+outside the loop keep requiring one. New or widened exceptions need
 review, which also checks that an entry covers only the function its reason
 names. Automated checks fail on any stale, duplicate, or undescribed entry and
 on any missing protecting test. Tests may deliberately mutate an owned mock or
