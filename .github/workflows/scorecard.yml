@@ -1,5 +1,8 @@
 name: scorecard
 on:
+  # Once a week, plus a manual start.
+  schedule:
+    - cron: '27 3 * * 1'
   workflow_dispatch:
 permissions: read-all
 jobs:
