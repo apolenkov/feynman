@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 
 import {
   classify,
@@ -121,6 +121,18 @@ const BREAKING_COMMIT_ARGS = [
   'BREAKING CHANGE: removed old API',
 ];
 
+function fixtureRootWithPackage(t: TestContext, prefix: string): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  fs.writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ name: 'fixture', version: '2.0.0' }),
+  );
+  return root;
+}
+
 function setupChangelogRepo(root: string, older: string): void {
   fs.writeFileSync(
     path.join(root, 'package.json'),
@@ -141,10 +153,7 @@ function setupChangelogRepo(root: string, older: string): void {
 
 test('changelog loss and failure regressions: regenerates the current section twice without deleting older releases', (t) => {
   withGitFixtureEnvironment(() => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-changelog-test-'));
-    t.after(() => {
-      fs.rmSync(root, { recursive: true, force: true });
-    });
+    const root = fixtureRootWithPackage(t, 'feynman-changelog-test-');
     const older = '## 1.4.0 - 2026-05-25\n\n- Historical release must remain.\n';
     setupChangelogRepo(root, older);
     generateChangelog(root);
@@ -169,14 +178,7 @@ test('changelog loss and failure regressions: keeps an empty Unreleased section 
 });
 
 test('changelog loss and failure regressions: promotes maintained Unreleased content without invoking git', (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-curated-test-'));
-  t.after(() => {
-    fs.rmSync(root, { recursive: true, force: true });
-  });
-  fs.writeFileSync(
-    path.join(root, 'package.json'),
-    JSON.stringify({ name: 'fixture', version: '2.0.0' }),
-  );
+  const root = fixtureRootWithPackage(t, 'feynman-curated-test-');
   const old = '## 1.0.0 - old\n\n- Historic detail.\n';
   fs.writeFileSync(
     path.join(root, 'CHANGELOG.md'),
@@ -206,14 +208,7 @@ test('changelog loss and failure regressions: preserves manual edits to a previo
 
 test('changelog loss and failure regressions: retains original bytes when history cannot be read', (t) => {
   withGitFixtureEnvironment(() => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-git-failure-'));
-    t.after(() => {
-      fs.rmSync(root, { recursive: true, force: true });
-    });
-    fs.writeFileSync(
-      path.join(root, 'package.json'),
-      JSON.stringify({ name: 'fixture', version: '2.0.0' }),
-    );
+    const root = fixtureRootWithPackage(t, 'feynman-git-failure-');
     const original = '# Changelog\n\n## 1.0.0 - old\n\n- Must not be overwritten.\n';
     const file = path.join(root, 'CHANGELOG.md');
     fs.writeFileSync(file, original);

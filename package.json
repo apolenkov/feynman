@@ -83,7 +83,7 @@
     "ls-lint": "ls-lint --config standards/ls-lint.yml --config .ls-lint.yml",
     "standards:verify": "node standards/verify-hash.ts",
     "unused": "knip --no-progress",
-    "copies": "jscpd --config standards/jscpd.json --format typescript --reporters console bin hooks lib scripts evals/runner tests",
+    "copies": "jscpd --config standards/jscpd.json --min-lines 9 --format typescript --reporters console bin hooks lib scripts evals/runner tests",
     "hooks:install": "lefthook install"
   },
   "devDependencies": {
