@@ -118,7 +118,10 @@ precise, and within the per-Intensity size budget. Use the terms in
 ## Testing and release
 
 Run `npm test` for the fast suite and `npm run ci` for the complete gate,
-including build, docs, packaging, and coverage. A test that runs a real `git`
+including build, docs, packaging, and coverage. The fast suite is hermetic
+and never skips; checks that need the pinned Codex CLI or the network to the
+pinned actionlint release live in `tests/**/*.check.ts` and run through
+`npm run test:native` and the coverage gate. A test that runs a real `git`
 process must use `gitFixtureEnvironment` or `withGitFixtureEnvironment` from
 `tests/helpers/git-environment.ts`: inherited `GIT_*` variables would point it
 at this repository. Release ownership and the

@@ -53,8 +53,9 @@
   ],
   "scripts": {
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "test:native": "node --test --test-concurrency=1 \"tests/**/*.check.ts\"",
     "typecheck": "tsc --noEmit",
-    "coverage": "mkdir -p coverage && node --experimental-test-coverage --test-coverage-exclude=tests/** --test-coverage-exclude=standards/eslint.ts --test-coverage-exclude=standards/layout.ts --test-coverage-exclude=standards/test-syntax.ts --test-coverage-lines=90 --test-coverage-branches=86 --test-coverage-functions=92 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "coverage": "mkdir -p coverage && node --experimental-test-coverage --test-coverage-exclude=tests/** --test-coverage-exclude=standards/eslint.ts --test-coverage-exclude=standards/layout.ts --test-coverage-exclude=standards/test-syntax.ts --test-coverage-lines=90 --test-coverage-branches=86 --test-coverage-functions=92 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test --test-concurrency=1 \"tests/**/*.test.ts\" \"tests/**/*.check.ts\"",
     "check:coverage": "node scripts/checks/coverage.ts",
     "lint": "npm run eslint && npm run test:docs",
     "lint:staged": "eslint --max-warnings=0 --no-warn-ignored",

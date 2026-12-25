@@ -20,10 +20,11 @@ Native integration checks also need the Codex CLI version pinned in
 [tools/codex/package.json](../tools/codex/package.json) on `PATH`. CI, release rehearsal
 and the release build install the same version from the lockfile in `tools/codex`.
 Validate native compatibility when updating that lockfile.
-With `CI=true`, a missing or unresponsive app-server fails the native tests.
-A local run without Codex may skip them, which is incomplete acceptance;
-inspect the test summary and require zero skips before release. These tests
-use temporary homes and do not require a successful model request.
+Native checks live in `tests/**/*.check.ts`: `npm test` does not run them, while
+`npm run test:native` and the coverage gate of `npm run ci` do. A missing or
+unresponsive app-server fails that lane; nothing in it is ever skipped. The
+actionlint check reaches the network unless the pinned archive is already cached.
+These tests use temporary homes and do not require a successful model request.
 
 ## Package reproducibility
 
