@@ -49,10 +49,10 @@ those stay with that protocol.
 
 ## Conditions
 
-| Arm        | What the model gets                                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `baseline` | An isolated Codex home with no Feynman plugin, hook, skill, project instructions or user preferences                              |
-| `skill`    | The same home with the Feynman plugin installed from the packed source revision (the `native` arm of `scripts/evaluate-ascii.ts`) |
+| Arm        | What the model gets                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseline` | An isolated Codex home with no Feynman plugin, hook, skill, project instructions or user preferences                                              |
+| `skill`    | The same home with the Feynman plugin installed from the packed source revision (the `native` arm of `evals/runner/generation/evaluate-ascii.ts`) |
 
 Both arms get the prompt the runner builds from the task: for U and A tasks
 the task prompt, the source and the width line of the ASCII transformation
@@ -113,8 +113,9 @@ tasks. No generating model sees U01–U12 before the freeze.
 
 ## Runner and freeze
 
-`scripts/evaluate-ascii.ts` runs the comparison. A separate pull request with
-tests, merged before the freeze, adds three things and no new runner: reading
+`evals/runner/generation/evaluate-ascii.ts` runs the comparison. A separate
+pull request with tests, merged before the freeze, adds three things and no
+new runner: reading
 the U-task file, a plan with only the `baseline` and `skill` arms and the
 activation line on every `skill` call (12 × 2 + 14 × 2 + 8 = 60 model calls,
 condition order rotated across tasks), and a script that measures the display

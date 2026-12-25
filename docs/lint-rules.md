@@ -127,8 +127,9 @@ Token-cost comparison:
 
 **Autofix:** `feynman lint --fix <file>` converts qualifying frames to
 dot-leader. Idempotent — running `--fix` twice produces zero further diff.
-Unicode markers (`✓ done`, `✗ fail`, `← готов`) and indentation are
-preserved. Non-pattern prose rows fall back to bullets (`- <content>`).
+Unicode markers (`✓ done`, `✗ fail`, `← готов` — the last is Russian for
+'done') and indentation are preserved. Non-pattern prose rows fall back to
+bullets (`- <content>`).
 
 ---
 
@@ -342,6 +343,9 @@ checks both as one.
 │ step 3    ← заморожено   │
 └──────────────────────────┘
 ```
+
+(The three Russian markers read, top to bottom, 'done', 'in progress' and
+'frozen'.)
 
 L15 stays silent here. L11 still reports this frame (`L11 warn frame used for 3
 items`); see [L11](#l11-overdecoration-severity-warn).

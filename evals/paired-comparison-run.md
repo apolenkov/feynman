@@ -17,10 +17,10 @@ Where the working network route needs an HTTP(S) proxy, export the corresponding
 Use the already recorded freeze for this run and for any permitted repeat. To create the initial freeze once, supply the private output directory in `RUN_DIR`. The following command writes an exclusive file. Retain it before starting generation.
 
 ```sh
-node scripts/ascii-comparison-freeze.ts create . "${RUN_DIR}/freeze.json" \
+node evals/runner/comparison/freeze.ts create . "${RUN_DIR}/freeze.json" \
   --generating-model gpt-5.6-luna --sonnet-judge claude-sonnet-5-5 \
   --codex-judge gpt-6.3-astra --seed "$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
-node scripts/ascii-comparison-freeze.ts verify . "${RUN_DIR}/freeze.json"
+node evals/runner/comparison/freeze.ts verify . "${RUN_DIR}/freeze.json"
 ```
 
 ## V3 preflight
@@ -29,7 +29,8 @@ Verify proxy connectivity in the runner environment before generation.
 After freeze verification, run the excluded check once.
 
 ```sh
-node scripts/evaluate-ascii.ts gpt-5.6-luna "${RUN_DIR}/preflight" --development --comparison --tasks U01
+node evals/runner/generation/evaluate-ascii.ts gpt-5.6-luna "${RUN_DIR}/preflight" \
+  --development --comparison --tasks U01
 ```
 
 Require both U01 records to succeed and the skill record to prove a full
@@ -40,7 +41,7 @@ native read. Keep answers sealed. Use medium reasoning for the Astra judge.
 Start only after the authorized December 12 window. The unfiltered runner rotates the two conditions across 12 primary and 14 regression tasks, then runs eight suppression tasks with the skill. It records all 60 calls under `attempt-1`.
 
 ```sh
-node scripts/evaluate-ascii.ts gpt-5.6-luna "${RUN_DIR}/attempt-1" \
+node evals/runner/generation/evaluate-ascii.ts gpt-5.6-luna "${RUN_DIR}/attempt-1" \
   --comparison --freeze "${RUN_DIR}/freeze.json"
 ```
 
@@ -49,7 +50,7 @@ If generation stops, preserve the first directory unopened. Repeat the full comm
 Use the successful complete generation directory for blind scoring. The [fixed protocol](paired-comparison-plan.md) defines the five pass conditions and the [judge instructions](comparison-judge-instructions.md) define the score records.
 
 ```sh
-node scripts/ascii-judge.ts prepare . "${RUN_DIR}/freeze.json" \
+node evals/runner/judge/cli.ts prepare . "${RUN_DIR}/freeze.json" \
   "${RUN_DIR}/attempt-1" "${RUN_DIR}/handout" "${RUN_DIR}/private"
 ```
 
@@ -66,7 +67,7 @@ Give only `/tmp/feynman-judge-1/judge-1` and the judge instructions to a fresh `
 ```sh
 cp /tmp/feynman-judge-1/judge-1/scores.locked.json "${RUN_DIR}/handout/judge-1/scores.locked.json"
 cp /tmp/feynman-judge-2/judge-2/scores.locked.json "${RUN_DIR}/handout/judge-2/scores.locked.json"
-node scripts/ascii-judge.ts finish "${RUN_DIR}/handout" "${RUN_DIR}/private" .
+node evals/runner/judge/cli.ts finish "${RUN_DIR}/handout" "${RUN_DIR}/private" .
 ```
 
 Keep the two score files and the generated report together with the original generation evidence. Each invocation record contains the answer length, usage (or `unavailable`) and elapsed time. Report any stopped generation attempt alongside the attempt used for scoring. Publish a result only under the reporting conditions in the fixed plan.

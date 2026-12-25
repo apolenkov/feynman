@@ -399,7 +399,11 @@ file:3:11: L09 Frame inner row '│' at col 17 does not align with top '┐' at 
 ## L10: Mixed-Script Words (severity: warn)
 
 **What:** A single word must not mix Cyrillic and Latin letters (e.g.
-`zaфикшено` or `Cyrвнутри`). Hyphenated kebab tokens (`build-cache`,
+`zaфикшено` or `Cyrвнутри`; the samples below quote Russian words —
+`зафикшено` 'recorded', `внутри` 'inside', `повторить` 'repeat',
+`проверь` 'check', `пакет` 'package', `тест` 'test', `слова` 'words' —
+and each mixed token splices Latin letters into one of the first two).
+Hyphenated kebab tokens (`build-cache`,
 `feynman-lint`, `worktree-agent-abc123`) and numeric-suffixed alphas (`foo123`)
 are whitelisted. Published package identifiers also pass this rule: they use
 Latin script. A regression test checks all package names, keywords and binary
