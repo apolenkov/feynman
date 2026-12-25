@@ -13,6 +13,10 @@ npm ci
 npm run ci
 ```
 
+`npm run ci` and the pre-push hook run the native checks, which need the pinned
+Codex CLI on `PATH`: `npm ci --prefix tools/codex --ignore-scripts`, then add
+`tools/codex/node_modules/.bin` to `PATH`.
+
 `npm install` registers git hooks through [lefthook](https://lefthook.dev/): staged
 TypeScript, Markdown, JSON, JSONC and YAML are format-checked, staged Markdown is
 linted, every staged file is checked by ESLint (code rules and the folder

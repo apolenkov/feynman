@@ -2,9 +2,9 @@
 documents architecture, flows, trees or status as ASCII in Markdown, coding
 agents included: `feynman lint` runs fifteen rules (L01 to L15) and reports
 unclosed boxes, bad trees, mixed arrows and frame-width mismatches with line
-and column, so broken diagrams surface before review; `--fix` repairs frames.
+and column, so broken diagrams surface before review; `--fix` repairs diagrams.
 
-![feynman overview: broken diagrams surface before review; an L01 unclosed-box error with line and column; --fix rewrites frames in place; the npx lint command](docs/gif/overview.gif)
+![feynman overview: broken diagrams surface before review; an L01 unclosed-box error with line and column; --fix rewrites diagrams in place; the npx lint command](docs/gif/overview.gif)
 
 <p align="center">
   <picture>
@@ -89,9 +89,10 @@ the Codex in-app installer, and the local hook and CLI.
   fenced blocks in one or more Markdown files against rules L01 to L15 (fenced
   blocks with a language tag, such as ` ```text ` or ` ```ts `, are
   skipped), with `--strict` and `--json` modes for CI; the exit code is the
-  worst of the files. `--fix` rewrites frames in place under the same fence
-  rule: it realigns borders and turns over-decorated or homogeneous frames into
-  dot-leader lists or plain text (L11, L15). Review its diff before you commit.
+  worst of the files. `--fix` rewrites diagrams in place under the same fence
+  rule: it realigns borders, repairs arrows, junctions and separators, and
+  turns over-decorated or homogeneous frames into dot-leader lists or plain
+  text (L11, L15). Review its diff before you commit.
   See [lint rules](docs/lint-rules.md). This describes `main`; the published
   2.1.1 checks one file per run and its `--fix` can change tagged code blocks,
   see [CLI](#cli).
@@ -279,7 +280,7 @@ feynman lint README.md      # lint ASCII visuals in a file
 feynman lint docs/*.md      # several files in one run (next release)
 feynman lint --strict FILE  # treat warnings as errors
 feynman lint --json FILE    # print issues as JSON
-feynman lint --fix FILE     # repair frames in place
+feynman lint --fix FILE     # rewrite diagrams in place
 feynman install             # register the Codex hook
 feynman doctor              # inspect the local Codex installation
 feynman state lite          # set diagram intensity
