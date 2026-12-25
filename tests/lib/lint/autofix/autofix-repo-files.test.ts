@@ -88,7 +88,54 @@ test('the shared sample test: --fix over real repository documents keeps words, 
   });
 });
 
+// The rewrite check must see through indirection: a gate line can hide a
+// rewrite behind a name, as `npm run format:write` hides `prettier --write`.
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function npmScripts(): Record<string, string> {
+  const raw: unknown = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
+  const scripts = isRecord(raw) ? Reflect.get(raw, 'scripts') : undefined;
+  assert.ok(isRecord(scripts), 'package.json must carry a scripts map');
+  return Object.fromEntries(
+    Object.entries(scripts).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  );
+}
+
+// A gate line runs its own text plus every npm script it names, resolved
+// through package.json and transitively, so `npm run format:write` is caught
+// like a literal `--write`. Both `npm run <name>` and `node --run <name>` resolve.
+function namedScripts(text: string, scripts: Record<string, string>): [string, string][] {
+  return [...text.matchAll(/(?:npm run|node --run) ([\w:.-]+)/g)]
+    .map((match) => match[1] ?? '')
+    .filter((name) => scripts[name] !== undefined)
+    .map((name) => [name, scripts[name] ?? '']);
+}
+
+function collectNamedScripts(
+  text: string,
+  scripts: Record<string, string>,
+  bodies: Map<string, string>,
+): void {
+  for (const [name, body] of namedScripts(text, scripts)) {
+    if (!bodies.has(name)) {
+      bodies.set(name, body);
+      collectNamedScripts(body, scripts, bodies);
+    }
+  }
+}
+
+function expandedCommandText(text: string, scripts: Record<string, string>): string {
+  const bodies = new Map<string, string>();
+  collectNamedScripts(text, scripts, bodies);
+  return [text, ...bodies.values()].join('\n');
+}
+
 test('no automatic gate lets a ready-made fixer rewrite files: hooks and workflows only check', () => {
+  const scripts = npmScripts();
   const gateFiles = [
     join(REPO_ROOT, 'lefthook.yml'),
     ...readdirSync(join(REPO_ROOT, '.github', 'workflows')).map((name) =>
@@ -97,11 +144,11 @@ test('no automatic gate lets a ready-made fixer rewrite files: hooks and workflo
   ];
   assert.ok(gateFiles.length >= 3, 'the automatic gates must be covered');
   for (const file of gateFiles) {
-    const text = readFileSync(file, 'utf8');
     const relPath = relative(REPO_ROOT, file);
+    const expanded = expandedCommandText(readFileSync(file, 'utf8'), scripts);
     for (const rewriteFlag of ['--fix', '--write']) {
       assert.ok(
-        !text.includes(rewriteFlag),
+        !expanded.includes(rewriteFlag),
         `${relPath} would let a fixer rewrite files (${rewriteFlag})`,
       );
     }

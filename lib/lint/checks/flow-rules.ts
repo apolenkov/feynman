@@ -82,11 +82,10 @@ function matchedArrowStyles(line: string): readonly string[] {
 
 function collectArrowStyles(lines: readonly string[], baseLineNum: number): Map<string, number> {
   const found = new Map<string, number>();
-  lines.forEach((line, li) => {
-    for (const name of matchedArrowStyles(line)) {
-      if (!found.has(name)) found.set(name, baseLineNum + li);
-    }
-  });
+  for (const [li, line] of lines.entries()) {
+    const unseen = matchedArrowStyles(line).filter((style) => !found.has(style));
+    for (const name of unseen) found.set(name, baseLineNum + li);
+  }
   return found;
 }
 

@@ -126,6 +126,16 @@ const LOOP_OWN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '  return seen;\n' +
       '}\n',
   ],
+  [
+    'own buffer allocated with a literal size',
+    'export function f(limit: number): Uint8Array {\n' +
+      '  const own = new Uint8Array(8);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
 ];
 
 const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
@@ -163,6 +173,91 @@ const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '    cache.push(value);\n' +
       '  }\n' +
       '  return cache;\n' +
+      '}\n',
+  ],
+  [
+    'field of a box around a parameter',
+    'export function f(input: number[]): number[] {\n' +
+      '  const box = { input };\n' +
+      '  for (const value of input) {\n' +
+      '    box.input.push(value);\n' +
+      '  }\n' +
+      '  return box.input;\n' +
+      '}\n',
+  ],
+  [
+    'element copied out of a caller array',
+    'export function f(rows: { done: boolean }[]): { done: boolean }[] {\n' +
+      '  const own = [...rows];\n' +
+      '  for (let i = 0; i < own.length; i++) {\n' +
+      '    own[i]!.done = true;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'field spread out of a caller object',
+    'export function f(o: { rows: number[] }): number[] {\n' +
+      '  const own = { ...o };\n' +
+      '  for (const value of [1, 2]) {\n' +
+      '    own.rows.push(value);\n' +
+      '  }\n' +
+      '  return own.rows;\n' +
+      '}\n',
+  ],
+  [
+    'element destructured out of a caller array',
+    'export function f(input: number[]): number[] {\n' +
+      '  const [rows] = [input];\n' +
+      '  for (const value of input) {\n' +
+      '    rows.push(value);\n' +
+      '  }\n' +
+      '  return rows;\n' +
+      '}\n',
+  ],
+  [
+    'view over a caller buffer',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const own = new Uint8Array(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'binding of the enclosing function from a nested one',
+    'export function f(values: readonly number[]): number[] {\n' +
+      '  const cache: number[] = [];\n' +
+      '  function add(value: number): void {\n' +
+      '    for (const item of [value]) {\n' +
+      '      cache.push(item);\n' +
+      '    }\n' +
+      '  }\n' +
+      '  if (values.length > 0) add(values[0] ?? 0);\n' +
+      '  return cache;\n' +
+      '}\n',
+  ],
+  [
+    'field of a box around a module binding',
+    'const shared: number[] = [];\n' +
+      'export function f(values: readonly number[]): number[] {\n' +
+      '  const holder = { items: shared };\n' +
+      '  for (const value of values) {\n' +
+      '    holder.items.push(value);\n' +
+      '  }\n' +
+      '  return holder.items;\n' +
+      '}\n',
+  ],
+  [
+    'let accumulator rebound to a caller value',
+    'export function f(input: number[]): number[] {\n' +
+      '  for (const value of input) {\n' +
+      '    let rows: number[] = [];\n' +
+      '    rows = input;\n' +
+      '    rows.push(value);\n' +
+      '  }\n' +
+      '  return input;\n' +
       '}\n',
   ],
 ];

@@ -53,7 +53,9 @@ test('--fix repairs Markdown paths of every spelling in the same run as a skip',
   const dir = tempDir(t);
   const document = join(dir, 'notes.md');
   const also = join(dir, 'guide.markdown');
-  const upper = join(dir, 'NOTES.MD');
+  // A name distinct from notes.md even under case-folding: a case-insensitive
+  // temporary directory must not silently collapse the two paths into one.
+  const upper = join(dir, 'UPPER.MD');
   const code = join(dir, 'payload.ts');
   for (const file of [document, also, upper]) writeFileSync(file, BROKEN_FRAME);
   writeFileSync(code, CODE_PAYLOAD);

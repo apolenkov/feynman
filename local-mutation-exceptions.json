@@ -84,6 +84,12 @@
     "test": "tests/lib/lint/lint-bounded-work.test.ts"
   },
   {
+    "file": "lib/lint/frames.ts",
+    "owner": "iterateFrames.#inner",
+    "reason": "The getter stores its filtered rows once, so rows shared by overlapping openers are read only on request.",
+    "test": "tests/lib/lint/lint-bounded-work.test.ts"
+  },
+  {
     "file": "lib/lint/checks/mermaid-rules.ts",
     "owner": "hasAsciiFlow",
     "reason": "A local label iterator and same-line match state advance once through the input, including multiline labels.",

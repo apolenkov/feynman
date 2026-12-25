@@ -1,10 +1,16 @@
 import fs from 'node:fs';
 
-import type { Rule, Scope } from 'eslint';
+import type { Rule } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import * as eslintInternal from 'eslint/use-at-your-own-risk';
 import sonarjs from 'eslint-plugin-sonarjs';
 
+import {
+  isFunctionNode,
+  isLoopLocalMutation,
+  nodeType,
+  readField,
+} from './scripts/lib/loop-local-mutation.ts';
 import { standardEslintConfig } from './standards/eslint.ts';
 import { layoutConfig } from './standards/layout.ts';
 
@@ -125,14 +131,6 @@ function loadLocalMutationExceptions(): readonly LocalMutationException[] {
   return Object.freeze(parsed.map(parseExceptionEntry));
 }
 
-function isFunctionNode(node: Rule.Node): boolean {
-  return /^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/.test(node.type);
-}
-
-function readField(value: unknown, field: string): unknown {
-  return typeof value === 'object' && value !== null ? Reflect.get(value, field) : undefined;
-}
-
 // Identifiers carry `name`; quoted and numeric keys carry `value`.
 function identifierName(key: unknown): string {
   const name = readField(key, 'name') ?? readField(key, 'value');
@@ -141,10 +139,6 @@ function identifierName(key: unknown): string {
 
 function isRuleNode(value: unknown): value is Rule.Node {
   return typeof value === 'object' && value !== null && 'type' in value && 'parent' in value;
-}
-
-function nodeType(node: unknown): string {
-  return String(readField(node, 'type'));
 }
 
 const MEMBER = /^(?:MethodDefinition|Property|PropertyDefinition)$/;
@@ -189,105 +183,6 @@ function ownerPath(node: Rule.Node): readonly string[] {
 
 function isRuleContext(value: unknown): value is Rule.RuleContext {
   return typeof value === 'object' && value !== null && 'report' in value && 'options' in value;
-}
-
-const LOOP_REGION =
-  /^(?:ForStatement|ForInStatement|ForOfStatement|WhileStatement|DoWhileStatement)$/;
-const FUNCTION_BLOCK = /^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/;
-
-// A mutation belongs to a loop when a loop owns it: its header, its test or its body.
-function insideLoop(node: Rule.Node): boolean {
-  if (node.type === 'Program') return false;
-  return LOOP_REGION.test(node.parent.type) || insideLoop(node.parent);
-}
-
-// The simple name a mutation acts on: `i` in `i++`, `rows` in `rows.push()`,
-// `state` in `state.a = 1`. Anything without such a name stays reported.
-function mutationRoot(node: unknown): string | undefined {
-  const type = nodeType(node);
-  if (type === 'Identifier') {
-    const name = readField(node, 'name');
-    return typeof name === 'string' ? name : undefined;
-  }
-  if (type === 'MemberExpression') return mutationRoot(readField(node, 'object'));
-  if (type === 'ChainExpression' || type === 'TSNonNullExpression') {
-    return mutationRoot(readField(node, 'expression'));
-  }
-  return undefined;
-}
-
-// The field path from each reported node kind down to what it mutates.
-const MUTATION_TARGET_FIELDS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  VariableDeclarator: Object.freeze(['id']),
-  AssignmentExpression: Object.freeze(['left']),
-  UpdateExpression: Object.freeze(['argument']),
-  UnaryExpression: Object.freeze(['argument']),
-  CallExpression: Object.freeze(['callee', 'object']),
-});
-
-function mutationName(node: Rule.Node): string | undefined {
-  const fields = MUTATION_TARGET_FIELDS[node.type];
-  if (fields === undefined) return undefined;
-  if (node.type === 'UnaryExpression' && node.operator !== 'delete') return undefined;
-  return mutationRoot(fields.reduce<unknown>((value, field) => readField(value, field), node));
-}
-
-function lookupVariable(scope: Scope.Scope, name: string): Scope.Variable | undefined {
-  const found = scope.set.get(name);
-  if (found !== undefined) return found;
-  return scope.upper === null ? undefined : lookupVariable(scope.upper, name);
-}
-
-// A binding is function-local when its scope chain reaches a function before
-// the module; module-level, imported, parameter and global bindings never do.
-function declaredInFunction(scope: Scope.Scope): boolean {
-  const block = nodeType(scope.block);
-  if (FUNCTION_BLOCK.test(block)) return true;
-  if (block === 'Program') return false;
-  return scope.upper !== null && declaredInFunction(scope.upper);
-}
-
-// The value shapes through which a function obtains a mutable object of its own.
-const OWN_VALUE = /^(?:ArrayExpression|ObjectExpression|NewExpression)$/;
-const VALUE_WRAPPER = /^(?:ChainExpression|ParenthesizedExpression|TS\w+Expression)$/;
-
-function createdOwnValue(init: unknown): boolean {
-  let value = init;
-  while (VALUE_WRAPPER.test(nodeType(value))) value = readField(value, 'expression');
-  return OWN_VALUE.test(nodeType(value));
-}
-
-// Whether the node rebinds the named variable itself: a `let` or `var`
-// declaration, `total += x` or `i++`. Property writes and mutator calls reach
-// through the binding to the object it points at, so that object must have
-// been created by the function rather than received from a caller.
-function rebindsOwnName(node: Rule.Node, definition: Scope.Definition): boolean {
-  const kind = readField(readField(definition, 'parent'), 'kind');
-  if (kind !== 'let' && kind !== 'var') return false;
-  if (node.type === 'AssignmentExpression') return node.left.type === 'Identifier';
-  if (node.type === 'UpdateExpression') return node.argument.type === 'Identifier';
-  return node.type === 'VariableDeclarator';
-}
-
-// Inside a loop the rule accepts only state the function itself created:
-// reassigning its own `let` or `var` binding (a cursor or counter) and mutating
-// an object or array whose literal or `new` value the function declared (an
-// accumulator, also from its anonymous callbacks). The object a mutation
-// reaches must not belong to anyone else: a parameter, a loop element of a
-// caller's collection, an alias of a caller's value or a module-level binding
-// stays reported until a reviewed entry names the owning function.
-function isLoopLocalMutation(context: Rule.RuleContext, node: Rule.Node): boolean {
-  if (!insideLoop(node)) return false;
-  const name = mutationName(node);
-  const scope = context.sourceCode.getScope(node);
-  const variable = name === undefined ? undefined : lookupVariable(scope, name);
-  const definition = variable?.defs[0];
-  if (definition?.type !== 'Variable') return false;
-  if (!declaredInFunction(variable?.scope ?? scope)) return false;
-  return (
-    rebindsOwnName(node, definition) ||
-    createdOwnValue(readField(readField(definition, 'node'), 'init'))
-  );
 }
 
 // Runs no-restricted-syntax and drops a report only when its exact owner path is listed for the file.
