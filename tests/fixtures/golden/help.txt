@@ -9,7 +9,8 @@ Usage: feynman-lint <file.md>...
 Options:
   --json     Output issues as a JSON object (an array of objects for several files)
   --strict   Treat warnings as errors (exit 1 on any issue)
-  --fix      Repair misaligned ASCII frames in-place; exit 0 on success
+  --fix      Repair misaligned ASCII frames in-place; rewrites only .md and
+             .markdown files, every other file keeps its bytes; exit 0 on success
   --explain  Annotate each frame with token-cost breakdown (read-only)
   --help     Show this help message
 

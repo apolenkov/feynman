@@ -142,7 +142,9 @@ ${c.bold('Usage:')}
 ${c.bold('Options:')}
   --json    Output issues as JSON (an array for several files)
   --strict  Treat warnings as errors (exit 1 on any issue)
-  --fix     Repair misaligned ASCII frames in-place; skips language-tagged fences
+  --fix     Repair misaligned ASCII frames in-place; rewrites only .md and
+            .markdown files, every other file keeps its bytes; skips
+            language-tagged fences
 
 Delegates to bin/feynman-lint.ts. See feynman-lint --help for full docs.
 

@@ -247,15 +247,47 @@ function declaredInFunction(scope: Scope.Scope): boolean {
   return scope.upper !== null && declaredInFunction(scope.upper);
 }
 
-// Temporary loop state owned by the function — cursors, counters and accumulators
-// declared inside it — is what the rule allows without an entry; anything a caller,
-// the module or the process owns stays reported and needs a reviewed reason.
+// The value shapes through which a function obtains a mutable object of its own.
+const OWN_VALUE = /^(?:ArrayExpression|ObjectExpression|NewExpression)$/;
+const VALUE_WRAPPER = /^(?:ChainExpression|ParenthesizedExpression|TS\w+Expression)$/;
+
+function createdOwnValue(init: unknown): boolean {
+  let value = init;
+  while (VALUE_WRAPPER.test(nodeType(value))) value = readField(value, 'expression');
+  return OWN_VALUE.test(nodeType(value));
+}
+
+// Whether the node rebinds the named variable itself: a `let` or `var`
+// declaration, `total += x` or `i++`. Property writes and mutator calls reach
+// through the binding to the object it points at, so that object must have
+// been created by the function rather than received from a caller.
+function rebindsOwnName(node: Rule.Node, definition: Scope.Definition): boolean {
+  const kind = readField(readField(definition, 'parent'), 'kind');
+  if (kind !== 'let' && kind !== 'var') return false;
+  if (node.type === 'AssignmentExpression') return node.left.type === 'Identifier';
+  if (node.type === 'UpdateExpression') return node.argument.type === 'Identifier';
+  return node.type === 'VariableDeclarator';
+}
+
+// Inside a loop the rule accepts only state the function itself created:
+// reassigning its own `let` or `var` binding (a cursor or counter) and mutating
+// an object or array whose literal or `new` value the function declared (an
+// accumulator, also from its anonymous callbacks). The object a mutation
+// reaches must not belong to anyone else: a parameter, a loop element of a
+// caller's collection, an alias of a caller's value or a module-level binding
+// stays reported until a reviewed entry names the owning function.
 function isLoopLocalMutation(context: Rule.RuleContext, node: Rule.Node): boolean {
+  if (!insideLoop(node)) return false;
   const name = mutationName(node);
-  if (name === undefined || !insideLoop(node)) return false;
-  const variable = lookupVariable(context.sourceCode.getScope(node), name);
-  if (variable === undefined) return false;
-  return variable.defs[0]?.type === 'Variable' && declaredInFunction(variable.scope);
+  const scope = context.sourceCode.getScope(node);
+  const variable = name === undefined ? undefined : lookupVariable(scope, name);
+  const definition = variable?.defs[0];
+  if (definition?.type !== 'Variable') return false;
+  if (!declaredInFunction(variable?.scope ?? scope)) return false;
+  return (
+    rebindsOwnName(node, definition) ||
+    createdOwnValue(readField(readField(definition, 'node'), 'init'))
+  );
 }
 
 // Runs no-restricted-syntax and drops a report only when its exact owner path is listed for the file.

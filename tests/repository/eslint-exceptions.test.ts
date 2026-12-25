@@ -92,6 +92,92 @@ test('reports every kind of local mutation in implementation code', async () => 
   }
 });
 
+// Inside a loop the rule accepts only the function's own state: a counter it
+// reassigns and an accumulator whose value the function itself created. Any
+// mutation that reaches an object a caller, another function or the module
+// owns stays reported.
+const LOOP_OWN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
+  [
+    'loop counter',
+    'export function f(limit: number): number {\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    if (limit > 100) i += 1;\n' +
+      '  }\n' +
+      '  return limit;\n' +
+      '}\n',
+  ],
+  [
+    'own array accumulator',
+    'export function f(values: readonly number[]): number[] {\n' +
+      '  const kept: number[] = [];\n' +
+      '  for (const value of values) {\n' +
+      '    if (value > 0) kept.push(value);\n' +
+      '  }\n' +
+      '  return kept;\n' +
+      '}\n',
+  ],
+  [
+    'own object built with new',
+    'export function f(keys: readonly string[]): Set<string> {\n' +
+      '  const seen = new Set<string>();\n' +
+      '  for (const key of keys) {\n' +
+      '    seen.add(key);\n' +
+      '  }\n' +
+      '  return seen;\n' +
+      '}\n',
+  ],
+];
+
+const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
+  [
+    'parameter',
+    'export function f(values: number[]): void {\n' +
+      '  while (values.length > 0) {\n' +
+      '    values.pop();\n' +
+      '  }\n' +
+      '}\n',
+  ],
+  [
+    'element of a caller array',
+    'export function f(rows: { done: boolean }[]): void {\n' +
+      '  for (const row of rows) {\n' +
+      '    row.done = true;\n' +
+      '  }\n' +
+      '}\n',
+  ],
+  [
+    'alias of a parameter',
+    'export function f(input: number[]): number[] {\n' +
+      '  const rows = input;\n' +
+      '  for (const value of input) {\n' +
+      '    rows.push(value);\n' +
+      '  }\n' +
+      '  return rows;\n' +
+      '}\n',
+  ],
+  [
+    'module-level binding',
+    'const cache: number[] = [];\n' +
+      'export function f(values: readonly number[]): number[] {\n' +
+      '  for (const value of values) {\n' +
+      '    cache.push(value);\n' +
+      '  }\n' +
+      '  return cache;\n' +
+      '}\n',
+  ],
+];
+
+test('inside a loop the rule accepts only state the function itself owns', async () => {
+  for (const [kind, source] of LOOP_OWN_STATE_SAMPLES) {
+    const found = await ruleIds(source);
+    assert.ok(!found.includes(MUTATION), `${kind} must pass without an entry`);
+  }
+  for (const [kind, source] of LOOP_FOREIGN_STATE_SAMPLES) {
+    const found = await ruleIds(source);
+    assert.ok(found.includes(MUTATION), `${kind} must be reported without an entry`);
+  }
+});
+
 test('allows process.exitCode only in a main function outside lib and still requires a mutation exception', async () => {
   const helper = await ruleIds(
     'export function helper(): void { process.exitCode = 1; }',

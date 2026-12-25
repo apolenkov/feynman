@@ -13,7 +13,7 @@ export function wordTokens(text: string): readonly string[] {
 }
 
 /** Issue counts per rule and severity; a repair may only lower the count of a pair. */
-export function issueCounts(text: string): ReadonlyMap<string, number> {
+function issueCounts(text: string): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const entry of lint(text).issues) {
     const key = `${entry.rule}/${entry.severity}`;

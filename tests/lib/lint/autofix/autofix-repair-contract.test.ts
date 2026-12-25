@@ -74,11 +74,11 @@ test('L08/L09 contract — a frame over-wide at one row comes back aligned, pars
 const l11Options = { processFenced: true, convertL11: true } as const;
 const l11Before = fenced(
   '┌─ Deploy ─────┐',
-  '│ s1  ← готов  │',
+  '│ s1  ← ok     │',
   '│ s2  ✓ done   │',
   '└──────────────┘',
 );
-const l11After = fenced('Deploy', 's1 .... ← готов', 's2 .... ✓ done');
+const l11After = fenced('Deploy', 's1 .... ← ok', 's2 .... ✓ done');
 
 test('L11 contract — an overdecorated frame becomes a dot-leader list, silent and stable', () => {
   assert.deepEqual(rulesWithIssues(l11Before, ['L11']), ['L11/warn']);
