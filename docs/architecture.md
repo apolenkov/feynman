@@ -102,10 +102,21 @@ Both `lib/state/` and `lib/lint/` are pure core modules. ESLint permits only
 static imports of sibling core modules and rejects runtime imports, outer-layer
 dependencies, package metadata reads, and ambient I/O. Tests exercise the gate
 with prohibited imports and verify that rules and autofix accept frozen inputs.
-Input node fields, frame rows and options are readonly. Retained local buffers
-never alias caller-owned arrays and require a reviewed entry in
-`local-mutation-exceptions.json` scoped to the owning function for
-`feynman/no-local-mutation`, with its reason and protecting test. Inline
+Input node fields, frame rows and options are readonly. Inside a loop
+`feynman/no-local-mutation` accepts without an entry only state that the
+loop's own function created: reassigning its own `let` or `var` cursors and
+counters, and writing to an object directly through a plain binding that the
+same function declared from an array or object literal or an accepted `new`
+expression (an accumulator). An accepted `new` expression names `Array`,
+`Map`, `Set`, `WeakMap` or `WeakSet` by a plain name the file does not
+redefine, or a numeric array (`ArrayBuffer` or a typed array) with a numeric
+literal size or no arguments; every other constructor call, aliased
+constructor or computed size stays reported until a reviewed entry names its
+reason. Writes that reach through a field or an element, destructured
+names, buffer views over a caller's memory, and bindings rebound to a foreign
+value keep requiring a reviewed entry in `local-mutation-exceptions.json`
+scoped to the owning function, with its reason and protecting test; retained
+local buffers never alias caller-owned arrays. Inline
 `eslint-disable` directives are forbidden and tests reject stale, duplicate, or
 undescribed table entries; readonly types, frozen-input tests and review
 complement these syntactic checks. CLI decisions and configuration merges use

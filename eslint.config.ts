@@ -5,6 +5,12 @@ import { defineConfig } from 'eslint/config';
 import * as eslintInternal from 'eslint/use-at-your-own-risk';
 import sonarjs from 'eslint-plugin-sonarjs';
 
+import {
+  isFunctionNode,
+  isLoopLocalMutation,
+  nodeType,
+  readField,
+} from './scripts/lib/loop-local-mutation.ts';
 import { standardEslintConfig } from './standards/eslint.ts';
 import { layoutConfig } from './standards/layout.ts';
 
@@ -125,14 +131,6 @@ function loadLocalMutationExceptions(): readonly LocalMutationException[] {
   return Object.freeze(parsed.map(parseExceptionEntry));
 }
 
-function isFunctionNode(node: Rule.Node): boolean {
-  return /^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/.test(node.type);
-}
-
-function readField(value: unknown, field: string): unknown {
-  return typeof value === 'object' && value !== null ? Reflect.get(value, field) : undefined;
-}
-
 // Identifiers carry `name`; quoted and numeric keys carry `value`.
 function identifierName(key: unknown): string {
   const name = readField(key, 'name') ?? readField(key, 'value');
@@ -141,10 +139,6 @@ function identifierName(key: unknown): string {
 
 function isRuleNode(value: unknown): value is Rule.Node {
   return typeof value === 'object' && value !== null && 'type' in value && 'parent' in value;
-}
-
-function nodeType(node: unknown): string {
-  return String(readField(node, 'type'));
 }
 
 const MEMBER = /^(?:MethodDefinition|Property|PropertyDefinition)$/;
@@ -201,8 +195,12 @@ function loadLocalMutationRule(): Rule.RuleModule {
       const allowed = new Set<unknown>(Array.isArray(owners) ? owners : []);
       const report = (descriptor: Rule.ReportDescriptor): void => {
         const node: unknown = 'node' in descriptor ? descriptor.node : undefined;
-        if (!isRuleNode(node) || !allowed.has(ownerPath(node).join('.')))
-          context.report(descriptor);
+        if (
+          isRuleNode(node) &&
+          (allowed.has(ownerPath(node).join('.')) || isLoopLocalMutation(context, node))
+        )
+          return;
+        context.report(descriptor);
       };
       const filtered: unknown = Object.create(context, { report: { value: report } });
       if (!isRuleContext(filtered)) throw new Error('ESLint rule context is unavailable.');

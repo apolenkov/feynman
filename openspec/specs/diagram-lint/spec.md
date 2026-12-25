@@ -383,8 +383,10 @@ Severity: **warn**.
 gcc-compatible format by default or as JSON with `--json` (an object for one file, an
 array for several). Exit status SHALL be 0 without errors, 1 for errors (any issue with
 `--strict`), or 2 for usage errors or an unreadable file. `--fix` SHALL apply autofix
-in-place and requires file paths. `--explain` SHALL annotate each frame with its
-token-cost breakdown without modifying the input.
+in-place and requires file paths; it rewrites only files named `.md` or `.markdown`
+and leaves every other file byte-for-byte unchanged, reporting the skip on stderr.
+`--explain` SHALL annotate each frame with its token-cost breakdown without modifying
+the input.
 
 #### Scenario: default gcc output
 
@@ -406,6 +408,12 @@ token-cost breakdown without modifying the input.
 
 - **WHEN** `feynman-lint --fix file.md` is run
 - **THEN** misaligned ASCII frames are repaired and the file is written back; exit 0
+
+#### Scenario: --fix leaves a non-Markdown file unchanged
+
+- **WHEN** `feynman-lint --fix notes.txt` is run on a file not named `.md` or `.markdown`
+- **THEN** the file keeps its exact bytes, the skip is reported on stderr, and exit
+  status is 0
 
 #### Scenario: Input from stdin
 

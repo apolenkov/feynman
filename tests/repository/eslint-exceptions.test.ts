@@ -92,6 +92,316 @@ test('reports every kind of local mutation in implementation code', async () => 
   }
 });
 
+// Inside a loop the rule accepts only the function's own state: a counter it
+// reassigns and an accumulator whose value the function itself created. Any
+// mutation that reaches an object a caller, another function or the module
+// owns stays reported.
+const LOOP_OWN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
+  [
+    'loop counter',
+    'export function f(limit: number): number {\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    if (limit > 100) i += 1;\n' +
+      '  }\n' +
+      '  return limit;\n' +
+      '}\n',
+  ],
+  [
+    'own array accumulator',
+    'export function f(values: readonly number[]): number[] {\n' +
+      '  const kept: number[] = [];\n' +
+      '  for (const value of values) {\n' +
+      '    if (value > 0) kept.push(value);\n' +
+      '  }\n' +
+      '  return kept;\n' +
+      '}\n',
+  ],
+  [
+    'own object built with new',
+    'export function f(keys: readonly string[]): Set<string> {\n' +
+      '  const seen = new Set<string>();\n' +
+      '  for (const key of keys) {\n' +
+      '    seen.add(key);\n' +
+      '  }\n' +
+      '  return seen;\n' +
+      '}\n',
+  ],
+  [
+    'own buffer allocated with a literal size',
+    'export function f(limit: number): Uint8Array {\n' +
+      '  const own = new Uint8Array(8);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'set built from caller values',
+    'export function f(input: readonly string[]): Set<string> {\n' +
+      '  const seen = new Set(input);\n' +
+      '  for (const item of input) {\n' +
+      '    seen.add(item);\n' +
+      '  }\n' +
+      '  return seen;\n' +
+      '}\n',
+  ],
+  [
+    'empty map accumulator',
+    'export function f(keys: readonly string[]): Map<string, number> {\n' +
+      '  const counts = new Map();\n' +
+      '  for (const key of keys) {\n' +
+      '    counts.set(key, 1);\n' +
+      '  }\n' +
+      '  return counts;\n' +
+      '}\n',
+  ],
+  [
+    'own ArrayBuffer of a literal size',
+    'export function f(limit: number): ArrayBuffer {\n' +
+      '  const own = new ArrayBuffer(8);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+];
+
+const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
+  [
+    'parameter',
+    'export function f(values: number[]): void {\n' +
+      '  while (values.length > 0) {\n' +
+      '    values.pop();\n' +
+      '  }\n' +
+      '}\n',
+  ],
+  [
+    'element of a caller array',
+    'export function f(rows: { done: boolean }[]): void {\n' +
+      '  for (const row of rows) {\n' +
+      '    row.done = true;\n' +
+      '  }\n' +
+      '}\n',
+  ],
+  [
+    'alias of a parameter',
+    'export function f(input: number[]): number[] {\n' +
+      '  const rows = input;\n' +
+      '  for (const value of input) {\n' +
+      '    rows.push(value);\n' +
+      '  }\n' +
+      '  return rows;\n' +
+      '}\n',
+  ],
+  [
+    'module-level binding',
+    'const cache: number[] = [];\n' +
+      'export function f(values: readonly number[]): number[] {\n' +
+      '  for (const value of values) {\n' +
+      '    cache.push(value);\n' +
+      '  }\n' +
+      '  return cache;\n' +
+      '}\n',
+  ],
+  [
+    'field of a box around a parameter',
+    'export function f(input: number[]): number[] {\n' +
+      '  const box = { input };\n' +
+      '  for (const value of input) {\n' +
+      '    box.input.push(value);\n' +
+      '  }\n' +
+      '  return box.input;\n' +
+      '}\n',
+  ],
+  [
+    'element copied out of a caller array',
+    'export function f(rows: { done: boolean }[]): { done: boolean }[] {\n' +
+      '  const own = [...rows];\n' +
+      '  for (let i = 0; i < own.length; i++) {\n' +
+      '    own[i]!.done = true;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'field spread out of a caller object',
+    'export function f(o: { rows: number[] }): number[] {\n' +
+      '  const own = { ...o };\n' +
+      '  for (const value of [1, 2]) {\n' +
+      '    own.rows.push(value);\n' +
+      '  }\n' +
+      '  return own.rows;\n' +
+      '}\n',
+  ],
+  [
+    'element destructured out of a caller array',
+    'export function f(input: number[]): number[] {\n' +
+      '  const [rows] = [input];\n' +
+      '  for (const value of input) {\n' +
+      '    rows.push(value);\n' +
+      '  }\n' +
+      '  return rows;\n' +
+      '}\n',
+  ],
+  [
+    'view over a caller buffer',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const own = new Uint8Array(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'view through a globalThis constructor',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const own = new globalThis.Uint8Array(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'view through an aliased constructor',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const View = Uint8Array;\n' +
+      '  const own = new View(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'view through the Node Buffer constructor',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const own = new Buffer(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'buffer with a computed size',
+    'export function f(limit: number): Uint8Array {\n' +
+      '  const own = new Uint8Array(limit);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'binding of the enclosing function from a nested one',
+    'export function f(values: readonly number[]): number[] {\n' +
+      '  const cache: number[] = [];\n' +
+      '  function add(value: number): void {\n' +
+      '    for (const item of [value]) {\n' +
+      '      cache.push(item);\n' +
+      '    }\n' +
+      '  }\n' +
+      '  if (values.length > 0) add(values[0] ?? 0);\n' +
+      '  return cache;\n' +
+      '}\n',
+  ],
+  [
+    'field of a box around a module binding',
+    'const shared: number[] = [];\n' +
+      'export function f(values: readonly number[]): number[] {\n' +
+      '  const holder = { items: shared };\n' +
+      '  for (const value of values) {\n' +
+      '    holder.items.push(value);\n' +
+      '  }\n' +
+      '  return holder.items;\n' +
+      '}\n',
+  ],
+  [
+    'let accumulator rebound to a caller value',
+    'export function f(input: number[]): number[] {\n' +
+      '  for (const value of input) {\n' +
+      '    let rows: number[] = [];\n' +
+      '    rows = input;\n' +
+      '    rows.push(value);\n' +
+      '  }\n' +
+      '  return input;\n' +
+      '}\n',
+  ],
+  [
+    'accumulator rebound by an inner for-of header',
+    'export function f(input: number[]): number[] {\n' +
+      '  for (const turn of [1, 2]) {\n' +
+      '    let rows: number[] = [];\n' +
+      '    for (rows of [input]) {\n' +
+      '      rows.push(turn);\n' +
+      '    }\n' +
+      '  }\n' +
+      '  return input;\n' +
+      '}\n',
+  ],
+  [
+    'constructor name redefined in the file',
+    'const Set = class {\n' +
+      '  add(): void {}\n' +
+      '};\n' +
+      'export function f(input: readonly string[]): unknown {\n' +
+      '  const seen = new Set();\n' +
+      '  for (const item of input) {\n' +
+      '    seen.add(item);\n' +
+      '  }\n' +
+      '  return seen;\n' +
+      '}\n',
+  ],
+  [
+    'ArrayBuffer of a computed size',
+    'export function f(limit: number): ArrayBuffer {\n' +
+      '  const own = new ArrayBuffer(limit);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'constructor name redefined in a nested block',
+    'export function f(input: Set<number>, limit: number): Set<number> {\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    let own = new Set<number>();\n' +
+      '    {\n' +
+      '      const Set = class { constructor() { return input; } };\n' +
+      '      own = new Set();\n' +
+      '    }\n' +
+      '    own.add(i);\n' +
+      '  }\n' +
+      '  return input;\n' +
+      '}\n',
+  ],
+  [
+    'loop element of a literal around a parameter',
+    'export function f(input: number[]): number[] {\n' +
+      '  for (const row of [input]) {\n' +
+      '    row.push(1);\n' +
+      '  }\n' +
+      '  return input;\n' +
+      '}\n',
+  ],
+];
+
+test('inside a loop the rule accepts only state the function itself owns', async () => {
+  for (const [kind, source] of LOOP_OWN_STATE_SAMPLES) {
+    const found = await ruleIds(source);
+    assert.ok(!found.includes(MUTATION), `${kind} must pass without an entry`);
+  }
+  for (const [kind, source] of LOOP_FOREIGN_STATE_SAMPLES) {
+    const found = await ruleIds(source);
+    assert.ok(found.includes(MUTATION), `${kind} must be reported without an entry`);
+  }
+});
+
 test('allows process.exitCode only in a main function outside lib and still requires a mutation exception', async () => {
   const helper = await ruleIds(
     'export function helper(): void { process.exitCode = 1; }',

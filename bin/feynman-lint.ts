@@ -161,12 +161,24 @@ function lintFile(filePath: string, options: LintOptions): LintReport | null {
   return lintReport(read.text, filePath, options);
 }
 
+// The linter's inputs are Markdown documents (see openspec/specs/diagram-lint).
+// Other files keep their bytes: autofix would pad arrow rows found inside code.
+const MARKDOWN_EXTENSIONS = new Set(['.md', '.markdown']);
+
+function isMarkdownFile(filePath: string): boolean {
+  return MARKDOWN_EXTENSIONS.has(path.extname(filePath).toLowerCase());
+}
+
 // --fix mode: read the file, run autofix, write back. Returns 0 on success, 2 on an I/O error.
 function fixFile(filePath: string): 0 | 2 {
   const read = readTextFile(filePath);
   if (read.kind === 'error') {
     process.stderr.write(`feynman-lint: cannot read ${filePath}: ${read.message}\n`);
     return 2;
+  }
+  if (!isMarkdownFile(filePath)) {
+    process.stderr.write(`feynman-lint: --fix skipped a non-Markdown file: ${filePath}\n`);
+    return 0;
   }
   const before = read.text;
   const after = autofix(before, {
