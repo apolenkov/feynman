@@ -90,10 +90,15 @@ function declaredInSameFunction(node: Rule.Node, variable: Scope.Variable): bool
 const WRAPPER = /^(?:ChainExpression|ParenthesizedExpression|TS\w+Expression)$/;
 // The value shapes through which a function obtains a mutable object of its own.
 const LITERAL_VALUE = /^(?:ArrayExpression|ObjectExpression)$/;
-// Constructors that hand out a view over an existing buffer instead of fresh
-// storage: only literal number arguments keep the value their own.
-const BUFFER_VIEW =
-  /^(?:ArrayBuffer|SharedArrayBuffer|DataView|Int(?:8|16|32)Array|Uint8ClampedArray|Uint(?:8|16|32)Array|BigInt64Array|BigUint64Array|Float(?:16|32|64)Array)$/;
+// Only plain names from these two lists prove a fresh allocation, and only
+// when the file does not redefine them; a numeric array proves one only with
+// a literal size or no arguments: `new Uint8Array(limit)` cannot be told from
+// `new Uint8Array(buffer)` by the text. Every other constructor call —
+// `Buffer`, an alias, a member callee like `globalThis.Uint8Array` — may keep
+// or view what it is given, so its instances need a reviewed entry.
+const OWN_COLLECTION = /^(?:Array|Map|Set|WeakMap|WeakSet)$/;
+const OWN_NUMBER_ARRAY =
+  /^(?:ArrayBuffer|Int(?:8|16|32)|Uint8(?:Clamped)?|Uint(?:16|32)|Big(?:Int|Uint)64|Float(?:16|32|64))Array$/;
 
 function unwrapped(node: unknown): unknown {
   return WRAPPER.test(nodeType(node)) ? unwrapped(readField(node, 'expression')) : node;
@@ -103,52 +108,84 @@ function identifierText(node: unknown): string {
   return nodeType(node) === 'Identifier' ? String(readField(node, 'name')) : '';
 }
 
-function isBufferViewNew(value: unknown): boolean {
-  return (
-    nodeType(value) === 'NewExpression' &&
-    BUFFER_VIEW.test(identifierText(readField(value, 'callee')))
-  );
+// Whether a plain name still stands for the built-in: a file that declares or
+// imports its own `Set` broke the allocation proof. Configured globals carry
+// no definitions, so an untouched built-in name passes.
+function nameStandsForBuiltIn(scope: Scope.Scope, name: string): boolean {
+  const variable = lookupVariable(scope, name);
+  return variable === undefined || variable.defs.length === 0;
 }
 
-function hasOwnLiteralArgument(value: unknown): boolean {
-  const args: unknown = readField(value, 'arguments');
+// `new Uint8Array(8)` and `new ArrayBuffer()` size themselves from the text;
+// `new Uint8Array(limit)` and `new Uint8Array([1, 2])` cannot be told apart
+// from a view over a caller's buffer, so those writes stay reported.
+function hasOwnLiteralSize(args: unknown): boolean {
   if (!Array.isArray(args)) return false;
-  return args.every(
-    (argument: unknown) =>
-      nodeType(argument) === 'Literal' && typeof readField(argument, 'value') === 'number',
-  );
+  if (args.length === 0) return true;
+  if (args.length !== 1) return false;
+  const size = unwrapped(args[0]);
+  return nodeType(size) === 'Literal' && typeof readField(size, 'value') === 'number';
+}
+
+// Whether `new X(...)` allocates fresh memory: only a name from the lists
+// above that the file does not redefine; a numeric array also needs a literal
+// size or no arguments. A member callee has no plain name and never passes.
+function ownConstruction(candidate: unknown, scope: Scope.Scope): boolean {
+  const name = identifierText(readField(candidate, 'callee'));
+  const isCollection = OWN_COLLECTION.test(name);
+  if (!isCollection && !OWN_NUMBER_ARRAY.test(name)) return false;
+  if (!nameStandsForBuiltIn(scope, name)) return false;
+  return isCollection || hasOwnLiteralSize(readField(candidate, 'arguments'));
 }
 
 // Whether an expression builds a value of its own: an array or object literal,
-// or a `new` that allocates. `new Uint8Array(buffer)` writes through a caller's
-// buffer and is not one; `new Uint8Array(10)` stays one.
-function ownValueExpression(value: unknown): boolean {
+// or an accepted `new` of a built-in name the file does not redefine.
+function ownValueExpression(value: unknown, scope: Scope.Scope): boolean {
   const candidate = unwrapped(value);
-  const type = nodeType(candidate);
-  if (type === 'NewExpression')
-    return !isBufferViewNew(candidate) || hasOwnLiteralArgument(candidate);
-  return LITERAL_VALUE.test(type);
+  if (nodeType(candidate) === 'NewExpression') return ownConstruction(candidate, scope);
+  return LITERAL_VALUE.test(nodeType(candidate));
+}
+
+// Whether the written expression becomes the value of the name as a whole. In
+// `for (rows of [input])` and `[rows] = [input]` the name gets only a part of it.
+function takesWholeValue(identifier: unknown): boolean {
+  const parent = readField(identifier, 'parent');
+  const type = nodeType(parent);
+  if (type === 'VariableDeclarator') return Object.is(readField(parent, 'id'), identifier);
+  return type === 'AssignmentExpression' && Object.is(readField(parent, 'left'), identifier);
 }
 
 // A `let` cursor can be pointed at a foreign value later (`rows = input`);
 // from then on mutating it reaches that value, so the literal at the
 // declaration no longer proves anything. A `const` binding has no writes.
-function bindingStaysOwn(definition: Scope.Definition, variable: Scope.Variable): boolean {
+function bindingStaysOwn(
+  definition: Scope.Definition,
+  variable: Scope.Variable,
+  scope: Scope.Scope,
+): boolean {
   const kind = readField(readField(definition, 'parent'), 'kind');
   if (kind === 'const') return true;
   return !variable.references.some((reference) => {
     const write = readField(reference, 'writeExpr');
-    return write !== undefined && write !== null && !ownValueExpression(write);
+    if (write === undefined || write === null) return false;
+    return !takesWholeValue(reference.identifier) || !ownValueExpression(write, scope);
   });
 }
 
 // The binding holds a value of its own only when a plain name is bound to an
 // own value and keeps it: destructuring picks parts of a foreign value out of
 // a literal, and a later foreign assignment reaches a caller's object.
-function createdOwnValue(definition: Scope.Definition, variable: Scope.Variable): boolean {
+function createdOwnValue(
+  definition: Scope.Definition,
+  variable: Scope.Variable,
+  scope: Scope.Scope,
+): boolean {
   const declarator = readField(definition, 'node');
   if (nodeType(readField(declarator, 'id')) !== 'Identifier') return false;
-  return ownValueExpression(readField(declarator, 'init')) && bindingStaysOwn(definition, variable);
+  return (
+    ownValueExpression(readField(declarator, 'init'), scope) &&
+    bindingStaysOwn(definition, variable, scope)
+  );
 }
 
 // Whether the write lands on the object the binding itself holds. `kept.push()`
@@ -178,12 +215,15 @@ function rebindsOwnName(node: Rule.Node, definition: Scope.Definition): boolean 
 // Inside a loop the rule accepts only state the function itself created:
 // reassigning its own `let` or `var` binding (a cursor or counter) and writing
 // straight into an object or array whose plain-name binding holds a literal or
-// allocating `new` value the same function declared (an accumulator). A write
-// through a field or an element, a destructured name and a buffer view over a
-// caller's memory reach state someone else owns, as do a parameter, a loop
-// element of a caller's collection, an alias of a caller's value, a binding
-// rebound to a foreign value and a module-level binding; each stays reported
-// until a reviewed entry names the owning function.
+// an accepted `new` value the same function declared (an accumulator): a
+// plain name from the own lists that the file does not redefine, a numeric
+// array only with a literal size or no arguments. A write through a field or
+// an element, a destructured name, a buffer view over a caller's memory and
+// a constructor the text cannot prove fresh (a member callee, an alias,
+// `Buffer`, a computed size) reach state someone else owns, as do a
+// parameter, a loop element of a caller's collection, an alias of a caller's
+// value, a binding rebound to a foreign value and a module-level binding;
+// each stays reported until a reviewed entry names the owning function.
 export function isLoopLocalMutation(context: Rule.RuleContext, node: Rule.Node): boolean {
   if (!insideLoop(node)) return false;
   const name = mutationName(node);
@@ -194,6 +234,6 @@ export function isLoopLocalMutation(context: Rule.RuleContext, node: Rule.Node):
   if (!declaredInSameFunction(node, variable)) return false;
   return (
     rebindsOwnName(node, definition) ||
-    (writesObjectItself(node) && createdOwnValue(definition, variable))
+    (writesObjectItself(node) && createdOwnValue(definition, variable, scope))
   );
 }

@@ -136,6 +136,26 @@ const LOOP_OWN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '  return own;\n' +
       '}\n',
   ],
+  [
+    'set built from caller values',
+    'export function f(input: readonly string[]): Set<string> {\n' +
+      '  const seen = new Set(input);\n' +
+      '  for (const item of input) {\n' +
+      '    seen.add(item);\n' +
+      '  }\n' +
+      '  return seen;\n' +
+      '}\n',
+  ],
+  [
+    'empty map accumulator',
+    'export function f(keys: readonly string[]): Map<string, number> {\n' +
+      '  const counts = new Map();\n' +
+      '  for (const key of keys) {\n' +
+      '    counts.set(key, 1);\n' +
+      '  }\n' +
+      '  return counts;\n' +
+      '}\n',
+  ],
 ];
 
 const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
@@ -226,6 +246,47 @@ const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '}\n',
   ],
   [
+    'view through a globalThis constructor',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const own = new globalThis.Uint8Array(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'view through an aliased constructor',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const View = Uint8Array;\n' +
+      '  const own = new View(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'view through the Node Buffer constructor',
+    'export function f(buffer: ArrayBuffer, limit: number): Uint8Array {\n' +
+      '  const own = new Buffer(buffer);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
+    'buffer with a computed size',
+    'export function f(limit: number): Uint8Array {\n' +
+      '  const own = new Uint8Array(limit);\n' +
+      '  for (let i = 0; i < limit; i++) {\n' +
+      '    own[i] = 1;\n' +
+      '  }\n' +
+      '  return own;\n' +
+      '}\n',
+  ],
+  [
     'binding of the enclosing function from a nested one',
     'export function f(values: readonly number[]): number[] {\n' +
       '  const cache: number[] = [];\n' +
@@ -258,6 +319,31 @@ const LOOP_FOREIGN_STATE_SAMPLES: readonly (readonly [string, string])[] = [
       '    rows.push(value);\n' +
       '  }\n' +
       '  return input;\n' +
+      '}\n',
+  ],
+  [
+    'accumulator rebound by an inner for-of header',
+    'export function f(input: number[]): number[] {\n' +
+      '  for (const turn of [1, 2]) {\n' +
+      '    let rows: number[] = [];\n' +
+      '    for (rows of [input]) {\n' +
+      '      rows.push(turn);\n' +
+      '    }\n' +
+      '  }\n' +
+      '  return input;\n' +
+      '}\n',
+  ],
+  [
+    'constructor name redefined in the file',
+    'const Set = class {\n' +
+      '  add(): void {}\n' +
+      '};\n' +
+      'export function f(input: readonly string[]): unknown {\n' +
+      '  const seen = new Set();\n' +
+      '  for (const item of input) {\n' +
+      '    seen.add(item);\n' +
+      '  }\n' +
+      '  return seen;\n' +
       '}\n',
   ],
 ];

@@ -45,9 +45,15 @@ Each exception is a reviewed entry in `local-mutation-exceptions.json` for
 `owner`, `reason`, and `test`; the rule is its automated enforcement and inline
 `eslint-disable` comments remain forbidden. Inside a loop the rule accepts only
 the enclosing function's own temporary state: reassigning a `let` or `var`
-binding the same function declares (a cursor or counter) and mutating through a
-binding the same function created from an array or object literal or a `new`
-expression (an accumulator). Parameters, loop elements of caller-owned
+binding the same function declares (a cursor or counter) and mutating
+directly, not through a field or an element, through a binding the same
+function created from an array or object literal or an accepted `new`
+expression (an accumulator). An accepted `new` expression names `Array`,
+`Map`, `Set`, `WeakMap` or `WeakSet` by a plain name the file does not
+redefine, or a numeric array (`ArrayBuffer` or a typed array) with a numeric
+literal size or no arguments; every other constructor call, aliased
+constructor or computed size stays reported until a reviewed entry names its
+reason. Parameters, loop elements of caller-owned
 collections, aliases of caller values, module-level state and process globals
 keep requiring an entry, and so does any mutation outside a loop. New or
 widened exceptions need review, which also checks that an entry covers only

@@ -106,8 +106,13 @@ Input node fields, frame rows and options are readonly. Inside a loop
 `feynman/no-local-mutation` accepts without an entry only state that the
 loop's own function created: reassigning its own `let` or `var` cursors and
 counters, and writing to an object directly through a plain binding that the
-same function declared from an array or object literal or a `new` expression
-(an accumulator). Writes that reach through a field or an element, destructured
+same function declared from an array or object literal or an accepted `new`
+expression (an accumulator). An accepted `new` expression names `Array`,
+`Map`, `Set`, `WeakMap` or `WeakSet` by a plain name the file does not
+redefine, or a numeric array (`ArrayBuffer` or a typed array) with a numeric
+literal size or no arguments; every other constructor call, aliased
+constructor or computed size stays reported until a reviewed entry names its
+reason. Writes that reach through a field or an element, destructured
 names, buffer views over a caller's memory, and bindings rebound to a foreign
 value keep requiring a reviewed entry in `local-mutation-exceptions.json`
 scoped to the owning function, with its reason and protecting test; retained

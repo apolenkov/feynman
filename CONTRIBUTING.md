@@ -48,9 +48,14 @@ assignment, `++` and `--`, `delete`, and calls of array, map, set and builder
 mutators are reported by `feynman/no-local-mutation`. Inside a loop (`for`,
 `for…in`, `for…of`, `while`, `do…while`) the rule itself accepts only state
 the enclosing function owns: reassigning a `let` or `var` binding the same
-function declares (a cursor or a counter) and mutating through a binding the
-same function created from an array or object literal or a `new` expression
-(an accumulator). Everything else stays reported: a parameter, a loop element
+function declares (a cursor or a counter) and mutating directly, not through a
+field or an element, through a binding the same function created from an array
+or object literal or an accepted `new` expression (an accumulator). An accepted
+`new` expression names `Array`, `Map`, `Set`, `WeakMap` or `WeakSet` by a plain
+name the file does not redefine, or a numeric array (`ArrayBuffer` or a typed
+array) with a numeric literal size or no arguments; every other constructor
+call, aliased constructor or computed size stays reported until a reviewed
+entry names its reason. Everything else stays reported: a parameter, a loop element
 of a caller's collection, an alias of a value the function did not create,
 module-level state or `process`, and any mutation outside a loop, still
 require the reviewed entry below.
