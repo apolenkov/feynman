@@ -1,3 +1,9 @@
+**feynman is a linter for ASCII diagrams in Markdown.** It is for anyone who
+documents architecture, flows, trees or status as ASCII in Markdown, coding
+agents included: `feynman lint` runs fifteen rules (L01 to L15) and reports
+unclosed boxes, bad trees, mixed arrows and frame-width mismatches with line
+and column, so broken diagrams surface before review; `--fix` repairs frames.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
@@ -13,10 +19,6 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-2563EB">
   <a href="https://skills.sh/apolenkov/feynman"><img alt="skills.sh" src="https://skills.sh/b/apolenkov/feynman"></a>
 </p>
-
-**feynman is a linter for ASCII diagrams in Markdown.** `feynman lint` runs
-fifteen rules (L01 to L15) and reports problems such as unclosed boxes, bad
-trees, mixed arrows and frame-width mismatches, each with its line and column.
 
 ![feynman lint detects an unclosed ASCII box, then checks the corrected frame](https://github.com/apolenkov/feynman/releases/download/media-v1/demo.gif)
 

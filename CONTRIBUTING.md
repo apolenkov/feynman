@@ -1,7 +1,8 @@
 # Contributing to feynman
 
-feynman is a focused Codex plugin. Small, test-backed pull requests are
-welcome.
+feynman is an ASCII diagram linter for Markdown with an experimental
+visual-explanation skill and a Codex session hook. Small, test-backed pull
+requests are welcome.
 
 ## Setup
 

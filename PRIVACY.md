@@ -1,8 +1,8 @@
 # Privacy
 
-feynman is a local-only Codex plugin. The installed hook and CLI do not
-collect, store, or transmit prompt content, response content, analytics, or
-telemetry, and they make no runtime network requests.
+feynman is local-only. The installed hook and CLI do not collect, store, or
+transmit prompt content, response content, analytics, or telemetry, and they
+make no runtime network requests.
 
 When a user asks to read or change Feynman state, the native skill invokes only
 an already installed local `feynman` executable from `PATH` or an absolute
@@ -26,4 +26,4 @@ Uninstall removes feynman's hook registration and active flag while preserving
 
 For security reports, see [SECURITY.md](SECURITY.md).
 
-Last reviewed: 2026-09-08
+Last reviewed: 2026-12-25
