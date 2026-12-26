@@ -348,7 +348,10 @@ function releaseRunner(failure: ReleaseFailure = 'none'): ReleaseCommandRunner {
     if (command === 'tar') return handleReleaseTar(args, failure);
     if (command === 'npm')
       return failure === 'install' ? { ...OK, status: 2, stderr: 'install failed' } : OK;
-    if (command.includes('feynman-session-start.js')) return handleReleaseHookRun(failure);
+    if (command === process.execPath) {
+      assert.match(args[0] ?? '', /feynman-session-start\.js$/u);
+      return handleReleaseHookRun(failure);
+    }
     return handleReleaseCliCommand(args, options.env, failure) ?? OK;
   };
 }

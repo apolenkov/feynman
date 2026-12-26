@@ -204,6 +204,11 @@ function published(t: TestContext): { root: string; remote: string; sha: string 
 }
 
 function stageChange(root: string): void {
+  // Every quality job would fail on this unfinished edit.
+  const scripts = Object.fromEntries(
+    [...SCRIPTS, 'test:native'].map((name) => [name, 'node -e "process.exit(1)"']),
+  );
+  write(root, 'package.json', JSON.stringify({ scripts }));
   write(root, 'sample.md', 'staged change\n');
   git(root, 'add', 'sample.md');
 }
@@ -237,4 +242,10 @@ test('a real mixed push updates both refs when the checkout matches', (t) => {
     git(remote, 'for-each-ref', '--format=%(refname) %(objectname)'),
     `refs/heads/new ${sha}`,
   );
+});
+
+test('a real push accepts an expression containing spaces when it resolves to HEAD', (t) => {
+  const { root, remote, sha } = published(t);
+  git(root, 'push', remote, 'HEAD@{0 days ago}:refs/heads/expression');
+  assert.equal(git(remote, 'rev-parse', 'refs/heads/expression'), sha);
 });

@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 
+import { parseLiteralShellCommand } from '../../bin/adapters/codex-config.ts';
 import type { FrameNodeFull } from '../../lib/lint/autofix.ts';
 import { lint } from '../../lib/lint/index.ts';
 import { parseJsonObject } from './assertions.ts';
@@ -67,12 +68,26 @@ export function rmrf(dir: string): void {
   }
 }
 
-export function spawnText(
-  command: string,
+export function spawnNode(
   args: readonly string[],
-  options: Omit<SpawnSyncOptionsWithStringEncoding, 'encoding'>,
+  options: Omit<SpawnSyncOptionsWithStringEncoding, 'encoding' | 'shell'>,
 ): SpawnSyncReturns<string> {
-  return spawnSync(command, args, { ...options, encoding: 'utf8' });
+  return spawnSync(process.execPath, args, { ...options, shell: false, encoding: 'utf8' });
+}
+
+export function spawnNodeHook(
+  command: string,
+  options: Parameters<typeof spawnNode>[1],
+): SpawnSyncReturns<string> {
+  const parsed = parseLiteralShellCommand(command);
+  assert.ok(
+    parsed &&
+      (parsed.executable === 'node' || parsed.executable === process.execPath) &&
+      path.isAbsolute(parsed.args[0] ?? '') &&
+      Object.keys(parsed.env).every((name) => name === 'FEYNMAN_HOME'),
+    'Expected a literal Node hook',
+  );
+  return spawnNode(parsed.args, { ...options, env: { ...options.env, ...parsed.env } });
 }
 
 export function normalizeSpawnResult(

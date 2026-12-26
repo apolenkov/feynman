@@ -353,7 +353,7 @@ Status-marker frames SHALL be exempt from L15 and considered under L11.
 
 ### Requirement: L14 — fenced Visual blocks require blank-line separation from surrounding prose
 
-The linter SHALL report a warning (L14) when a fenced ` ``` ` block that renders a Visual
+The linter SHALL report a warning (L14) when a plain ` ``` ` or `~~~` block that renders a Visual
 (contains box-drawing, arrow, or tree-connector characters) has prose text touching the
 opening or closing fence without a blank line in between. Indented or list-adjacent blocks,
 blocks adjacent to a heading, and blocks at the file boundary SHALL NOT be flagged.

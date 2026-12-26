@@ -9,7 +9,7 @@ const EXECUTABLE_BIT = 0o100;
 const OBJECT_ID = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/u;
 const DELETION = /^0+$/u;
 const NORMAL_INDEX_ENTRY = 'H ';
-const REF_FIELD_COUNT = 4;
+const REF_SUFFIX_FIELDS = 3;
 
 interface TreeEntry {
   readonly mode: string;
@@ -38,11 +38,12 @@ function sourceRefs(input: string): readonly string[] {
   if (input === '') return [];
   const lines = input.replace(/\n$/u, '').split('\n');
   return lines.flatMap((line) => {
+    // A local revision such as HEAD@{0 days ago} may contain spaces.
     const fields = line.split(' ');
-    if (fields.length !== REF_FIELD_COUNT || fields.some((field) => field === '')) {
+    const local = fields.slice(0, -REF_SUFFIX_FIELDS).join(' ');
+    const [objectId = '', remote = '', remoteObjectId = ''] = fields.slice(-REF_SUFFIX_FIELDS);
+    if (local === '' || local.trim() !== local || remote === '')
       return refuse('Malformed pre-push ref input');
-    }
-    const [, objectId = '', , remoteObjectId = ''] = fields;
     if (!OBJECT_ID.test(objectId) || !OBJECT_ID.test(remoteObjectId)) {
       return refuse('Invalid pre-push object ID');
     }
@@ -121,9 +122,23 @@ export function verifyPushSource(cwd: string, input: string): string | undefined
   return head;
 }
 
+// Lefthook passes stdin to jobs, but not to their skip conditions.
+function runChecks(input: string, scripts: readonly string[]): void {
+  if (sourceRefs(input).length === 0) return;
+  for (const script of scripts) {
+    execFileSync(process.execPath, ['--run', script], { stdio: ['ignore', 'inherit', 'inherit'] });
+  }
+}
+
 function main(): void {
   try {
-    const head = verifyPushSource(process.cwd(), fs.readFileSync(0, 'utf8'));
+    const input = fs.readFileSync(0, 'utf8');
+    const [mode, ...scripts] = process.argv.slice(2);
+    if (mode === '--run') {
+      runChecks(input, scripts);
+      return;
+    }
+    const head = verifyPushSource(process.cwd(), input);
     if (head !== undefined) process.stdout.write(`Push source verified: ${head}\n`);
   } catch (error: unknown) {
     process.stderr.write(

@@ -134,9 +134,12 @@ function createSmokeConsumer(
     if (args[0] === 'version' || args[0] === 'install' || args[0] === 'doctor') {
       return handleSmokeCliCommand(args, { home, codexHome, hookScript, hook }, options.env);
     }
-    if (command !== hook) return okResult('{"issues":[]}');
+    if (command !== process.execPath && command !== hook) return okResult('{"issues":[]}');
     assert.equal(options.env.HOME, home);
-    assert.equal(options.shell, true);
+    assert.equal(command, process.execPath);
+    assert.deepEqual(args, [hookScript]);
+    assert.equal(options.env.FEYNMAN_HOME, codexHome);
+    assert.equal(options.shell, false);
     assert.equal(
       options.input,
       '{"hook_event_name":"SessionStart","session_id":"codex-release-smoke"}',
@@ -150,7 +153,6 @@ function expectedSmokeOrderCalls(fx: ReturnType<typeof packedFixture>, tmp: stri
   const bin = path.join(project, 'node_modules', '.bin');
   const suffix = process.platform === 'win32' ? '.cmd' : '';
   const feynman = path.join(bin, `feynman${suffix}`);
-  const codexHome = path.join(tmp, 'home', '.codex');
   const hookScript = path.join(project, 'hooks', 'feynman-session-start.js');
   return [
     ...fx.archiveCalls,
@@ -158,7 +160,7 @@ function expectedSmokeOrderCalls(fx: ReturnType<typeof packedFixture>, tmp: stri
     [feynman, 'version'],
     [feynman, 'install'],
     [feynman, 'doctor'],
-    [`FEYNMAN_HOME='${codexHome}' node '${hookScript}'`],
+    [process.execPath, hookScript],
     [
       path.join(bin, `feynman-lint${suffix}`),
       '--json',

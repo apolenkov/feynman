@@ -2,6 +2,7 @@
 // Every command runs strictly inside a temporary HOME or workspace under os.tmpdir().
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -241,16 +242,17 @@ test('OpenCode and Antigravity README manual skill install and rollback: Antigra
     fs.mkdirSync(path.dirname(siblingPath), { recursive: true });
     fs.writeFileSync(siblingPath, '---\nname: other\n---\nKeep.\n');
 
-    const installCmd = `mkdir -p "$HOME/.gemini/config/skills/feynman" && cp -R "${SKILL_SRC_DIR}/." "$HOME/.gemini/config/skills/feynman/"`;
-    const uninstallCmd = 'rm -rf "$HOME/.gemini/config/skills/feynman"';
     const targetDir = path.join(home, '.gemini', 'config', 'skills', 'feynman');
-
-    assert.equal(runBash(['-e', '-c', installCmd], home, { HOME: home }).status, 0);
-    assert.equal(runBash(['-e', '-c', installCmd], home, { HOME: home }).status, 0);
+    const copySkill = (): void => {
+      fs.mkdirSync(targetDir, { recursive: true });
+      execFileSync('cp', ['-R', `${SKILL_SRC_DIR}/.`, targetDir]);
+    };
+    copySkill();
+    copySkill();
     assert.deepEqual(listFilesRecursive(targetDir), expectedSkillFiles);
     assert.equal(fs.readFileSync(siblingPath, 'utf8'), '---\nname: other\n---\nKeep.\n');
 
-    assert.equal(runBash(['-e', '-c', uninstallCmd], home, { HOME: home }).status, 0);
+    fs.rmSync(targetDir, { recursive: true });
     assert.equal(fs.existsSync(targetDir), false);
     assert.equal(fs.readFileSync(siblingPath, 'utf8'), '---\nname: other\n---\nKeep.\n');
   });
