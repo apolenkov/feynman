@@ -237,7 +237,7 @@ fixes — L11 silent (whitelisted), L13 fires. A unit test
 ## L14: Blank-Line Separation (severity: warn)
 
 **What:** A diagram block that touches prose without a blank line. The rule
-checks fenced blocks opened with a bare ``` fence (no language tag) that the
+checks fenced blocks opened with a bare ``` or `~~~` fence (no language tag) that the
 parser classifies as diagrams (`looksLikeDiagram` and the `hasFencedBoxPattern`
 check in [`lib/lint/parser.ts`](../lib/lint/parser.ts): a high share of box-drawing or
 arrow characters, tree branches, labeled boxes with arrows, pipe-table rows,

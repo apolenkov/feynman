@@ -8,7 +8,7 @@ Find the fenced blocks of a Markdown file one way for the linter and for autofix
 
 ### Requirement: lint and autofix find fence boundaries like CommonMark
 
-The linter and every autofix pass SHALL use one fence rule, as CommonMark defines it for backtick fences. A line that starts with three or more backticks (after leading whitespace) and has no backtick in the rest of the line SHALL open a block. Only a line made of backticks alone, at least as many as the opening run, SHALL close it. Every other line inside a block is content. `~~~` lines are not fences.
+The linter and every autofix pass SHALL use one fence rule. A line that starts with three or more backticks or tildes (after leading whitespace) SHALL open a block; after backticks, the rest of the line SHALL hold no backtick. Only a line made of the same character alone, at least as long as the opening run, SHALL close the block. Every other line inside it is content.
 
 #### Scenario: nested fence line
 
@@ -24,6 +24,20 @@ The linter and every autofix pass SHALL use one fence rule, as CommonMark define
 
 - **WHEN** a plain ` ```` ` fence holds a ` ``` ` line, a frame and another ` ``` ` line
 - **THEN** the linter reads one block from the line after the opening ` ```` ` to the line before the closing ` ```` `
+
+#### Scenario: a tilde fence holds a diagram
+
+- **WHEN** a plain `~~~` fence holds a broken frame and a ` ``` ` line before the closing `~~~`
+- **THEN** the linter checks the frame and the ` ``` ` line does not close the block
+
+### Requirement: fences in quotes and lists are protected
+
+A fence inside a quote or right after a list marker SHALL be protected like a language-tagged one, even without a tag. When it has no closing line, it SHALL end together with its quote or list, and the next line outside SHALL be read as usual.
+
+#### Scenario: an unclosed fence in a quote
+
+- **WHEN** a quote opens a plain fence and never closes it, and a plain fence with a broken frame follows after the quote
+- **THEN** the quoted lines stay byte-identical after `feynman lint --fix` and the frame after the quote is repaired
 
 ### Requirement: the linter skips language-tagged blocks
 

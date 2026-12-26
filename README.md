@@ -89,7 +89,7 @@ the Codex in-app installer, and the local hook and CLI.
 ## Features
 
 - **ASCII linter.** `feynman lint` checks unfenced diagrams and plain ` ``` `
-  fenced blocks in one or more Markdown files against rules L01 to L15 (diagram
+  or `~~~` fenced blocks in one or more Markdown files against rules L01 to L15 (diagram
   rules skip fenced blocks with a language tag, such as ` ```text ` or
   ` ```ts `; the full-text rules L07 and L10 still read them), with `--strict` and `--json` modes for CI; the exit code is the
   worst of the files. `--fix` rewrites only `.md` and `.markdown` files in place:
