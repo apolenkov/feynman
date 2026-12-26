@@ -9,7 +9,7 @@ const EXECUTABLE_BIT = 0o100;
 const OBJECT_ID = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/u;
 const DELETION = /^0+$/u;
 const NORMAL_INDEX_ENTRY = 'H ';
-const REF_FIELD_COUNT = 4;
+const REF_SUFFIX_FIELDS = 3;
 
 interface TreeEntry {
   readonly mode: string;
@@ -18,7 +18,12 @@ interface TreeEntry {
 }
 
 function git(root: string, ...args: readonly string[]): string {
-  return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: MAX_GIT_OUTPUT });
+  // Local replacement refs must not change the meaning of the outgoing object ID.
+  return execFileSync('git', ['--no-replace-objects', ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: MAX_GIT_OUTPUT,
+  });
 }
 
 function records(value: string): readonly string[] {
@@ -30,14 +35,15 @@ function refuse(message: string): never {
 }
 
 function sourceRefs(input: string): readonly string[] {
-  const lines = input.trimEnd().split('\n');
-  if (input.trim() === '') return refuse('Missing pre-push ref input');
+  if (input === '') return [];
+  const lines = input.replace(/\n$/u, '').split('\n');
   return lines.flatMap((line) => {
+    // A local revision such as HEAD@{0 days ago} may contain spaces.
     const fields = line.split(' ');
-    if (fields.length !== REF_FIELD_COUNT || fields.some((field) => field === '')) {
+    const local = fields.slice(0, -REF_SUFFIX_FIELDS).join(' ');
+    const [objectId = '', remote = '', remoteObjectId = ''] = fields.slice(-REF_SUFFIX_FIELDS);
+    if (local === '' || local.trim() !== local || remote === '')
       return refuse('Malformed pre-push ref input');
-    }
-    const [, objectId = '', , remoteObjectId = ''] = fields;
     if (!OBJECT_ID.test(objectId) || !OBJECT_ID.test(remoteObjectId)) {
       return refuse('Invalid pre-push object ID');
     }
@@ -45,8 +51,8 @@ function sourceRefs(input: string): readonly string[] {
   });
 }
 
-function verifyRefs(root: string, input: string, head: string): void {
-  for (const objectId of sourceRefs(input)) {
+function verifyRefs(root: string, refs: readonly string[], head: string): void {
+  for (const objectId of refs) {
     if (git(root, 'rev-parse', '--verify', `${objectId}^{commit}`).trim() !== head) {
       refuse(`Outgoing commit differs from HEAD: ${objectId}`);
     }
@@ -103,20 +109,37 @@ function verifyTree(root: string, entries: readonly TreeEntry[]): void {
   }
 }
 
-export function verifyPushSource(cwd: string, input: string): string {
+export function verifyPushSource(cwd: string, input: string): string | undefined {
+  const refs = sourceRefs(input);
+  // Up-to-date pushes and deletions send no commit to compare with the checkout.
+  if (refs.length === 0) return undefined;
   const root = fs.realpathSync(git(cwd, 'rev-parse', '--show-toplevel').trim());
   const head = git(root, 'rev-parse', '--verify', 'HEAD^{commit}').trim();
-  verifyRefs(root, input, head);
+  verifyRefs(root, refs, head);
   const entries = records(git(root, 'ls-tree', '-r', '-z', '--full-tree', head)).map(treeEntry);
   verifyIndex(root, entries);
   verifyTree(root, entries);
   return head;
 }
 
+// Lefthook passes stdin to jobs, but not to their skip conditions.
+function runChecks(input: string, scripts: readonly string[]): void {
+  if (sourceRefs(input).length === 0) return;
+  for (const script of scripts) {
+    execFileSync(process.execPath, ['--run', script], { stdio: ['ignore', 'inherit', 'inherit'] });
+  }
+}
+
 function main(): void {
   try {
-    const head = verifyPushSource(process.cwd(), fs.readFileSync(0, 'utf8'));
-    process.stdout.write(`Push source verified: ${head}\n`);
+    const input = fs.readFileSync(0, 'utf8');
+    const [mode, ...scripts] = process.argv.slice(2);
+    if (mode === '--run') {
+      runChecks(input, scripts);
+      return;
+    }
+    const head = verifyPushSource(process.cwd(), input);
+    if (head !== undefined) process.stdout.write(`Push source verified: ${head}\n`);
   } catch (error: unknown) {
     process.stderr.write(
       `Push source rejected: ${error instanceof Error ? error.message : String(error)}\n`,

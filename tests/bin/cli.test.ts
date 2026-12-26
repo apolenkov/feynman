@@ -11,7 +11,7 @@ import {
   assertUnknownArray,
   parseJsonObject,
 } from '../helpers/assertions.ts';
-import { makeTempDir, REPO_ROOT as ROOT, spawnText } from '../helpers/test-utils.ts';
+import { makeTempDir, REPO_ROOT as ROOT, spawnNode, spawnNodeHook } from '../helpers/test-utils.ts';
 
 const CLI = path.join(ROOT, 'bin', 'feynman.ts');
 
@@ -19,7 +19,7 @@ function tempHome(): string {
   return makeTempDir('feynman-cli-');
 }
 function run(home: string, args: string[], entrypoint = CLI) {
-  const result = spawnText(process.execPath, [entrypoint, ...args], {
+  const result = spawnNode([entrypoint, ...args], {
     cwd: ROOT,
     env: { ...process.env, HOME: home, NO_COLOR: '1' },
   });
@@ -71,7 +71,7 @@ function expectedSessionCommand(home: string, hook: string): string {
 }
 
 function runQuotedHookCommand(command: string, cwd: string, home: string) {
-  return spawnText('sh', ['-c', command], {
+  return spawnNodeHook(command, {
     cwd,
     input: '{"session_id":"quoted-path"}',
     env: { PATH: process.env.PATH, HOME: home },
@@ -355,7 +355,7 @@ test('feynman CLI: bootstraps native Codex files without hook manifests', () => 
   const cwd = process.cwd();
   try {
     const out = path.join(home, 'bootstrap');
-    const result = spawnText(process.execPath, [CLI, 'bootstrap', '--out', out], {
+    const result = spawnNode([CLI, 'bootstrap', '--out', out], {
       cwd: ROOT,
       env: { ...process.env, HOME: home, NO_COLOR: '1' },
     });
@@ -379,7 +379,7 @@ fs.copyFileSync = (source, ...args) => {
 `;
 
 function runWithPreload(home: string, preload: string, args: string[]) {
-  return spawnText(process.execPath, ['--import', preload, CLI, ...args], {
+  return spawnNode(['--import', preload, CLI, ...args], {
     cwd: ROOT,
     env: { ...process.env, HOME: home, NO_COLOR: '1' },
   });
@@ -454,4 +454,11 @@ test('feynman CLI: rejects target flags and invalid state values', () => {
   } finally {
     cleanup(home);
   }
+});
+
+test('the CLI fixture rejects compound commands before launching a hook', () => {
+  assert.throws(
+    () => runQuotedHookCommand('node --version && echo extra', ROOT, ROOT),
+    /literal Node hook/u,
+  );
 });

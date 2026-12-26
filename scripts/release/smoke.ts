@@ -5,7 +5,10 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-import { extractHookScriptPath } from '../../bin/adapters/codex-config.ts';
+import {
+  extractHookScriptPath,
+  parseLiteralShellCommand,
+} from '../../bin/adapters/codex-config.ts';
 import { attemptCli, errorFromUnknown, errorMessage, finishCleanup } from '../lib/cleanup-error.ts';
 import {
   commandDidFail,
@@ -147,21 +150,26 @@ interface HookStdin {
 
 interface HookInvocation {
   readonly root: string;
-  readonly command: string;
+  readonly script: string;
   readonly homeDir: string;
   readonly stdin: HookStdin;
 }
 
 function runHookCommand(runner: ReleaseCommandRunner, invocation: HookInvocation): string {
-  const result = runner(invocation.command, [], {
+  const result = runner(process.execPath, [invocation.script], {
     cwd: invocation.root,
-    shell: true,
+    shell: false,
     input: JSON.stringify(invocation.stdin),
-    env: { ...process.env, HOME: invocation.homeDir, NO_COLOR: '1' },
+    env: {
+      ...process.env,
+      HOME: invocation.homeDir,
+      FEYNMAN_HOME: path.join(invocation.homeDir, '.codex'),
+      NO_COLOR: '1',
+    },
     timeout: 10000,
   });
   if (commandDidFail(result)) {
-    throw new Error(formatCommandFailure(`hook command failed: ${invocation.command}`, result));
+    throw new Error(formatCommandFailure(`hook command failed: ${invocation.script}`, result));
   }
   return result.stdout;
 }
@@ -172,6 +180,22 @@ function smokeHookConfig(command: string) {
       SessionStart: [{ matcher: 'resume', hooks: [{ type: 'command', command, timeout: 17 }] }],
     },
   };
+}
+
+function verifyHookArguments(sessionCommand: string, registered: string, homeDir: string): void {
+  const expectedHome = path.join(homeDir, '.codex');
+  if (!sessionCommand.startsWith(`FEYNMAN_HOME='${expectedHome.replaceAll("'", "'\\''")}' `)) {
+    throw new Error('Codex SessionStart command missing expected FEYNMAN_HOME');
+  }
+  const parsed = parseLiteralShellCommand(sessionCommand);
+  if (
+    parsed?.executable !== 'node' ||
+    !path.isAbsolute(registered) ||
+    !isDeepStrictEqual(parsed.args, [registered]) ||
+    !isDeepStrictEqual(parsed.env, { FEYNMAN_HOME: expectedHome })
+  ) {
+    throw new Error('Expected a literal Node hook');
+  }
 }
 
 function verifyInstalledHooks(context: SmokeContext, homeDir: string, installOutput: string): void {
@@ -185,13 +209,10 @@ function verifyInstalledHooks(context: SmokeContext, homeDir: string, installOut
   if (!isDeepStrictEqual(cfg, smokeHookConfig(sessionCommand))) {
     throw new Error('Codex stale-hook repair changed settings outside the hook command');
   }
-  const expectedHome = path.join(homeDir, '.codex');
-  if (!sessionCommand.startsWith(`FEYNMAN_HOME='${expectedHome.replaceAll("'", "'\\''")}' `)) {
-    throw new Error('Codex SessionStart command missing expected FEYNMAN_HOME');
-  }
+  verifyHookArguments(sessionCommand, registered, homeDir);
   const sessionOut = runHookCommand(context.runner, {
     root: context.root,
-    command: sessionCommand,
+    script: registered,
     homeDir,
     stdin: { hook_event_name: 'SessionStart', session_id: 'codex-release-smoke' },
   });

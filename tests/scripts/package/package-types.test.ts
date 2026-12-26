@@ -12,13 +12,13 @@ import {
   runCommand,
   stageCompiled,
 } from '../../../scripts/release/build-package.ts';
-import { makeTempDir, spawnText } from '../../helpers/test-utils.ts';
+import { makeTempDir, spawnNode } from '../../helpers/test-utils.ts';
 
 const root = path.resolve(import.meta.dirname, '..', '..', '..');
 const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 
 function compile(cwd: string, args: readonly string[]) {
-  const result = spawnText(process.execPath, [tsc, ...args], { cwd });
+  const result = spawnNode([tsc, ...args], { cwd });
   assert.ifError(result.error);
   return { status: result.status, output: result.stdout + result.stderr };
 }

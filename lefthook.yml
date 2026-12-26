@@ -24,13 +24,13 @@ pre-commit:
     - name: standards
       run: npm run standards:verify
     - name: secrets
-      run: gitleaks git --pre-commit --staged --no-banner --redact
+      run: node scripts/checks/scan-secrets.ts staged git --pre-commit --staged
 commit-msg:
   jobs:
     - name: commitlint
       run: npx commitlint --edit {1}
 # Constant files keep the jobs enabled even when Lefthook sees no push files.
-# Both guards receive the original ref stream, before and after the ordered checks.
+# Each job receives the same ref stream. Only pushes sending commits run the ordered checks.
 pre-push:
   piped: true
   jobs:
@@ -40,37 +40,48 @@ pre-push:
       run: ': {files} && node scripts/checks/push-source.ts'
     - name: format
       files: echo package.json
-      run: ': {files} && node --run format'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run format'
     - name: lint
       files: echo package.json
-      run: ': {files} && node --run lint'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run lint'
     - name: typecheck
       files: echo package.json
-      run: ': {files} && node --run typecheck'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run typecheck'
     - name: markdownlint
       files: echo package.json
-      run: ': {files} && node --run lint:md'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run lint:md'
     - name: spell
       files: echo package.json
-      run: ': {files} && node --run spell'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run spell'
     - name: layers
       files: echo package.json
-      run: ': {files} && node --run layers'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run layers'
     - name: ls-lint
       files: echo package.json
-      run: ': {files} && node --run ls-lint'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run ls-lint'
     - name: standards
       files: echo package.json
-      run: ': {files} && node --run standards:verify'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run standards:verify'
     - name: unused
       files: echo package.json
-      run: ': {files} && node --run unused'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run unused'
     - name: copies
       files: echo package.json
-      run: ': {files} && node --run copies'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run copies'
     - name: test
       files: echo package.json
-      run: ': {files} && node --run test && node --run test:native'
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts --run test test:native'
     - name: push-source-after
       files: echo package.json
       use_stdin: true

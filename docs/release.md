@@ -15,7 +15,10 @@ PATH="$PWD/tools/codex/node_modules/.bin:$PATH" npm run ci
 ```
 
 Use Node.js 22.18 or newer. The working tree must be clean before the version
-bump. The pre-push hook checks that every outgoing ref resolves to the checked-out commit and checks the raw tracked file bytes, both before and after the ordered local gates. It refuses dirty trees and hidden index flags rather than building a second copy. Do not edit the working tree during the checks.
+bump. Up-to-date pushes and deletion-only pushes need no local checks. For every other push,
+including a mix of updates and deletions, the pre-push hook verifies that each outgoing commit
+matches HEAD and compares tracked bytes before and after the ordered local checks. Dirty trees
+and hidden index flags block these pushes. Do not edit the working tree during the checks.
 
 Native integration checks also need the Codex CLI version pinned in
 [tools/codex/package.json](../tools/codex/package.json) on `PATH`. CI, release rehearsal

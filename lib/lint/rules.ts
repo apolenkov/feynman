@@ -157,7 +157,7 @@ function checkMixedScript(textOrAst: string | ASTNode | null | undefined): Issue
 // L14 — Blank-line separation
 // Severity: warn. A fenced ASCII/diagram block should have a blank line before
 // and after it (monospace equivalent of vertical margin; improves scannability).
-// Only applies to fenced blocks (opening ``` is at startLine-1 in 1-based terms).
+// Only applies to fenced blocks (opening fence is at startLine-1 in 1-based terms).
 // Conservative: only warn on a clear prose-line directly touching the fence.
 // Skips: indented/list-adjacent blocks, blocks at file boundaries.
 // ---------------------------------------------------------------------------
@@ -213,17 +213,19 @@ function checkBlankLineSeparation(ast: ASTNode, fullText: string): Issue[] {
   const lines = splitLines(fullText);
   const bounds = untaggedFenceBounds(ast, lines);
   if (bounds === undefined) return [];
+  const opening = lines[bounds.openFenceLi]?.trim() ?? '';
+  const closing = lines[bounds.closeFenceLi]?.trim() ?? '';
 
   return [
     ...checkFenceBoundary(lines, {
       adjacentIndex: bounds.openFenceLi - 1,
       fenceIndex: bounds.openFenceLi,
-      fix: 'add a blank line before the opening ``` fence',
+      fix: `add a blank line before the opening ${opening} fence`,
     }),
     ...checkFenceBoundary(lines, {
       adjacentIndex: bounds.closeFenceLi + 1,
       fenceIndex: bounds.closeFenceLi,
-      fix: 'add a blank line after the closing ``` fence',
+      fix: `add a blank line after the closing ${closing} fence`,
     }),
   ];
 }

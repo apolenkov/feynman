@@ -10,7 +10,7 @@ import { type EvaluationCommandRunner, runEvaluationCommand } from '../../evals/
 import { packageManifest, stageCompiled } from '../../scripts/release/build-package.ts';
 import { parseJsonObject } from '../helpers/assertions.ts';
 import { wrappedHookCommand, writeHookInstall } from '../helpers/evals/ascii-hook-install.ts';
-import { makeTempDir, spawnText } from '../helpers/test-utils.ts';
+import { makeTempDir, spawnNode, spawnNodeHook } from '../helpers/test-utils.ts';
 
 const root = path.resolve(import.meta.dirname, '..', '..');
 
@@ -25,7 +25,7 @@ function stagePackage(scratch: string, packageRoot: string): void {
   const build = path.join(scratch, 'build');
   const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
   const args = [tsc, '--project', path.join(root, 'tsconfig.build.json'), '--outDir', build];
-  const compiled = spawnText(process.execPath, args, { cwd: root });
+  const compiled = spawnNode(args, { cwd: root });
   assert.equal(compiled.status, 0, compiled.stdout + compiled.stderr);
   stageCompiled(build, packageRoot);
   fs.cpSync(path.join(root, 'rules'), path.join(packageRoot, 'rules'), { recursive: true });
@@ -59,9 +59,9 @@ async function installWrapper(paths: HookPaths, runner: EvaluationCommandRunner)
   return await setupHook({ root, ...rest }, home, { runner, trustHooks: trustEveryHook });
 }
 
-function runShellHook(command: string, environment: Readonly<NodeJS.ProcessEnv>) {
+function runInstalledHook(command: string, environment: Readonly<NodeJS.ProcessEnv>) {
   const input = JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' });
-  return spawnText('/bin/sh', ['-c', command], {
+  return spawnNodeHook(command, {
     env: { ...environment },
     input,
   });
@@ -74,12 +74,12 @@ test('packaged hook capture: the adapter copy in the isolated home runs the inst
     stagePackage(scratch, paths.packageRoot);
     const wrapper = await installWrapper(paths, runEvaluationCommand);
     const { environment } = paths.home;
-    const direct = runShellHook(wrapper.originalCommand, environment);
+    const direct = runInstalledHook(wrapper.originalCommand, environment);
     assert.equal(direct.status, 0, direct.stderr);
     assert.notEqual(direct.stdout, '');
 
     const capturePath = path.join(paths.output, 'capture.json');
-    const captured = runShellHook(wrapper.wrappedCommand, {
+    const captured = runInstalledHook(wrapper.wrappedCommand, {
       ...environment,
       FEYNMAN_EVAL_CAPTURE: capturePath,
     });
@@ -107,4 +107,8 @@ test('packaged hook capture: a compound hook command is refused during setup', a
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+test('the capture fixture rejects compound commands before launching a hook', () => {
+  assert.throws(() => runInstalledHook('node --version && echo extra', {}), /literal Node hook/u);
 });
