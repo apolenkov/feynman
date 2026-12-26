@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -14,12 +12,13 @@ import {
   runCommand,
   stageCompiled,
 } from '../../../scripts/release/build-package.ts';
+import { makeTempDir, spawnText } from '../../helpers/test-utils.ts';
 
 const root = path.resolve(import.meta.dirname, '..', '..', '..');
 const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 
 function compile(cwd: string, args: readonly string[]) {
-  const result = spawnSync(process.execPath, [tsc, ...args], { cwd, encoding: 'utf8' });
+  const result = spawnText(process.execPath, [tsc, ...args], { cwd });
   assert.ifError(result.error);
   return { status: result.status, output: result.stdout + result.stderr };
 }
@@ -98,7 +97,7 @@ function assertConsumerTypecheck(consumer: string): void {
 }
 
 test('published type declarations: declares the API behind main so a consumer is type-checked against it', (t) => {
-  const dir = fs.mkdtempSync(path.join(tmpdir(), 'feynman-types-'));
+  const dir = makeTempDir('feynman-types-');
   t.after(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
@@ -154,7 +153,7 @@ function syntheticCompileRunner(fixtureRoot: string): CommandRunner {
 }
 
 test('published type declarations: ships in a real tarball the declarations that types names, importable by every TypeScript', (t) => {
-  const owned = fs.mkdtempSync(path.join(tmpdir(), 'feynman-types-tarball-'));
+  const owned = makeTempDir('feynman-types-tarball-');
   t.after(() => {
     fs.rmSync(owned, { recursive: true, force: true });
   });

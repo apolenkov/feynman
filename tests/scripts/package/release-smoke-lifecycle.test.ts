@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { it, type TestContext } from 'node:test';
 
 import { type ReleaseCommandRunner, releaseSmoke } from '../../../scripts/release/smoke.ts';
+import { makeTempDir } from '../../helpers/test-utils.ts';
 
 const PLUGIN_BRAND_COLOR = '#2563EB';
 
@@ -46,7 +46,7 @@ function buildPackedEntries() {
 }
 
 function initPackedFixtureDir(t: TestContext) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-smoke-trace-'));
+  const root = makeTempDir('feynman-smoke-trace-');
   t.after(() => {
     fs.rmSync(root, { recursive: true, force: true });
   });

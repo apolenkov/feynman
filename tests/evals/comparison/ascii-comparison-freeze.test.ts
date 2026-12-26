@@ -4,8 +4,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
 
-import ts from 'typescript';
-
 import {
   COMPARISON_FREEZE_INPUTS,
   COMPARISON_GENERATING_MODEL,
@@ -15,6 +13,7 @@ import {
   verifyComparisonFreeze,
   writeComparisonFreeze,
 } from '../../../evals/runner/comparison/freeze.ts';
+import { addLocalImports } from '../../helpers/evals/evaluation-manifest.ts';
 
 const roots: string[] = [];
 
@@ -113,13 +112,6 @@ test('paired comparison freeze: writes a read-only freeze and rejects incomplete
   fs.writeFileSync(incomplete, JSON.stringify({ ...freeze, hashes: {} }));
   assert.throws(() => readComparisonFreeze(incomplete), /incomplete/u);
 });
-
-function addLocalImports(file: string, modules: Set<string>): void {
-  const { importedFiles } = ts.preProcessFile(fs.readFileSync(file, 'utf8'));
-  for (const { fileName } of importedFiles) {
-    if (fileName.startsWith('.')) modules.add(path.resolve(path.dirname(file), fileName));
-  }
-}
 
 test('comparison freeze coverage: hashes every local module the comparison commands import', () => {
   const root = path.join(import.meta.dirname, '..', '..', '..');

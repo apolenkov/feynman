@@ -6,7 +6,6 @@
 import assert from 'node:assert/strict';
 import { type ChildProcessWithoutNullStreams, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -17,13 +16,18 @@ import {
   assertUnknownArray,
   isRecord,
 } from '../helpers/assertions.ts';
-import { normalizeSpawnResult, REPO_ROOT as REPO_DIR, rmrf } from '../helpers/test-utils.ts';
+import {
+  makeTempDir,
+  normalizeSpawnResult,
+  REPO_ROOT as REPO_DIR,
+  rmrf,
+} from '../helpers/test-utils.ts';
 
 const FEYNMAN_JS = path.join(REPO_DIR, 'bin', 'feynman.ts');
 const TEST_MODEL = 'gpt-5.4-mini';
 
 function makeTempHome(): string {
-  const home = fs.mkdtempSync(path.join(tmpdir(), 'feynman-codex-app-'));
+  const home = makeTempDir('feynman-codex-app-');
   fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
   return home;
 }

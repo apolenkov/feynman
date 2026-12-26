@@ -53,3 +53,13 @@ export function finishCleanup(
     { cause: primaryError },
   );
 }
+
+export function attemptCli(run: () => unknown): boolean {
+  try {
+    run();
+    return true;
+  } catch (error) {
+    process.stderr.write(`${errorMessage(error)}\n`);
+    return false;
+  }
+}

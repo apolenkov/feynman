@@ -73,7 +73,7 @@ Every subcommand SHALL behave exactly as it did before the split.
 - **WHEN** `feynman-lint --fix a.md missing.md b.md` runs
 - **THEN** `a.md` and `b.md` are repaired, `missing.md` is reported and the exit code is 2
 
-#### Scenario: stdin keeps precedence
+#### Scenario: input modes are mutually exclusive
 
 - **WHEN** a `-` argument is given together with files
-- **THEN** stdin is linted and the files are ignored, and `--fix` with `-` stays a usage error
+- **THEN** status is 2, no input is linted, and `--fix` with `-` stays a usage error

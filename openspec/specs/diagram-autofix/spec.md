@@ -244,6 +244,9 @@ Autofix SHALL leave every line of a fence opened with a language tag unchanged, 
 - **WHEN** `feynman lint --fix file.md` runs on a file with a ` ```ts ` or ` ```bash ` fence containing box-drawing characters or arrows
 - **THEN** the fence content is byte-identical after the run
 
+- **AND** the same protection applies to language-tagged tilde fences and fences inside Markdown block quotes and lists
+- **AND** an unclosed container fence ends at its container boundary, so subsequent outside diagrams are still checked and fixed
+
 #### Scenario: plain fence under --fix
 
 - **WHEN** the same content sits in a plain ` ``` ` fence

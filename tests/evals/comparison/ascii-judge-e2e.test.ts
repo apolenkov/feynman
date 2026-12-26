@@ -22,6 +22,7 @@ import {
   writeComparisonFreeze,
 } from '../../../evals/runner/comparison/freeze.ts';
 import { REASONING } from '../../../evals/runner/generation/evidence.ts';
+import { isRecord } from '../../helpers/assertions.ts';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'feynman-judge-e2e-'));
 const repoRoot = path.join(root, 'repo');
@@ -250,10 +251,6 @@ function runJudge(...args: string[]): void {
       PATH: `${stubBin}${path.delimiter}${process.env.PATH ?? ''}`,
     },
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function readRecord(file: string): Record<string, unknown> {

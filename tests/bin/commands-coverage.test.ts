@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { mock, test } from 'node:test';
+import { mock, test, type TestContext } from 'node:test';
 
 import { cmdBootstrap } from '../../bin/commands/bootstrap.ts';
 import { cmdExamples } from '../../bin/commands/examples.ts';
@@ -180,59 +180,61 @@ test('command modules: covers bootstrap help, export, idempotence, force, and ar
   assertBootstrapRefusals(home, out);
 });
 
-test('command modules: rechecks destination ownership before promoting a staged export', (t) => {
+function bootstrapPaths(t: TestContext) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bootstrap-'));
-  const out = path.join(home, 'out');
-  const args = ['--out', out, '--force'];
-  try {
-    assert.equal(invoke(cmdBootstrap, args).code, 0);
-    const copy = fs.copyFileSync;
-    t.mock.method(fs, 'copyFileSync', (source: string, destination: string) => {
-      if (path.basename(source) === 'feynman-contract.md') {
-        fs.rmSync(path.join(out, 'feynman-bootstrap.json'), { force: true });
-        fs.writeFileSync(path.join(out, 'foreign'), 'user bytes');
-      }
-      copy(source, destination);
-    });
-    const result = invoke(cmdBootstrap, args);
-    assert.equal(result.code, 2);
-    assert.match(result.err, /refusing to replace/);
-    assert.equal(fs.readFileSync(path.join(out, 'foreign'), 'utf8'), 'user bytes');
-    assert.equal(fs.existsSync(path.join(out, 'feynman-bootstrap.json')), false);
-    assert.deepEqual(fs.readdirSync(home), ['out']);
-  } finally {
+  t.after(() => {
     fs.rmSync(home, { recursive: true, force: true });
-  }
+  });
+  const out = path.join(home, 'out');
+  return { home, out, args: ['--out', out, '--force'] };
+}
+
+function priorBootstrap(t: TestContext) {
+  const { home, out, args } = bootstrapPaths(t);
+  assert.equal(invoke(cmdBootstrap, args).code, 0);
+  const marker = path.join(out, 'feynman-bootstrap.json');
+  const priorMarker = fs.readFileSync(marker, 'utf8');
+  const priorFile = path.join(out, 'keep');
+  fs.writeFileSync(priorFile, 'prior bytes');
+  return { home, out, args, marker, priorMarker, priorFile };
+}
+
+test('command modules: rechecks destination ownership before promoting a staged export', (t) => {
+  const { home, out, args } = bootstrapPaths(t);
+  assert.equal(invoke(cmdBootstrap, args).code, 0);
+  const copy = fs.copyFileSync;
+  t.mock.method(fs, 'copyFileSync', (source: string, destination: string) => {
+    if (path.basename(source) === 'feynman-contract.md') {
+      fs.rmSync(path.join(out, 'feynman-bootstrap.json'), { force: true });
+      fs.writeFileSync(path.join(out, 'foreign'), 'user bytes');
+    }
+    copy(source, destination);
+  });
+  const result = invoke(cmdBootstrap, args);
+  assert.equal(result.code, 2);
+  assert.match(result.err, /refusing to replace/);
+  assert.equal(fs.readFileSync(path.join(out, 'foreign'), 'utf8'), 'user bytes');
+  assert.equal(fs.existsSync(path.join(out, 'feynman-bootstrap.json')), false);
+  assert.deepEqual(fs.readdirSync(home), ['out']);
 });
 
 test('command modules: preserves the prior export when the source hook directory is unavailable', (t) => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bootstrap-'));
-  const out = path.join(home, 'out');
-  const args = ['--out', out, '--force'];
-  try {
-    assert.equal(invoke(cmdBootstrap, args).code, 0);
-    const marker = path.join(out, 'feynman-bootstrap.json');
-    const priorMarker = fs.readFileSync(marker, 'utf8');
-    const priorFile = path.join(out, 'keep');
-    fs.writeFileSync(priorFile, 'prior bytes');
-    const source = path.resolve(import.meta.dirname, '..', '..', 'hooks');
-    const exists = fs.existsSync;
-    const readdir = fs.readdirSync;
-    const failure = Object.assign(new Error('injected hook source inspection failure'), {
-      code: 'EACCES',
-    });
-    t.mock.method(fs, 'existsSync', (file: string) => file !== source && exists(file));
-    t.mock.method(fs, 'readdirSync', (file: string, options?: { withFileTypes: true }) => {
-      if (file === source) throw failure;
-      return options === undefined ? readdir(file) : readdir(file, options);
-    });
-    assert.throws(() => invoke(cmdBootstrap, args), failure);
-    assert.equal(fs.readFileSync(marker, 'utf8'), priorMarker);
-    assert.equal(fs.readFileSync(priorFile, 'utf8'), 'prior bytes');
-    assert.deepEqual(fs.readdirSync(home), ['out']);
-  } finally {
-    fs.rmSync(home, { recursive: true, force: true });
-  }
+  const { home, args, marker, priorMarker, priorFile } = priorBootstrap(t);
+  const source = path.resolve(import.meta.dirname, '..', '..', 'hooks');
+  const exists = fs.existsSync;
+  const readdir = fs.readdirSync;
+  const failure = Object.assign(new Error('injected hook source inspection failure'), {
+    code: 'EACCES',
+  });
+  t.mock.method(fs, 'existsSync', (file: string) => file !== source && exists(file));
+  t.mock.method(fs, 'readdirSync', (file: string, options?: { withFileTypes: true }) => {
+    if (file === source) throw failure;
+    return options === undefined ? readdir(file) : readdir(file, options);
+  });
+  assert.throws(() => invoke(cmdBootstrap, args), failure);
+  assert.equal(fs.readFileSync(marker, 'utf8'), priorMarker);
+  assert.equal(fs.readFileSync(priorFile, 'utf8'), 'prior bytes');
+  assert.deepEqual(fs.readdirSync(home), ['out']);
 });
 
 function mockForeignDisplacementSwap(
@@ -334,17 +336,7 @@ function mockFailFirstLink(t: { mock: typeof mock }, promoteError: Error) {
 }
 
 test('command modules: restores the prior export after a failed promotion', (t) => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bootstrap-'));
-  t.after(() => {
-    fs.rmSync(home, { recursive: true, force: true });
-  });
-  const out = path.join(home, 'out');
-  const args = ['--out', out, '--force'];
-  assert.equal(invoke(cmdBootstrap, args).code, 0);
-  const marker = path.join(out, 'feynman-bootstrap.json');
-  const priorMarker = fs.readFileSync(marker, 'utf8');
-  const priorFile = path.join(out, 'keep');
-  fs.writeFileSync(priorFile, 'prior bytes');
+  const { home, args, marker, priorMarker, priorFile } = priorBootstrap(t);
   const promoteError = new Error('injected promotion failure');
   const fault = mockFailFirstLink(t, promoteError);
   assert.throws(
@@ -378,12 +370,7 @@ function assertRestorationAggregateError(
 }
 
 test('command modules: preserves the prior export and both errors if restoring it also fails', (t) => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bootstrap-'));
-  t.after(() => {
-    fs.rmSync(home, { recursive: true, force: true });
-  });
-  const out = path.join(home, 'out');
-  const args = ['--out', out, '--force'];
+  const { home, out, args } = bootstrapPaths(t);
   assert.equal(invoke(cmdBootstrap, args).code, 0);
   fs.writeFileSync(path.join(out, 'keep'), 'prior bytes');
   const promoteError = new Error('injected promotion failure');

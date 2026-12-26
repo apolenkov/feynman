@@ -17,6 +17,7 @@ import {
   validTasks,
   validUsefulnessTasks,
 } from '../../helpers/evals/evaluation-fixture.ts';
+import { ownedFixture } from '../../helpers/test-utils.ts';
 import { assertCommandAdapterContract } from '../../helpers/test-utils.ts';
 
 test('evaluation runner: real command adapter inherits omitted env and preserves ENOENT details', () => {
@@ -31,42 +32,34 @@ test('evaluation runner: real command adapter inherits omitted env and preserves
   assertCommandAdapterContract(inherited, unavailable);
 });
 
-test('evaluation runner: rejects an unavailable Codex CLI without attempting a model call', () => {
-  const fx = fixture();
+test('evaluation runner: rejects an unavailable Codex CLI without attempting a model call', (t) => {
+  const fx = ownedFixture(t, fixture);
   let execCalls = 0;
-  try {
-    const unavailable: EvaluationCommandRunner = (command, args) => {
-      if (command === 'codex' && args[0] === '--version') {
-        return { status: null, signal: null, stdout: '', stderr: '', error: new Error('ENOENT') };
-      }
-      if (command === 'git') return ok('abc');
-      execCalls++;
-      return ok(events());
-    };
-    assert.throws(() => {
-      run(fx, unavailable);
-    }, /Codex CLI is unavailable:\nENOENT/);
-    assert.equal(execCalls, 0);
-  } finally {
-    fx.dispose();
-  }
+  const unavailable: EvaluationCommandRunner = (command, args) => {
+    if (command === 'codex' && args[0] === '--version') {
+      return { status: null, signal: null, stdout: '', stderr: '', error: new Error('ENOENT') };
+    }
+    if (command === 'git') return ok('abc');
+    execCalls++;
+    return ok(events());
+  };
+  assert.throws(() => {
+    run(fx, unavailable);
+  }, /Codex CLI is unavailable:\nENOENT/);
+  assert.equal(execCalls, 0);
 });
 
-test('evaluation runner: preserves a signal-only Codex version failure', () => {
-  const fx = fixture();
+test('evaluation runner: preserves a signal-only Codex version failure', (t) => {
+  const fx = ownedFixture(t, fixture);
   const signalled: EvaluationCommandRunner = () => ({
     status: null,
     signal: 'SIGTERM',
     stdout: '',
     stderr: '',
   });
-  try {
-    assert.throws(() => {
-      run(fx, signalled);
-    }, /Codex CLI is unavailable:\nterminated by signal: SIGTERM/);
-  } finally {
-    fx.dispose();
-  }
+  assert.throws(() => {
+    run(fx, signalled);
+  }, /Codex CLI is unavailable:\nterminated by signal: SIGTERM/);
 });
 
 test('evaluation runner: rejects malformed and duplicate task sets before any model call', () => {
@@ -123,77 +116,57 @@ test('evaluation runner: rejects malformed usefulness tasks before any model cal
   }
 });
 
-test('evaluation runner: refuses a dirty source revision before any model attempt', () => {
-  const fx = fixture();
+test('evaluation runner: refuses a dirty source revision before any model attempt', (t) => {
+  const fx = ownedFixture(t, fixture);
   let execCalls = 0;
-  try {
-    assert.throws(() => {
-      run(fx, (command, args) => {
-        if (command === 'git')
-          return ok(args[0] === 'status' ? '?? evals/usefulness.json\n' : 'abc123\n');
-        if (args[0] === '--version') return ok('codex-test 1\n');
-        execCalls++;
-        return ok(events());
-      });
-    }, /clean source revision/);
-    assert.equal(execCalls, 0);
-  } finally {
-    fx.dispose();
-  }
+  assert.throws(() => {
+    run(fx, (command, args) => {
+      if (command === 'git')
+        return ok(args[0] === 'status' ? '?? evals/usefulness.json\n' : 'abc123\n');
+      if (args[0] === '--version') return ok('codex-test 1\n');
+      execCalls++;
+      return ok(events());
+    });
+  }, /clean source revision/);
+  assert.equal(execCalls, 0);
 });
 
-test('evaluation runner: preserves a git termination signal when its streams are empty', () => {
-  const fx = fixture();
-  try {
-    assert.throws(() => {
-      run(fx, (command) =>
-        command === 'git'
-          ? { status: null, signal: 'SIGTERM', stdout: '', stderr: '' }
-          : ok('codex-test'),
-      );
-    }, /Cannot identify source revision:\nsignal SIGTERM/);
-  } finally {
-    fx.dispose();
-  }
+test('evaluation runner: preserves a git termination signal when its streams are empty', (t) => {
+  const fx = ownedFixture(t, fixture);
+  assert.throws(() => {
+    run(fx, (command) =>
+      command === 'git'
+        ? { status: null, signal: 'SIGTERM', stdout: '', stderr: '' }
+        : ok('codex-test'),
+    );
+  }, /Cannot identify source revision:\nsignal SIGTERM/);
 });
 
-test('evaluation runner: preserves git diagnostics when source revision cannot be identified', () => {
-  const fx = fixture();
+test('evaluation runner: preserves git diagnostics when source revision cannot be identified', (t) => {
+  const fx = ownedFixture(t, fixture);
   const failedGit: EvaluationCommandRunner = (command, args) => {
     if (command === 'codex' && args[0] === '--version') return ok('codex-test');
     return { status: 128, signal: null, stdout: '', stderr: 'fatal: synthetic git failure' };
   };
-  try {
-    assert.throws(() => {
-      run(fx, failedGit);
-    }, /Cannot identify source revision:\nfatal: synthetic git failure/);
-  } finally {
-    fx.dispose();
-  }
+  assert.throws(() => {
+    run(fx, failedGit);
+  }, /Cannot identify source revision:\nfatal: synthetic git failure/);
 });
 
-test('evaluation runner: retains raw evidence and cleans temporary auth after malformed events', () => {
-  const fx = fixture();
-  try {
-    assert.throws(() => {
-      run(
-        fx,
-        runnerForExec(() => ok('{bad json')),
-      );
-    }, SyntaxError);
-    assert.equal(
-      fs.readFileSync(path.join(fx.output, '1-1-hook.events.jsonl'), 'utf8'),
-      '{bad json',
+test('evaluation runner: retains raw evidence and cleans temporary auth after malformed events', (t) => {
+  const fx = ownedFixture(t, fixture);
+  assert.throws(() => {
+    run(
+      fx,
+      runnerForExec(() => ok('{bad json')),
     );
-    assert.deepEqual(fs.readdirSync(fx.temporaryRoot), []);
-  } finally {
-    fx.dispose();
-  }
+  }, SyntaxError);
+  assert.equal(fs.readFileSync(path.join(fx.output, '1-1-hook.events.jsonl'), 'utf8'), '{bad json');
+  assert.deepEqual(fs.readdirSync(fx.temporaryRoot), []);
 });
 
 test('evaluation runner: retains raw events, stderr, and a failed summary for an attempted call', (t) => {
-  const fx = fixture();
-  t.after(fx.dispose);
+  const fx = ownedFixture(t, fixture);
   const failure: EvaluationCommandResult = {
     status: 7,
     signal: null,
@@ -278,8 +251,7 @@ function assertFailedCleanupAggregate(error: unknown): boolean {
 }
 
 test('evaluation runner: reports both a failed attempt and temporary-home cleanup failure', (t) => {
-  const fx = fixture();
-  t.after(fx.dispose);
+  const fx = ownedFixture(t, fixture);
   const failure: EvaluationCommandResult = {
     status: 7,
     signal: null,
@@ -360,8 +332,7 @@ function assertFirstThreeAttemptsRecorded(
 }
 
 test('evaluation runner: records one fixed 96-attempt run with original and usefulness prompts', (t) => {
-  const fx = fixture();
-  t.after(fx.dispose);
+  const fx = ownedFixture(t, fixture);
   const calls: string[][] = [];
   const progress: string[] = [];
   run(
@@ -388,17 +359,13 @@ test('evaluation runner: records one fixed 96-attempt run with original and usef
   assertFull96AttemptArtifacts(fx.output, execCalls);
 });
 
-test('evaluation runner: refuses to overwrite an existing output directory', () => {
-  const fx = fixture();
+test('evaluation runner: refuses to overwrite an existing output directory', (t) => {
+  const fx = ownedFixture(t, fixture);
   fs.mkdirSync(fx.output);
-  try {
-    assert.throws(() => {
-      run(
-        fx,
-        runnerForExec(() => ok(events())),
-      );
-    }, /EEXIST/);
-  } finally {
-    fx.dispose();
-  }
+  assert.throws(() => {
+    run(
+      fx,
+      runnerForExec(() => ok(events())),
+    );
+  }, /EEXIST/);
 });

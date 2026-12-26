@@ -7,7 +7,13 @@
 
 import { hasFlowArrow } from './syntax/arrows.ts';
 import { boxes } from './syntax/boxes.ts';
-import { fenceOpening, type FenceState, nextFenceLine, splitLines } from './syntax/fences.ts';
+import {
+  afterFenceLine,
+  fenceOpening,
+  type FenceState,
+  nextFenceLine,
+  splitLines,
+} from './syntax/fences.ts';
 
 const MIN_PROSE_WORD_CHARS = 5;
 const PROSE_TO_BOX_CHAR_RATIO = 3;
@@ -179,7 +185,7 @@ function parseFencedBlock(
   fence: FenceState,
 ): ParseStepResult {
   const close = nextFenceLine(lines, startIndex + 1, fence);
-  const nextIndex = close + 1;
+  const nextIndex = afterFenceLine(lines, close, fence);
   if (fence.tagged) return { nextIndex };
 
   const blockLines = lines.slice(startIndex + 1, close);

@@ -357,18 +357,15 @@ lands at the same visual column. Fences with a language tag (` ```ts `,
 ` ```bash `, ` ```mermaid `, ` ```text `) hold code or samples and are never
 rewritten.
 
-The linter and autofix find block boundaries the same way, like CommonMark
-does for backtick fences. A line that starts with three or more backticks
-opens a block, and a non-empty rest of that line (the info string) makes it a
-tagged block. An info string cannot contain a backtick, so ` ```npm ci``` ` in
-prose is inline code and opens nothing. Only a line made of backticks alone,
-at least as many as the opening run, closes the block. Every other line inside
-is content: a ` ```ts ` line inside a ` ````markdown ` block neither closes it nor
-starts a new one. `~~~` fences are not recognised. Any non-empty tag, such as
-` ```c++ `, ` ``` ts ` or ` ```ts title="a.ts" `, makes a tagged block, which the
-linter skips and `--fix` does not rewrite. A prose line that only starts with
-inline code, such as ` ```npm ci``` installs it. `, neither opens a block nor
-ends a diagram written without a fence.
+The linter and autofix share one fence model. Plain backtick and tilde fences
+hold diagrams; a non-empty info string makes a fence language-tagged and
+protects its contents. A backtick info string cannot contain a backtick, so
+` ```npm ci``` ` in prose is inline code and opens nothing. A closer must use
+the opening marker and at least the opening length. Quoted and list-marker
+fences are conservatively protected even without an info string; leaving an
+unclosed container ends that fence without swallowing the next outside block.
+The full-text rules L07 and L10 can still inspect tagged content. A prose line
+that starts with inline code does not end a standalone diagram.
 
 ### Valid
 
@@ -460,9 +457,10 @@ file does), wrap them in fences with the `text` language tag:
 ```
 ````
 
-The parser recognizes fenced code blocks but only lints blocks with no
-language tag or with diagram-relevant languages. Blocks tagged `text` are
-skipped.
+The diagram rules only lint untagged, non-container fenced blocks.
+Every non-empty language tag, including `text`, protects the block from
+diagram rules and autofix. L07 and L10 are full-text rules and may still
+report issues in tagged text.
 
 This is the recommended way to document "bad" examples without causing
 lint failures in your documentation files.

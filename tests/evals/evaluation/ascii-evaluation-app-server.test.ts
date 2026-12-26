@@ -12,7 +12,7 @@ import {
   discoverInstalledSkills,
   trustInstalledHooks,
 } from '../../../evals/runner/generation/evaluate-ascii.ts';
-import { isRecord } from '../../helpers/evals/ascii-fixture.ts';
+import { isRecord } from '../../helpers/assertions.ts';
 
 const DISCOVERY_SKILL = {
   name: 'feynman:feynman',

@@ -420,6 +420,8 @@ the input.
 - **WHEN** `feynman-lint -` receives Markdown on stdin
 - **THEN** it lints the input using the selected reporting format
 - **AND** `feynman-lint --fix -` exits with usage status 2
+- **AND** combining `-` with file paths exits with usage status 2 without checking any input
+- **AND** combining `--fix` with `--json`, `--strict` or `--explain` exits with usage status 2 without modifying any file
 
 #### Scenario: Token-cost explanation
 

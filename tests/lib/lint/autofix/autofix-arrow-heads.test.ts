@@ -7,14 +7,18 @@ import { test } from 'node:test';
 
 import { autofix } from '../../../../lib/lint/autofix.ts';
 
-test('Pattern A — arrow heads and connectors: keeps heads that share a column through different shaft lengths', () => {
-  for (const rows of [
-    ['Build  ───→ Test', 'Lint ─────→ Deploy'],
-    ['A    ---> B', 'CC -----> D'],
-  ]) {
+function assertUnchangedRows(groups: readonly (readonly string[])[]): void {
+  for (const rows of groups) {
     const text = rows.join('\n');
     assert.equal(autofix(text), text);
   }
+}
+
+test('Pattern A — arrow heads and connectors: keeps heads that share a column through different shaft lengths', () => {
+  assertUnchangedRows([
+    ['Build  ───→ Test', 'Lint ─────→ Deploy'],
+    ['A    ---> B', 'CC -----> D'],
+  ]);
 });
 
 test('Pattern A — arrow heads and connectors: brings a nearby row to heads aligned by shaft length', () => {
@@ -24,40 +28,31 @@ test('Pattern A — arrow heads and connectors: brings a nearby row to heads ali
 });
 
 test('Pattern A — arrow heads and connectors: never separates a box-drawing connector from the arrow it continues', () => {
-  for (const rows of [
+  assertUnchangedRows([
     ['root', '├──→ a', '├──→ b', '└──→ c'],
     ['  ├──→ a', '  ├─→ bb'],
     ['A ──┬──→ x', 'BB ─┴──→ y'],
     ['╰──→ a', '╰──→ bb'],
-  ]) {
-    const text = rows.join('\n');
-    assert.equal(autofix(text), text);
-  }
+  ]);
 });
 
 test('Pattern A — arrow heads and connectors: leaves an arrow that starts its row, and its indentation, unchanged', () => {
-  for (const rows of [
+  assertUnchangedRows([
     ['──→ a', '──→ b'],
     ['  ──→ a', '  ──→ b'],
     ['──→ a', '  ──→ b'],
     ['Client ──→ API', '       ──→ Cache'],
-  ]) {
-    const text = rows.join('\n');
-    assert.equal(autofix(text), text);
-  }
+  ]);
 });
 
 test('Pattern A — arrow heads and connectors: keeps the rows around a row it cannot move in their column', () => {
-  for (const rows of [
+  assertUnchangedRows([
     ['Build ──→ a', '      ──→ b', 'Go    ──→ c', 'Run   ──→ d'],
     ['Build ──→ a', '     ├──→ b', 'Go    ──→ c', 'Run   ──→ d'],
     ['Client    ──→ API', 'Server    ──→ DB', '          ──→ Cache'],
     ['Go    ──→ a', '└────→ b', 'Lint  ──→ c'],
     ['Go → t0', '└────→ t1', '漢字 → t2', '      --> t3'],
-  ]) {
-    const text = rows.join('\n');
-    assert.equal(autofix(text), text);
-  }
+  ]);
 });
 
 test('Pattern A — arrow heads and connectors: lines up the other rows with a row it cannot move', () => {
@@ -67,13 +62,10 @@ test('Pattern A — arrow heads and connectors: lines up the other rows with a r
 });
 
 test('Pattern A — arrow heads and connectors: leaves the group alone when the rows it cannot move leave no room', () => {
-  for (const rows of [
+  assertUnchangedRows([
     ['ab ──→ x', '├──→ y'],
     ['x ──→ b', '  ──→ a', '──→ c'],
-  ]) {
-    const text = rows.join('\n');
-    assert.equal(autofix(text), text);
-  }
+  ]);
 });
 
 test('Pattern A — arrow heads and connectors: keeps a left head written against the shaft part of the arrow', () => {

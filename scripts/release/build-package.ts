@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { errorFromUnknown, errorMessage } from '../lib/cleanup-error.ts';
+import { attemptCli, errorFromUnknown, errorMessage } from '../lib/cleanup-error.ts';
 import {
   commandDidFail,
   formatCommandFailure,
@@ -159,7 +159,15 @@ export function packageManifest(root: string): Record<string, unknown> {
   const bin = Object.fromEntries(
     entries.map(([name, value]) => [name, value.replace(/\.ts$/, '.js')]),
   );
-  return { ...parsed, bin, ...mainManifestFields(parsed.main) };
+  // npm pack runs prepare in staging, which has no Git checkout for Lefthook.
+  const scripts = isRecord(parsed.scripts)
+    ? {
+        scripts: Object.fromEntries(
+          Object.entries(parsed.scripts).filter(([key]) => key !== 'prepare'),
+        ),
+      }
+    : {};
+  return { ...parsed, ...scripts, bin, ...mainManifestFields(parsed.main) };
 }
 
 function rewriteTs(src: string, dest: string): void {
@@ -291,12 +299,7 @@ export function buildPackage(options: Readonly<BuildPackageOptions> = {}): strin
 }
 
 export function buildPackageMain(options: Readonly<BuildPackageOptions> = {}): void {
-  try {
-    buildPackage(options);
-  } catch (error) {
-    process.stderr.write(`${errorMessage(error)}\n`);
-    process.exitCode = 1;
-  }
+  if (!attemptCli(() => buildPackage(options))) process.exitCode = 1;
 }
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href)

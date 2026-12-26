@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
 import { gitFixtureEnvironment } from '../helpers/git-environment.ts';
+import { makeTempDir } from '../helpers/test-utils.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const WORKFLOW_PATH = path.join(ROOT, '.github', 'workflows', 'release.yml');
@@ -46,7 +46,7 @@ function git(cwd: string, args: readonly string[]): string {
 }
 
 function fixture(tag: 'none' | 'matching' | 'mismatch' | 'annotated'): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-release-source-'));
+  const root = makeTempDir('feynman-release-source-');
   git(root, ['init', '--initial-branch=main']);
   git(root, ['config', 'user.name', 'Feynman Test']);
   git(root, ['config', 'user.email', 'feynman-test@example.invalid']);
@@ -167,7 +167,7 @@ const RELEASE_NPM_VERSION_CASES = [
 ] as const;
 
 test('checks the bundled npm version before release', async (t) => {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-release-npm-'));
+  const bin = makeTempDir('feynman-release-npm-');
   t.after(() => {
     fs.rmSync(bin, { recursive: true, force: true });
   });
@@ -183,4 +183,17 @@ test('checks the bundled npm version before release', async (t) => {
       assert.equal(result.status, status, result.stderr);
     });
   }
+});
+
+test('registry smoke runs in a separate read-only job after publication', () => {
+  const publish = workflow.split(/^ {2}publish:$/mu)[1]?.split(/^ {2}[a-z-]+:$/mu)[0] ?? '';
+  const verify = workflow.split(/^ {2}verify-published:$/mu)[1] ?? '';
+  assert.doesNotMatch(publish, /npm run test:published/u);
+  assert.match(publish, /id-token: write/u);
+  assert.match(verify, /needs: \[build, publish\]/u);
+  assert.match(verify, /permissions:\s+contents: read/u);
+  assert.doesNotMatch(verify, /(?:contents|id-token): write/u);
+  assert.match(verify, /persist-credentials: false/u);
+  assert.match(verify, /PACKAGE_VERSION: \$\{\{ needs\.build\.outputs\.package_version \}\}/u);
+  assert.match(verify, /npm run test:published/u);
 });

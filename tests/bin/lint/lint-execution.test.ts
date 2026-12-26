@@ -51,7 +51,7 @@ test('lint rule execution failures: turns a full-text rule exception into a fail
   assert.ok(testDescriptor !== undefined && isTestFunction(originalTest));
   RegExp.prototype.test = new Proxy(originalTest, {
     apply(target, thisArg: unknown, args: [string]): boolean {
-      if (thisArg instanceof RegExp && thisArg.source === '^\\s*```+\\s*mermaid\\b') {
+      if (thisArg instanceof RegExp && thisArg.source === '^mermaid\\b') {
         throw new Error('injected full-text failure');
       }
       return Reflect.apply(target, thisArg, args);

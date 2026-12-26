@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 
-import { runDocsCheck } from '../../scripts/checks/docs.ts';
+import { docsResult } from '../helpers/docs-check.ts';
 
 const readmePath = path.resolve(import.meta.dirname, '..', '..', 'README.md');
 const readme = fs.readFileSync(readmePath, 'utf8');
@@ -13,13 +13,7 @@ function runWithReadme(t: TestContext, input: string) {
   t.mock.method(fs, 'readFileSync', (file: fs.PathOrFileDescriptor, ...args: unknown[]): unknown =>
     file === readmePath && args[0] === 'utf8' ? input : Reflect.apply(read, fs, [file, ...args]),
   );
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  const status = runDocsCheck(undefined, {
-    stdout: (text) => stdout.push(text),
-    stderr: (text) => stderr.push(text),
-  });
-  return { status, stdout, stderr };
+  return docsResult();
 }
 
 test('docs native install gate: passes the current README through the docs-check boundary', (t) => {

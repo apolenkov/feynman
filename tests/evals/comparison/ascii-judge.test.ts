@@ -1,19 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { outcome } from '../../../evals/runner/judge/core.ts';
+import { type ArmScore, outcome } from '../../../evals/runner/judge/core.ts';
 import { deterministicOrder, mentionsFeynmanSkill } from '../../../evals/runner/judge/packets.ts';
 
-const score = (
-  options: Partial<{
-    readonly facts: Readonly<Record<string, 'present' | 'missing' | 'wrong'>>;
-    readonly unsupportedAdditions: readonly string[];
-    readonly finalAnswerCorrect: boolean | null;
-    readonly instructionViolations: readonly string[];
-    readonly comprehension: 0 | 1 | 2;
-    readonly readability: 0 | 1 | 2;
-  }> = {},
-) => ({
+const score = (options: Partial<ArmScore> = {}) => ({
   facts: { F1: 'present' as const },
   unsupportedAdditions: [],
   finalAnswerCorrect: null,

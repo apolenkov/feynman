@@ -52,6 +52,11 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- `feynman-lint` refuses `-` together with file paths, and `--fix` together
+  with `--json`, `--strict` or `--explain`, with exit code 2.
+- `feynman-lint -` refuses input larger than 16 MiB.
+- Lint and autofix read `~~~` fences like backtick ones. Fences inside quotes
+  or right after a list marker are left as written, even without a language tag.
 - The inventory, function and module registers of the 2026-12-06 quality audit are now
   assets of the `media-v1` release. Revision 8e94146 is the last one that held
   them in the tree.

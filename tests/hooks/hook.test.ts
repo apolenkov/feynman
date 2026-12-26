@@ -3,13 +3,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
 import { readState } from '../../bin/adapters/state-store.ts';
 import { assertTagPairs, readRulesForIntensity } from '../../lib/state/index.ts';
-import { normalizeSpawnResult } from '../helpers/test-utils.ts';
+import { makeTempDir, normalizeSpawnResult } from '../helpers/test-utils.ts';
 
 const SESSION_HOOK_PATH = path.resolve(
   import.meta.dirname,
@@ -26,7 +25,7 @@ interface HookResult {
 }
 
 function makeTempHome(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-session-hook-test-'));
+  return makeTempDir('feynman-session-hook-test-');
 }
 
 function removeTempHome(dir: string): void {

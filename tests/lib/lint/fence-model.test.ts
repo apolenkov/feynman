@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 
 import { autofix } from '../../../lib/lint/autofix.ts';
-import { lint } from '../../../lib/lint/index.ts';
 import { parse } from '../../../lib/lint/parser.ts';
+import { ruleLinePairs } from '../../helpers/test-utils.ts';
 
 const block = fc.record({
   ticks: fc.integer({ min: 3, max: 5 }),
@@ -74,8 +74,7 @@ test('reads a longer fence to its own closing line', () => {
 
 test('numbers lines the same way for every line ending', () => {
   const rows = ['Prose right above.', '```', '┌──┐', '│ x│', '└──┘', '```', 'a', 'привetствие'];
-  const report = (text: string) =>
-    lint(text, { rules: ['L14', 'L10'] }).issues.map((issue) => [issue.rule, issue.line]);
+  const report = (text: string) => ruleLinePairs(text, ['L14', 'L10']);
   const expected = report(rows.join('\n'));
   assert.notDeepEqual(expected, []);
   for (const ending of ['\r\n', '\r'])
@@ -96,7 +95,7 @@ test('fixes a CRLF or CR file as LF and keeps its line ending', () => {
 
 test('reads a ```mermaid line inside another block as content (L07)', () => {
   const ascii = '\n```\n[A] --> [B]\n```\n';
-  const rules = (text: string) => lint(text, { rules: ['L07'] }).issues.map((issue) => issue.rule);
+  const rules = (text: string) => ruleLinePairs(text, ['L07']).map(([rule]) => rule);
   assert.deepEqual(rules('```mermaid\ngraph TD\n```\n' + ascii), ['L07']);
   assert.deepEqual(rules('````markdown\n```mermaid\ngraph TD\n```\n````\n' + ascii), []);
   // Many blocks before the mermaid one: the search walks them in a loop.
@@ -106,9 +105,7 @@ test('reads a ```mermaid line inside another block as content (L07)', () => {
 
 test('reads a prose line that starts with inline code as prose (L14)', () => {
   const report = (after: string) =>
-    lint(['```', '┌──┐', '│ x│', '└──┘', '```', after].join('\n'), { rules: ['L14'] }).issues.map(
-      (issue) => [issue.rule, issue.line],
-    );
+    ruleLinePairs(['```', '┌──┐', '│ x│', '└──┘', '```', after].join('\n'), ['L14']);
   assert.deepEqual(report('```npm ci``` runs it.'), [['L14', 5]]);
   assert.deepEqual(report('```npm ci``` runs it.'), report('It runs.'));
 });

@@ -1,7 +1,11 @@
 // Shared test fixtures, process helpers, and assertions to keep test suites concise.
 
 import assert from 'node:assert/strict';
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import {
+  spawnSync,
+  type SpawnSyncOptionsWithStringEncoding,
+  type SpawnSyncReturns,
+} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,12 +35,44 @@ export function makeTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
+export function ownedFixture<T extends { dispose: () => void }>(
+  t: TestContext,
+  create: () => T,
+): T {
+  const fixture = create();
+  t.after(fixture.dispose);
+  return fixture;
+}
+
+export function ownedTempDirectory(t: TestContext, prefix: string): string {
+  const root = makeTempDir(prefix);
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  return root;
+}
+
+export function ruleLinePairs(
+  markdown: string,
+  rules: readonly string[],
+): readonly (readonly [string, number])[] {
+  return lint(markdown, { rules }).issues.map((issue) => [issue.rule, issue.line] as const);
+}
+
 export function rmrf(dir: string): void {
   try {
     fs.rmSync(dir, { recursive: true, force: true });
   } catch {
     // Best-effort cleanup of a temporary directory.
   }
+}
+
+export function spawnText(
+  command: string,
+  args: readonly string[],
+  options: Omit<SpawnSyncOptionsWithStringEncoding, 'encoding'>,
+): SpawnSyncReturns<string> {
+  return spawnSync(command, args, { ...options, encoding: 'utf8' });
 }
 
 export function normalizeSpawnResult(

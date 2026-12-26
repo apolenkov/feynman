@@ -34,8 +34,9 @@ owns all state writes; skill instructions do not write state files directly.
 
 - A pull request requires one status check on GitHub, CodeQL `Analyze`; the
   maintainer runs `npm run ci` locally before merging.
-- The release workflow runs `npm run ci` on the supported Node.js baseline on
-  Ubuntu, in a job without write or publishing permission. It does not require
+- The release workflow runs `npm run ci` on Ubuntu with the exact Node.js
+  version in `.node-version`, in a job without write or publishing permission.
+  The separate CI workflow checks the supported Node.js 22 baseline. It does not require
   macOS; the maintainer runs that check by hand, see the [release guide](docs/release.md#github-publication).
 - `npm run audit` reports no moderate-or-higher vulnerabilities.
 - The GitHub tag matches `package.json` with a `v` prefix.

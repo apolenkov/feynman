@@ -23,7 +23,7 @@ function isSplitRunner(entry: string): boolean {
   return false;
 }
 
-function addLocalImports(file: string, modules: Set<string>): void {
+export function addLocalImports(file: string, modules: Set<string>): void {
   const { importedFiles } = ts.preProcessFile(fs.readFileSync(file, 'utf8'));
   for (const { fileName } of importedFiles) {
     if (fileName.startsWith('.')) modules.add(path.resolve(path.dirname(file), fileName));

@@ -1,6 +1,12 @@
 import { type Issue, issue } from '../lint-diagnostics.ts';
 import { boxes } from '../syntax/boxes.ts';
-import { fenceOpening, nextFenceLine, OUTSIDE_FENCE, splitLines } from '../syntax/fences.ts';
+import {
+  afterFenceLine,
+  fenceOpening,
+  nextFenceLine,
+  OUTSIDE_FENCE,
+  splitLines,
+} from '../syntax/fences.ts';
 
 // ---------------------------------------------------------------------------
 // L07 — No mermaid + ASCII mix
@@ -8,7 +14,7 @@ import { fenceOpening, nextFenceLine, OUTSIDE_FENCE, splitLines } from '../synta
 // This rule operates on fullText, not a single AST node.
 // ---------------------------------------------------------------------------
 const LINE_BREAK_CHARS = new Set(['\n', '\r', '\u2028', '\u2029']);
-const MERMAID_FENCE_RE = /^\s*```+\s*mermaid\b/i;
+const MERMAID_FENCE_RE = /^mermaid\b/iu;
 
 interface FlowFlags {
   readonly left: boolean;
@@ -51,7 +57,7 @@ function hasAsciiFlow(text: string): boolean {
 }
 
 function isMermaidFenceLine(line: string): boolean {
-  return MERMAID_FENCE_RE.test(line);
+  return MERMAID_FENCE_RE.test(fenceOpening(line)?.info ?? '');
 }
 
 // Index of the first line that opens a ```mermaid block, found with the shared
@@ -61,8 +67,9 @@ function mermaidFenceIndex(lines: readonly string[]): number {
   while (open < lines.length) {
     const line = lines[open] ?? '';
     if (isMermaidFenceLine(line)) return open;
-    const close = nextFenceLine(lines, open + 1, fenceOpening(line) ?? OUTSIDE_FENCE);
-    open = nextFenceLine(lines, close + 1, OUTSIDE_FENCE);
+    const fence = fenceOpening(line) ?? OUTSIDE_FENCE;
+    const close = nextFenceLine(lines, open + 1, fence);
+    open = nextFenceLine(lines, afterFenceLine(lines, close, fence), OUTSIDE_FENCE);
   }
   return -1;
 }
@@ -84,10 +91,10 @@ function textOutsideMermaidBlocks(lines: readonly string[]): string {
   while (open < lines.length) {
     chunks.push(lines.slice(from, open));
     const line = lines[open] ?? '';
-    const close = nextFenceLine(lines, open + 1, fenceOpening(line) ?? OUTSIDE_FENCE);
-    const end = Math.min(close, lines.length - 1);
-    chunks.push(mermaidBlockLines(lines, open, end));
-    from = end + 1;
+    const fence = fenceOpening(line) ?? OUTSIDE_FENCE;
+    const close = nextFenceLine(lines, open + 1, fence);
+    from = afterFenceLine(lines, close, fence);
+    chunks.push(mermaidBlockLines(lines, open, from - 1));
     open = nextFenceLine(lines, from, OUTSIDE_FENCE);
   }
   chunks.push(lines.slice(from));
@@ -97,8 +104,8 @@ function textOutsideMermaidBlocks(lines: readonly string[]): string {
 function checkNoMermaidMix(fullText: string): Issue[] {
   if (!fullText) return [];
   const lines = splitLines(fullText);
-  const mermaidIdx = mermaidFenceIndex(lines);
-  if (mermaidIdx === -1) return [];
+  const mermaidIndex = mermaidFenceIndex(lines);
+  if (mermaidIndex === -1) return [];
 
   const outsideMermaid = textOutsideMermaidBlocks(lines);
   const hasAscii =
@@ -107,7 +114,7 @@ function checkNoMermaidMix(fullText: string): Issue[] {
     hasAsciiFlow(outsideMermaid);
   if (!hasAscii) return [];
 
-  const mermaidLine = mermaidIdx + 1;
+  const mermaidLine = mermaidIndex + 1;
   return [
     issue({
       rule: 'L07',

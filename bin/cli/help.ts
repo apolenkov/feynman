@@ -146,6 +146,7 @@ ${c.bold('Options:')}
             .markdown files, every other file keeps its bytes; skips
             language-tagged fences
 
+Use stdin or file paths, never both. --fix cannot be combined with reporting options.
 Delegates to bin/feynman-lint.ts. See feynman-lint --help for full docs.
 
 Exit codes:

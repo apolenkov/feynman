@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -12,6 +10,7 @@ import { type EvaluationCommandRunner, runEvaluationCommand } from '../../evals/
 import { packageManifest, stageCompiled } from '../../scripts/release/build-package.ts';
 import { parseJsonObject } from '../helpers/assertions.ts';
 import { wrappedHookCommand, writeHookInstall } from '../helpers/evals/ascii-hook-install.ts';
+import { makeTempDir, spawnText } from '../helpers/test-utils.ts';
 
 const root = path.resolve(import.meta.dirname, '..', '..');
 
@@ -26,7 +25,7 @@ function stagePackage(scratch: string, packageRoot: string): void {
   const build = path.join(scratch, 'build');
   const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
   const args = [tsc, '--project', path.join(root, 'tsconfig.build.json'), '--outDir', build];
-  const compiled = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' });
+  const compiled = spawnText(process.execPath, args, { cwd: root });
   assert.equal(compiled.status, 0, compiled.stdout + compiled.stderr);
   stageCompiled(build, packageRoot);
   fs.cpSync(path.join(root, 'rules'), path.join(packageRoot, 'rules'), { recursive: true });
@@ -62,15 +61,14 @@ async function installWrapper(paths: HookPaths, runner: EvaluationCommandRunner)
 
 function runShellHook(command: string, environment: Readonly<NodeJS.ProcessEnv>) {
   const input = JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' });
-  return spawnSync('/bin/sh', ['-c', command], {
-    encoding: 'utf8',
+  return spawnText('/bin/sh', ['-c', command], {
     env: { ...environment },
     input,
   });
 }
 
 test('packaged hook capture: the adapter copy in the isolated home runs the installed hook', async () => {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman capture package-'));
+  const scratch = makeTempDir('feynman capture package-');
   try {
     const paths = hookPaths(scratch);
     stagePackage(scratch, paths.packageRoot);
@@ -97,7 +95,7 @@ test('packaged hook capture: the adapter copy in the isolated home runs the inst
 });
 
 test('packaged hook capture: a compound hook command is refused during setup', async () => {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-capture-compound-'));
+  const scratch = makeTempDir('feynman-capture-compound-');
   try {
     const paths = hookPaths(scratch);
     const { codexHome } = paths.home;
