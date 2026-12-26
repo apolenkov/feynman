@@ -13,6 +13,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The pre-push source guard accepts up-to-date pushes and deletions without checking local files. Mixed pushes still verify every outgoing commit.
 - `feynman-lint` writes complete JSON, GCC and explanation output when stdout
   is a pipe; before, the process could exit before the output drained (#19).
 - A failed read of the preferences file no longer resets it, so a disabled

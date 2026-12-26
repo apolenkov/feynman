@@ -41,7 +41,7 @@ A fence inside a quote or right after a list marker SHALL be protected like a la
 
 ### Requirement: the linter skips language-tagged blocks
 
-A non-empty rest of an opening line SHALL make the block language-tagged. The linter SHALL check plain blocks and skip tagged ones, whatever the tag looks like.
+A non-empty rest of an opening line SHALL make the block language-tagged. The linter SHALL check plain blocks except those inside quotes or directly after list markers. It SHALL skip tagged blocks whatever the tag looks like.
 
 #### Scenario: any non-empty tag
 

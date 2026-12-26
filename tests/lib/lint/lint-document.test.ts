@@ -218,6 +218,17 @@ test('L14 blank-line separation — unit tests: diagram with no diagram chars: n
   assert.equal(result.issues.filter((i) => i.rule === 'L14').length, 0);
 });
 
+test('L14 suggestions name the tilde fence used by the diagram', () => {
+  const result = lint('before\n~~~\n[A] → [B]\n~~~~\nafter');
+  assert.deepEqual(
+    result.issues.filter((issue) => issue.rule === 'L14').map((issue) => issue.suggestion),
+    [
+      'add a blank line before the opening ~~~ fence',
+      'add a blank line after the closing ~~~~ fence',
+    ],
+  );
+});
+
 test('L14 blank-line separation — unit tests: suggestion references the fence direction', () => {
   const md = 'prose before\n```\n[A] → [B]\n```\n\nprose after';
   const result = lint(md);

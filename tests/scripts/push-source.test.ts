@@ -10,7 +10,10 @@ import { makeTempDir, REPO_ROOT } from '../helpers/test-utils.ts';
 
 const CHECK = 'scripts/checks/push-source.ts';
 const LEFTHOOK = path.join(REPO_ROOT, 'node_modules', '.bin', 'lefthook');
-const ENVIRONMENT = gitFixtureEnvironment();
+const ENVIRONMENT = {
+  ...gitFixtureEnvironment(),
+  PATH: [path.dirname(LEFTHOOK), process.env.PATH].join(path.delimiter),
+};
 const SCRIPTS = [
   'format',
   'lint',
@@ -77,7 +80,7 @@ function refInput(sha: string): string {
   return `refs/heads/topic ${sha} refs/heads/topic ${'0'.repeat(sha.length)}\n`;
 }
 
-function runHook(root: string, sha: string): SpawnSyncReturns<string> {
+function runHook(root: string, sha: string, input = refInput(sha)): SpawnSyncReturns<string> {
   return spawnSync(
     LEFTHOOK,
     ['run', 'pre-push', 'origin', 'remote', '--no-auto-install', '--no-tty'],
@@ -85,7 +88,7 @@ function runHook(root: string, sha: string): SpawnSyncReturns<string> {
       cwd: root,
       env: ENVIRONMENT,
       encoding: 'utf8',
-      input: refInput(sha),
+      input,
     },
   );
 }
@@ -148,9 +151,90 @@ test('source guard accepts a clean SHA and rejects malformed evidence and staged
   const { root, sha } = fixture(t);
   withGitFixtureEnvironment(() => {
     assert.equal(verifyPushSource(root, refInput(sha)), sha);
-    assert.throws(() => verifyPushSource(root, ''), /Missing pre-push/u);
+    assert.equal(verifyPushSource(root, ''), undefined);
+    assert.throws(() => verifyPushSource(root, ' '), /Malformed pre-push/u);
+    assert.throws(() => verifyPushSource(root, refInput('bad')), /Invalid pre-push/u);
     write(root, 'sample.md', 'staged\n');
     git(root, 'add', 'sample.md');
     assert.throws(() => verifyPushSource(root, refInput(sha)), /Index differs/u);
   });
+});
+
+test('pre-push refuses a nonignored untracked file', (t) => {
+  const { root, sha } = fixture(t);
+  assert.equal(runHook(root, sha).status, 0);
+  write(root, 'untracked.md', 'untracked\n');
+  rejected(root, sha);
+});
+
+test('multi-ref pre-push checks every outgoing commit and refuses an unknown object', (t) => {
+  const { root, sha } = fixture(t);
+  write(root, 'sample.md', 'second\n');
+  const head = commit(root);
+  const secondRef = refInput(head).replaceAll('topic', 'other');
+  assert.equal(runHook(root, head, refInput(head) + secondRef).status, 0);
+  for (const wrong of [sha, 'f'.repeat(head.length)]) {
+    const input = refInput(head) + refInput(wrong).replaceAll('topic', 'other');
+    assert.notEqual(runHook(root, head, input).status, 0);
+  }
+});
+
+test('pre-push refuses a replacement object that changes the outgoing tree', (t) => {
+  const { root, sha } = fixture(t);
+  write(root, 'sample.md', 'replacement\n');
+  const replacement = commit(root);
+  git(root, 'replace', sha, replacement);
+  git(root, 'checkout', '--detach', sha);
+  assert.equal(git(root, 'status', '--porcelain'), '');
+  assert.equal(fs.readFileSync(path.join(root, 'sample.md'), 'utf8'), 'replacement\n');
+  rejected(root, sha);
+});
+
+function published(t: TestContext): { root: string; remote: string; sha: string } {
+  const { root, sha } = fixture(t);
+  const remote = makeTempDir('feynman-bare-');
+  t.after(() => {
+    fs.rmSync(remote, { recursive: true, force: true });
+  });
+  git(remote, 'init', '--bare', '-q');
+  execFileSync(LEFTHOOK, ['install', 'pre-push'], { cwd: root, env: ENVIRONMENT });
+  git(root, 'push', remote, 'HEAD:refs/heads/topic');
+  assert.equal(git(remote, 'rev-parse', 'refs/heads/topic'), sha);
+  return { root, remote, sha };
+}
+
+function stageChange(root: string): void {
+  write(root, 'sample.md', 'staged change\n');
+  git(root, 'add', 'sample.md');
+}
+
+test('a real up-to-date push succeeds with a dirty index', (t) => {
+  const { root, remote } = published(t);
+  stageChange(root);
+  git(root, 'push', remote, 'HEAD:refs/heads/topic');
+});
+
+test('a real deletion skips the index only when no commit is sent', (t) => {
+  const { root, remote, sha } = published(t);
+  stageChange(root);
+  const deletion = ':refs/heads/topic';
+  const mixed = spawnSync('git', ['push', remote, deletion, 'HEAD:refs/heads/new'], {
+    cwd: root,
+    env: ENVIRONMENT,
+    encoding: 'utf8',
+  });
+  assert.notEqual(mixed.status, 0);
+  assert.match(mixed.stdout + mixed.stderr, /Push source rejected: Index differs/u);
+  assert.equal(git(remote, 'rev-parse', 'refs/heads/topic'), sha);
+  git(root, 'push', remote, deletion);
+  assert.equal(git(remote, 'for-each-ref'), '');
+});
+
+test('a real mixed push updates both refs when the checkout matches', (t) => {
+  const { root, remote, sha } = published(t);
+  git(root, 'push', remote, ':refs/heads/topic', 'HEAD:refs/heads/new');
+  assert.equal(
+    git(remote, 'for-each-ref', '--format=%(refname) %(objectname)'),
+    `refs/heads/new ${sha}`,
+  );
 });

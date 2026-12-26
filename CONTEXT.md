@@ -43,7 +43,7 @@ Primary Visual.
 It checks layout and economy; it is distinct from the assistant-facing
 Triggers in the Contract.
 
-**Fenced block** — the lines between a backtick fence and its closing fence.
-A plain block has nothing after the opening backticks and may hold a Visual,
+**Fenced block** — the lines between matching backtick or tilde fences.
+A plain block has nothing after the opening fence and may hold a Visual,
 which Lint rules check. A tagged block has an info string (`ts`, `text`,
 `mermaid`) and holds code or another format; lint and autofix leave it alone.
