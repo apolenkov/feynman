@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -27,9 +27,13 @@ test('staged scan blocks colored findings and Git warnings', () => {
     return result.stdout + result.stderr;
   };
   try {
-    copyFileSync(join(root, 'lefthook.yml'), join(cwd, 'lefthook.yml'));
+    installHook(cwd);
     git('init', '-q');
     const file = join(cwd, 'example.txt');
+    const { text, values } = sample();
+    writeFileSync(file, text);
+    git('add', '.');
+    verifySafe(scan(1), values);
     const marker = ['gh', 'p_', randomBytes(bytes).toString('hex')].join('');
     writeFileSync(file, `sample=${marker}\n`);
     git('add', '.');
@@ -49,3 +53,32 @@ test('staged scan blocks colored findings and Git warnings', () => {
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+const PASSWORD_BYTES = 6;
+const BODY_BYTES = 64;
+const TOKEN_BYTES = 18;
+const sample = () => {
+  const password = randomBytes(PASSWORD_BYTES).toString('hex');
+  const token = ['gh', 'p_', randomBytes(TOKEN_BYTES).toString('hex')].join('');
+  const body = randomBytes(BODY_BYTES).toString('base64');
+  const label = ['PRIVATE', 'KEY'].join(' ');
+  const text = [
+    `curl -u "user:${password}" -H "Authorization: Bearer ${token}"`,
+    `login ${password} -----BEGIN ${label}-----`,
+    body,
+    `-----END ${label}-----`,
+  ].join('\n');
+  return { text, values: [password, token, body] };
+};
+function verifySafe(output: string, values: readonly string[]): void {
+  for (const value of values) assert.ok(!output.includes(value), 'unexpected adjacent value');
+  assert.ok(!/\b(?:Finding|Match|Secret):/u.test(output), 'unexpected context');
+  assert.ok(output.includes('RuleID') && output.includes('private-key'));
+  assert.ok(/Line:\s*1\b/u.test(output));
+}
+
+function installHook(cwd: string): void {
+  mkdirSync(join(cwd, 'scripts/checks'), { recursive: true });
+  for (const file of ['lefthook.yml', 'scripts/checks/scan-secrets.ts'])
+    copyFileSync(join(root, file), join(cwd, file));
+}
