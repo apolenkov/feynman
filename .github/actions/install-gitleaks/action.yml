@@ -1,0 +1,30 @@
+name: Install Gitleaks
+description: Verify the pinned Gitleaks archive before putting the binary on PATH.
+runs:
+  using: composite
+  steps:
+    - name: Verify and install Gitleaks 8.30.1
+      shell: bash
+      run: |
+        set -euo pipefail
+        version=8.30.1
+        # https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64)
+            platform=linux_x64
+            digest=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
+          macOS-ARM64)
+            platform=darwin_arm64
+            digest=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5 ;;
+          macOS-X64)
+            platform=darwin_x64
+            digest=dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709 ;;
+          *) echo "Unsupported runner: $RUNNER_OS-$RUNNER_ARCH" >&2; exit 1 ;;
+        esac
+        directory="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXXXX")"
+        archive="$directory/gitleaks.tar.gz"
+        curl --fail --location --silent --show-error --output "$archive" \
+          "https://github.com/gitleaks/gitleaks/releases/download/v$version/gitleaks_${version}_${platform}.tar.gz"
+        echo "$digest  $archive" | shasum -a 256 --check
+        tar -xzf "$archive" -C "$directory" gitleaks
+        echo "$directory" >> "$GITHUB_PATH"

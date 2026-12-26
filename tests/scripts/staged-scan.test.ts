@@ -82,3 +82,57 @@ function installHook(cwd: string): void {
   for (const file of ['lefthook.yml', 'scripts/checks/scan-secrets.ts'])
     copyFileSync(join(root, file), join(cwd, file));
 }
+
+// Exercise the actual CLI boundary, including env's exit code when PATH is empty.
+const failures = [
+  ['not installed', '', /Gitleaks is not installed.*CONTRIBUTING\.md/u],
+  ['broken config', 'config', /Gitleaks failed.*exit [1-9]\d{0,2}.*\.gitleaks\.toml/u],
+  ['signal', 'kill -TERM $$', /SIGTERM.*\.gitleaks\.toml/u],
+  ['empty findings', "echo '[]'; exit 126", /exit 126.*\.gitleaks\.toml/u],
+  ['invalid JSON', 'echo invalid', /Invalid Gitleaks report.*exit 0.*\.gitleaks\.toml/u],
+  ['non-array', "echo '{}'", /Invalid Gitleaks report.*exit 0.*\.gitleaks\.toml/u],
+  [
+    'large report',
+    `printf '[{"RuleID":"sample","StartLine":7,"Match":"%1100000s"}]' x; exit 1`,
+    /RuleID: "sample" Line: 7/u,
+  ],
+  ['buffer overflow', "printf '%67108865s' x", /Gitleaks report is too large.*64 MiB/u],
+] as const;
+
+const executableMode = 0o755;
+function failureOutput(cwd: string, command: string): string {
+  const config = command === 'config';
+  if (config) writeFileSync(join(cwd, '.gitleaks.toml'), 'rules = [raw-diagnostic');
+  else if (command !== '')
+    writeFileSync(join(cwd, 'gitleaks'), `#!/bin/sh\necho raw-diagnostic >&2\n${command}\n`, {
+      mode: executableMode,
+    });
+  const args = config
+    ? ['stdin', '--config', '.gitleaks.toml']
+    : ['git', '--pre-commit', '--staged'];
+  const result = spawnSync(
+    process.execPath,
+    [join(root, 'scripts/checks/scan-secrets.ts'), 'staged', ...args],
+    {
+      cwd,
+      encoding: 'utf8',
+      input: '',
+      env: config ? process.env : { ...process.env, PATH: cwd },
+    },
+  );
+  assert.equal(result.signal, null);
+  assert.ok(result.status !== null && result.status !== 0, 'scan must reject the commit');
+  return result.stdout + result.stderr;
+}
+for (const [name, command, reason] of failures) {
+  test(`scan explains ${name}`, () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'scan-failure-'));
+    try {
+      const output = failureOutput(cwd, command);
+      assert.ok(!output.includes('raw-diagnostic'));
+      assert.ok(reason.test(output), 'missing safe failure reason');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+}

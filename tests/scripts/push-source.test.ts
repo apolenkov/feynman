@@ -51,7 +51,11 @@ function commit(root: string): string {
   return git(root, 'rev-parse', 'HEAD');
 }
 
-function fixture(t: TestContext, lastCheck = 'node -e "0"'): { root: string; sha: string } {
+function fixture(
+  t: TestContext,
+  lastCheck = 'node -e "0"',
+  trace = false,
+): { root: string; sha: string } {
   const root = makeTempDir('feynman-push-source-');
   t.after(() => {
     fs.rmSync(root, { recursive: true, force: true });
@@ -68,7 +72,9 @@ function fixture(t: TestContext, lastCheck = 'node -e "0"'): { root: string; sha
     'package.json',
     JSON.stringify({
       scripts: {
-        ...Object.fromEntries(SCRIPTS.map((name) => [name, 'node -e "0"'])),
+        ...Object.fromEntries(
+          SCRIPTS.map((name) => [name, trace ? `echo ${name} >> .git/checks` : 'node -e "0"']),
+        ),
         'test:native': lastCheck,
       },
     }),
@@ -190,8 +196,8 @@ test('pre-push refuses a replacement object that changes the outgoing tree', (t)
   rejected(root, sha);
 });
 
-function published(t: TestContext): { root: string; remote: string; sha: string } {
-  const { root, sha } = fixture(t);
+function published(t: TestContext, trace = false): { root: string; remote: string; sha: string } {
+  const { root, sha } = fixture(t, trace ? 'echo test:native >> .git/checks' : undefined, trace);
   const remote = makeTempDir('feynman-bare-');
   t.after(() => {
     fs.rmSync(remote, { recursive: true, force: true });
@@ -236,8 +242,11 @@ test('a real deletion skips the index only when no commit is sent', (t) => {
 });
 
 test('a real mixed push updates both refs when the checkout matches', (t) => {
-  const { root, remote, sha } = published(t);
+  const { root, remote, sha } = published(t, true);
+  write(root, '.git/checks', '');
   git(root, 'push', remote, ':refs/heads/topic', 'HEAD:refs/heads/new');
+  const checks = fs.readFileSync(path.join(root, '.git/checks'), 'utf8').trim().split(/\s+/u);
+  assert.deepEqual(checks, [...SCRIPTS, 'test:native']);
   assert.equal(
     git(remote, 'for-each-ref', '--format=%(refname) %(objectname)'),
     `refs/heads/new ${sha}`,
