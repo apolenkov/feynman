@@ -5,7 +5,7 @@ unclosed boxes, bad trees, mixed arrows and frame-width mismatches with line
 and column, so broken diagrams surface before review. `--fix` straightens borders,
 arrows and junctions and simplifies over-framed blocks.
 
-![a text diagram with a crooked right border, that border pointed out, the same table straightened in one step, and the clean diagram in a document page](docs/gif/overview.gif)
+![Feynman finds the crooked right border of a release-status diagram, fixes it in one step, and shows the aligned table in Markdown.](docs/gif/overview.gif)
 
 <p align="center">
   <picture>

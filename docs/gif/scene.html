@@ -1,42 +1,34 @@
 <!doctype html>
 <!--
-  Source scene for overview.gif (README top animation). Story in four beats,
-  each answering "what does the reader get", never "how the program works":
-  1 a text diagram with a visibly broken right border; 2 the broken border
-  highlighted with a plain-words note; 3 the same diagram before and after one
-  repair step (both diagrams are the verbatim output of fixing a real file:
-  the broken one is what was written, the straight one is what the repair
-  wrote back); 4 the repaired diagram sitting in a document page, easy to
-  read. Layout: 960x540, dark #0b1220, every text block >= 24 px, titles
-  >= 44 px, nothing within 16 px of the edge.
+  Source for overview.gif. Four 3250 ms beats: a broken ASCII frame, a
+  highlighted diagnosis, the real CLI repair result, and the readable
+  Markdown diagram. The broken and repaired diagrams are the exact contents
+  of one synthetic, untagged Markdown fence before and after feynman lint --fix.
 
-  Deterministic: window.seek(k) renders beat k (0..3) with no animation.
-  Capture with one own session, one reload per beat:
+  960x540 source; diagram text 44 px (16.5 px at 360 px), supporting text
+  >= 40 px (15 px at 360 px). No external fonts, assets, or motion within beats.
+  Capture deterministically:
     agent-browser --session gif-feynman4 set viewport 960 540
-    agent-browser --session gif-feynman4 open "file://$PWD/docs/gif/scene.html?k=K"   # each K in 0..3
-    agent-browser --session gif-feynman4 screenshot /tmp/feynman-gif/frame-N.png     # N = K + 1
-  Stitch with Pillow, four frames of 3250 ms, 13.0 s in total:
-    python3: Image.open(frame-N.png).convert("RGB").convert("P",
-      palette=Image.ADAPTIVE, colors=255) for N in 1..4, then
-      frames[0].save("overview.gif", save_all=True, append_images=frames[1:],
-      duration=[3250] * 4, loop=0, optimize=True)
-  Open with ?auto to auto-play, for humans reading the file. Keep the frames
-  out of the tree; docs/gif/ holds only scene.html and overview.gif.
+    agent-browser --session gif-feynman4 open "file://$PWD/docs/gif/scene.html?k=K"
+    agent-browser --session gif-feynman4 screenshot /tmp/feynman-gif/frame-N.png
+  K = 0..3, N = K + 1. Stitch the four RGB screenshots with Pillow adaptive
+  palette (255 colors), duration=[3250] * 4, loop=0, optimize=True.
+  The 360 px contact sheet and source frames stay outside the repository.
+  Open ?auto for a live preview.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>feynman overview scene</title>
+    <title>Feynman overview scene</title>
     <style>
       :root {
         --bg: #0b1220;
         --panel: #131c2e;
-        --line: #24334d;
+        --line: #34425b;
         --ink: #eef3fb;
-        --dim: #9db0cc;
-        --accent: #6ea8fe;
-        --red: #ff6b6b;
-        --green: #4ade80;
+        --accent: #8ab6ff;
+        --red: #ff8585;
+        --green: #73ed9d;
       }
       * {
         margin: 0;
@@ -52,190 +44,86 @@
       body {
         background: var(--bg);
         color: var(--ink);
-        font: 24px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
-        -webkit-font-smoothing: antialiased;
-      }
-      .mono {
-        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font: 40px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
       }
       section {
         position: absolute;
         inset: 0;
-        padding: 30px 30px 44px;
+        padding: 30px 36px 50px;
         display: none;
         flex-direction: column;
+        gap: 20px;
       }
       section.live {
         display: flex;
       }
       h2 {
-        font-size: 52px;
+        font-size: 60px;
         line-height: 1.12;
-        font-weight: 800;
         letter-spacing: -1px;
+        font-weight: 800;
       }
       .hl {
         color: var(--accent);
       }
-      .stage {
+      .board {
+        width: 100%;
         flex: 1;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        min-height: 0;
-      }
-      .board {
-        position: relative;
-        display: inline-block;
-        align-self: center;
+        align-items: center;
         background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 26px 30px;
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        padding: 16px 22px;
       }
       .board pre {
         font-family: ui-monospace, "SF Mono", Menlo, monospace;
-        font-size: 28px;
-        line-height: 1.5;
+        font-size: 44px;
+        line-height: 1.17;
         white-space: pre;
-      }
-      .board.sm pre {
-        font-size: 24px;
-        line-height: 1.35;
       }
       .bad {
         color: var(--red);
         font-weight: 700;
-        text-shadow: 0 0 14px rgba(255, 107, 107, 0.55);
       }
-      .hint {
-        position: absolute;
-        top: 46px;
-        left: calc(100% + 34px);
-        width: 250px;
-        border: 2px solid var(--red);
-        border-radius: 12px;
-        background: rgba(255, 107, 107, 0.08);
-        padding: 12px 16px;
-        font-size: 26px;
-        line-height: 1.25;
+      .good {
+        color: var(--green);
         font-weight: 700;
-        color: #ffd7d7;
       }
-      .hint::before {
-        content: "←";
-        position: absolute;
-        left: -40px;
-        top: 6px;
-        font-size: 34px;
-        color: var(--red);
-      }
-      #b1 .board {
-        margin-right: 284px;
-        align-self: flex-end;
-      }
-      #b2 h2 {
-        font-size: 44px;
-        margin-bottom: 14px;
-      }
-      #b2 .step {
-        width: 640px;
-        padding: 8px 24px;
-      }
-      #b2 .step pre {
-        line-height: 1.25;
-      }
-      #b2 .down {
-        font-size: 28px;
-      }
-      .page pre {
-        margin: 10px 0;
-      }
-      .rows {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        align-items: center;
-      }
-      .step {
-        display: flex;
-        align-items: center;
-        gap: 24px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 14px 26px;
-      }
-      .step.good {
-        border-color: rgba(74, 222, 128, 0.6);
-      }
-      .step pre {
-        font-family: ui-monospace, "SF Mono", Menlo, monospace;
-        font-size: 24px;
-        line-height: 1.3;
-        white-space: pre;
-      }
-      .tag {
-        font-size: 24px;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        width: 120px;
-        flex: none;
-      }
-      .tag.red {
-        color: var(--red);
-      }
-      .tag.green {
-        color: var(--green);
-      }
-      .down {
-        align-self: center;
+      .caption {
+        min-height: 48px;
         font-size: 40px;
-        line-height: 1;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .caption.bad {
+        color: var(--red);
+      }
+      .caption.good {
         color: var(--green);
-        font-weight: 800;
       }
-      .page {
-        align-self: center;
-        width: 660px;
-        background: #faf7ee;
-        border-radius: 14px;
-        padding: 30px 36px;
-        color: #22291f;
-        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-      }
-      .page h3 {
-        font-size: 30px;
-        font-weight: 800;
-        margin-bottom: 8px;
-        color: #182016;
-      }
-      .page p {
-        font-size: 24px;
-        line-height: 1.35;
-        color: #4a5344;
-      }
-      .page pre {
-        font-family: ui-monospace, "SF Mono", Menlo, monospace;
-        font-size: 24px;
-        line-height: 1.35;
-        white-space: pre;
-        margin: 14px 0;
+      .paper {
+        background: #f7f5ee;
         color: #1d2430;
+        align-items: flex-start;
+        padding-left: 54px;
+      }
+      .paper pre {
+        align-self: center;
       }
       footer {
         position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 18px;
+        inset: auto 0 17px;
         display: flex;
         justify-content: center;
-        gap: 12px;
+        gap: 14px;
       }
       footer i {
-        width: 10px;
-        height: 10px;
+        width: 12px;
+        height: 12px;
         border-radius: 50%;
         background: var(--line);
       }
@@ -245,81 +133,59 @@
     </style>
   </head>
   <body>
-    <!-- Beat 0: the problem a reader sees, before any tool. -->
     <section id="b0">
-      <h2>Text diagrams <span class="hl">break easily</span></h2>
-      <div class="stage">
-        <div class="board">
-          <pre>
-┌─ Release ────────────┐
-│ deploy │ done │ Tue        │
-│ review │ wait │ Fri │
-│ docs   │ ok   │ Wed      │
-└────────────────────────┘</pre>
-        </div>
+      <h2>Text diagrams <span class="hl">break</span></h2>
+      <div class="board">
+        <pre>
+┌─ Release ─────┐
+│ Build  │ OK      │
+│ Tests  │ OK │
+│ Deploy │ Wait    │
+└───────────────────┘</pre>
       </div>
+      <p class="caption">A crooked frame is hard to read.</p>
     </section>
 
-    <!-- Beat 1: the same diagram, the crooked border called out in plain words. -->
     <section id="b1">
-      <h2><span class="hl">Feynman</span> shows you where</h2>
-      <div class="stage">
-        <div class="board">
-          <div class="hint">this border is off</div>
-          <pre>
-┌─ Release ────────────<span class="bad">┐</span>
-│ deploy │ done │ Tue        <span class="bad">│</span>
-│ review │ wait │ Fri <span class="bad">│</span>
-│ docs   │ ok   │ Wed      <span class="bad">│</span>
-└────────────────────────<span class="bad">┘</span></pre>
-        </div>
+      <h2><span class="hl">Feynman</span> finds the error</h2>
+      <div class="board">
+        <pre>
+┌─ Release ─────<span class="bad">┐</span>
+│ Build  │ OK      <span class="bad">│</span>
+│ Tests  │ OK <span class="bad">│</span>
+│ Deploy │ Wait    <span class="bad">│</span>
+└───────────────────<span class="bad">┘</span></pre>
       </div>
+      <p class="caption bad">Right edge is out of line.</p>
     </section>
 
-    <!-- Beat 2: before/after are the verbatim contents of one real file fixed once. -->
     <section id="b2">
-      <h2>One step makes it <span class="hl">straight</span></h2>
-      <div class="stage rows">
-        <div class="step">
-          <span class="tag red">before</span>
-          <pre>
-┌─ Release ────────────┐
-│ deploy │ done │ Tue        │
-│ review │ wait │ Fri │
-│ docs   │ ok   │ Wed      │
-└────────────────────────┘</pre>
-        </div>
-        <div class="down">↓</div>
-        <div class="step good">
-          <span class="tag green">after</span>
-          <pre>
-┌─ Release ────────────┐
-│ deploy │ done │ Tue  │
-│ review │ wait │ Fri  │
-│ docs   │ ok   │ Wed  │
-└──────────────────────┘</pre>
-        </div>
+      <h2>Fix it in <span class="hl">one step</span></h2>
+      <div class="board">
+        <pre>
+┌─ Release ─────<span class="good">┐</span>
+│ Build  │ OK   <span class="good">│</span>
+│ Tests  │ OK   <span class="good">│</span>
+│ Deploy │ Wait <span class="good">│</span>
+└───────────────<span class="good">┘</span></pre>
       </div>
+      <p class="caption good">feynman lint --fix</p>
     </section>
 
-    <!-- Beat 3: the payoff for a reader: the fixed diagram in the document. -->
     <section id="b3">
-      <h2>Readers get a <span class="hl">clear picture</span></h2>
-      <div class="stage">
-        <div class="page">
-          <h3>Release Board</h3>
-          <p>This week's release, at a glance:</p>
-          <pre>
-┌─ Release ────────────┐
-│ deploy │ done │ Tue  │
-│ review │ wait │ Fri  │
-│ docs   │ ok   │ Wed  │
-└──────────────────────┘</pre>
-        </div>
+      <h2>Clear in <span class="hl">Markdown</span></h2>
+      <div class="board paper" aria-label="Release status document">
+        <pre>
+┌─ Release ─────┐
+│ Build  │ OK   │
+│ Tests  │ OK   │
+│ Deploy │ Wait │
+└───────────────┘</pre>
       </div>
+      <p class="caption">Easy for everyone to read.</p>
     </section>
 
-    <footer id="dots"><i></i><i></i><i></i><i></i></footer>
+    <footer id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></footer>
     <script>
       window.FRAME_COUNT = 4;
       window.seek = (k) => {
