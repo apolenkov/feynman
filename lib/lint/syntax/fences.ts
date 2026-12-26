@@ -47,7 +47,7 @@ function indentLevels(prefix: string): readonly string[] {
     .map((part, depth) => (depth > 0 && part.startsWith(' ') ? part.slice(1) : part));
 }
 
-function containerLine(line: string): ContainerLine {
+export function containerLine(line: string): ContainerLine {
   const markers = CONTAINER_MARKERS.exec(line)?.[0] ?? '';
   const rest = line.slice(markers.length);
   const whitespace = /^[ \t]*/u.exec(rest)?.[0] ?? '';
@@ -64,8 +64,9 @@ const HTML_BLOCK_TAGS = new Set(
   ).split(' '),
 );
 
-export function opensHtmlBlock(line: string): boolean {
-  const text = containerLine(line).text;
+export function opensHtmlBlock(text: string): boolean {
+  // A complete tag on its own line can also start a type 7 HTML block.
+  if (/^<\/?[a-z][a-z0-9-]*(?:[ \t]+[^<>]*)?\/?>$/iu.test(text)) return true;
   if (/^<(?:!--|(?:script|style|pre|textarea)(?=[ \t>]|$)|\?|![a-z]|!\[CDATA\[)/iu.test(text))
     return true;
   const tag = /^<\/?([a-z][a-z0-9-]*)(?=[ \t]|\/?>|$)/iu.exec(text)?.[1];

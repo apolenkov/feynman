@@ -89,6 +89,29 @@ const HTML_REASON = /html|tag/iu;
 const HEADING_REASON = /heading/iu;
 const THEMATIC_REASON = /thematic|horizontal rule/iu;
 const DANGEROUS_FRAMES = [
+  { name: 'mixed spacing', rows: ['> * **', 'text'], reason: THEMATIC_REASON },
+  { name: 'quoted spaced rule', rows: ['> * * *', 'text'], reason: THEMATIC_REASON },
+  { name: 'nested HTML', rows: ['> 1. - <h1>', 'text'], reason: HTML_REASON },
+  { name: 'closing tag', rows: ['</div>', 'text'], reason: HTML_REASON },
+  { name: 'self closing tag', rows: ['<hr/>', 'text'], reason: HTML_REASON },
+  { name: 'quoted reference', rows: ['> [id]:', '> https://example.com'], reason: /definition/iu },
+  { name: 'arrow heading', rows: ['# Flow', 'client → api'], reason: HEADING_REASON },
+  { name: 'single heading', rows: ['# Title'], reason: HEADING_REASON },
+  {
+    name: 'status heading',
+    rows: ['# Tests', 'unit ✓ pass', 'deploy → prod'],
+    reason: HEADING_REASON,
+  },
+  { name: 'quoted heading', rows: ['> # Quote'], reason: HEADING_REASON },
+  { name: 'nested heading', rows: ['> 1. - > # Quote'], reason: HEADING_REASON },
+  { name: 'arrow break', rows: ['a → b', '***', 'b → c'], reason: THEMATIC_REASON },
+  { name: 'Setext heading', rows: ['Title', '=====', 'text'], reason: HEADING_REASON },
+  { name: 'short underline', rows: ['Title', '--'], reason: HEADING_REASON },
+  { name: 'reference', rows: ['[id]: https://example.com', 'text'], reason: /definition/iu },
+  { name: 'pipe table', rows: ['a | b', '--- | ---'], reason: /table/iu },
+  { name: 'custom tag', rows: ['<my-tag>', 'text'], reason: HTML_REASON },
+  { name: 'inline tag alone', rows: ['<span>', 'text'], reason: HTML_REASON },
+  { name: 'image tag', rows: ['<img src="x">', 'text'], reason: HTML_REASON },
   { name: 'div', rows: ['<div>', 'hello', '</div>'], reason: HTML_REASON },
   { name: 'details', rows: ['<details>', 'hello', '</details>'], reason: HTML_REASON },
   { name: 'table', rows: ['<table>', 'hello', '</table>'], reason: HTML_REASON },
@@ -165,3 +188,39 @@ for (const { name, input, output } of SAFE_FRAMES) {
     assert.equal(fs.readFileSync(target, 'utf8'), output);
   });
 }
+
+for (const prefix of ['- outer\n  - inner\n', '10. item\n']) {
+  for (const row of ['# Install', '---']) {
+    it(`protects ${row} under ${prefix.trim()}`, (t) => {
+      const { write, fix } = fixFixture(t);
+      const original = prefix + literalFrame([row, 'client → api'], '    ');
+      const target = write('diagram.md', original);
+      assertRefused(fix(target), target, {
+        original,
+        frameLine: prefix.split('\n').length,
+        reason: row === '---' ? THEMATIC_REASON : HEADING_REASON,
+      });
+    });
+  }
+}
+
+for (const [title, first] of [
+  ['Plan', '==='],
+  ['# Plan', 'hello'],
+] as const) {
+  it(`protects a heading from the top border ${title} with CRLF`, (t) => {
+    const { write, fix } = fixFixture(t);
+    const original = literalFrame([first, 'world'])
+      .replace(/^┌.*┐/u, `┌─ ${title} ─┐`)
+      .replaceAll('\n', '\r\n');
+    const target = write('diagram.md', original);
+    assertRefused(fix(target), target, { original, frameLine: 1, reason: HEADING_REASON });
+  });
+}
+
+it('locates a table whose delimiter follows the frame', (t) => {
+  const { write, fix } = fixFixture(t);
+  const original = literalFrame(['hello', 'a | b']) + '--- | ---\n';
+  const target = write('diagram.md', original);
+  assertRefused(fix(target), target, { original, frameLine: 1, reason: /table/iu });
+});
