@@ -1,6 +1,5 @@
 // Codex CLI contract tests. Every command runs against an isolated HOME.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -12,7 +11,7 @@ import {
   assertUnknownArray,
   parseJsonObject,
 } from '../helpers/assertions.ts';
-import { makeTempDir, REPO_ROOT as ROOT } from '../helpers/test-utils.ts';
+import { makeTempDir, REPO_ROOT as ROOT, spawnText } from '../helpers/test-utils.ts';
 
 const CLI = path.join(ROOT, 'bin', 'feynman.ts');
 
@@ -20,9 +19,8 @@ function tempHome(): string {
   return makeTempDir('feynman-cli-');
 }
 function run(home: string, args: string[], entrypoint = CLI) {
-  const result = spawnSync(process.execPath, [entrypoint, ...args], {
+  const result = spawnText(process.execPath, [entrypoint, ...args], {
     cwd: ROOT,
-    encoding: 'utf8',
     env: { ...process.env, HOME: home, NO_COLOR: '1' },
   });
   return { status: result.status ?? 1, stdout: result.stdout || '', stderr: result.stderr || '' };
@@ -73,10 +71,9 @@ function expectedSessionCommand(home: string, hook: string): string {
 }
 
 function runQuotedHookCommand(command: string, cwd: string, home: string) {
-  return spawnSync('sh', ['-c', command], {
+  return spawnText('sh', ['-c', command], {
     cwd,
     input: '{"session_id":"quoted-path"}',
-    encoding: 'utf8',
     env: { PATH: process.env.PATH, HOME: home },
   });
 }
@@ -358,9 +355,8 @@ test('feynman CLI: bootstraps native Codex files without hook manifests', () => 
   const cwd = process.cwd();
   try {
     const out = path.join(home, 'bootstrap');
-    const result = spawnSync(process.execPath, [CLI, 'bootstrap', '--out', out], {
+    const result = spawnText(process.execPath, [CLI, 'bootstrap', '--out', out], {
       cwd: ROOT,
-      encoding: 'utf8',
       env: { ...process.env, HOME: home, NO_COLOR: '1' },
     });
     assert.equal(result.status, 0, result.stderr);
@@ -383,9 +379,8 @@ fs.copyFileSync = (source, ...args) => {
 `;
 
 function runWithPreload(home: string, preload: string, args: string[]) {
-  return spawnSync(process.execPath, ['--import', preload, CLI, ...args], {
+  return spawnText(process.execPath, ['--import', preload, CLI, ...args], {
     cwd: ROOT,
-    encoding: 'utf8',
     env: { ...process.env, HOME: home, NO_COLOR: '1' },
   });
 }

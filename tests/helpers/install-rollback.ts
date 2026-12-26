@@ -235,7 +235,8 @@ export function seedManualWorkspace(
   client: ManualClientSpec,
   prePopulated: boolean,
 ): readonly (readonly [string, string])[] {
-  fs.symlinkSync(REPO_ROOT, path.join(workspace, 'feynman'));
+  fs.mkdirSync(path.join(workspace, 'src'));
+  fs.symlinkSync(REPO_ROOT, path.join(workspace, 'src', 'feynman'));
   const foreignFiles: readonly (readonly [string, string])[] = prePopulated
     ? [
         [path.join(workspace, client.siblingSkill), '---\nname: other\n---\nForeign skill.\n'],

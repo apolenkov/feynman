@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { applyOutputStyle, readRulesForIntensity } from '../../../lib/state/index.ts';
-import { isRecord, write } from './ascii-fixture.ts';
+import { isRecord } from '../assertions.ts';
+import { write } from './ascii-fixture.ts';
 
 export const HOOKS_FILE = 'hooks.json';
 const STATE_FILE = 'state.json';

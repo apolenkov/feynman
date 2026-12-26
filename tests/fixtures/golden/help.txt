@@ -15,7 +15,8 @@ Options:
   --help     Show this help message
 
 Several files are checked in one run, in argument order; a file that cannot be
-read is reported and the others are still checked.
+read is reported and the others are still checked. Do not mix stdin with files.
+--fix cannot be combined with --json, --strict or --explain.
 
 Exit codes:
   0   No errors (or no issues in default mode)

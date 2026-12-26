@@ -163,24 +163,25 @@ function advanceWalkCursor(
 ): { readonly cursor: WalkCursor; readonly emitted: readonly string[] } {
   const line = ctx.lines[cursor.index] ?? '';
   const step = advanceFence(cursor.fence, line);
+  if (step.endedContainer) ctx.reader.reset();
   if (step.fenceLine) {
     ctx.reader.reset();
     return { cursor: { index: cursor.index + 1, fence: step.state }, emitted: [line] };
   }
   if (
-    isProtectedFenceBody(cursor.fence, ctx.flags.processFenced) ||
+    isProtectedFenceBody(step.state, ctx.flags.processFenced) ||
     frameIndent(line) === undefined
   ) {
-    return { cursor: { ...cursor, index: cursor.index + 1 }, emitted: [line] };
+    return { cursor: { index: cursor.index + 1, fence: step.state }, emitted: [line] };
   }
-  const { segmentStart, frame } = ctx.reader.next(cursor.index, cursor.fence);
+  const { segmentStart, frame } = ctx.reader.next(cursor.index, step.state);
   const rewrite = rewriteOpenedFrame(
     ctx.lines,
     { index: cursor.index, segmentStart, frame },
     ctx.flags,
   );
   return {
-    cursor: { index: rewrite.nextIndex, fence: cursor.fence },
+    cursor: { index: rewrite.nextIndex, fence: step.state },
     emitted: rewrite.emitted,
   };
 }

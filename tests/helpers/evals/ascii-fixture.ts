@@ -1,36 +1,23 @@
-import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { createFixtureWorkspace } from './evaluation-fixture.ts';
+import { parseJsonObject } from '../assertions.ts';
+import { createFixtureWorkspace, type FixtureWorkspace } from './evaluation-fixture.ts';
 
 const NARROW_TASK_MAX_COLUMNS = 60;
 const DEFAULT_TASK_MAX_COLUMNS = 80;
 const SUPPRESSION_START_ID = 13;
 const AUTH_FILE_MODE = 0o600;
 
-export interface TestFixture {
-  readonly base: string;
-  readonly root: string;
-  readonly output: string;
-  readonly temporaryRoot: string;
-  readonly authSource: string;
-  readonly dispose: () => void;
-}
+export type TestFixture = FixtureWorkspace;
 
 export function write(file: string, contents: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, contents);
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 export function readJsonRecord(filePath: string): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  assert.ok(isRecord(parsed));
-  return parsed;
+  return parseJsonObject(fs.readFileSync(filePath, 'utf8'));
 }
 
 function asciiTasks(): Readonly<{ version: 1; tasks: readonly Record<string, unknown>[] }> {

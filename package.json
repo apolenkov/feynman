@@ -52,10 +52,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
-    "test:native": "node --test --test-concurrency=1 \"tests/**/*.check.ts\"",
+    "test": "node scripts/checks/test-results.ts fast --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "test:native": "node scripts/checks/test-results.ts native --test --test-concurrency=1 \"tests/**/*.check.ts\"",
     "typecheck": "tsc --noEmit",
-    "coverage": "mkdir -p coverage && node --experimental-test-coverage --test-coverage-exclude=tests/** --test-coverage-exclude=standards/eslint.ts --test-coverage-exclude=standards/layout.ts --test-coverage-exclude=standards/test-syntax.ts --test-coverage-lines=90 --test-coverage-branches=86 --test-coverage-functions=92 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test --test-concurrency=1 \"tests/**/*.test.ts\" \"tests/**/*.check.ts\"",
+    "coverage": "mkdir -p coverage && node scripts/checks/test-results.ts coverage --experimental-test-coverage --test-coverage-exclude=tests/** --test-coverage-exclude=standards/eslint.ts --test-coverage-exclude=standards/layout.ts --test-coverage-exclude=standards/test-syntax.ts --test-coverage-lines=90 --test-coverage-branches=86 --test-coverage-functions=92 --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test --test-concurrency=1 \"tests/**/*.test.ts\" \"tests/**/*.check.ts\"",
     "check:coverage": "node scripts/checks/coverage.ts",
     "lint": "npm run eslint && npm run test:docs",
     "lint:staged": "eslint --max-warnings=0 --no-warn-ignored",
@@ -76,14 +76,14 @@
     "prepublishOnly": "npm run audit && npm run typecheck && npm run coverage && npm run check:coverage && npm run test:docs",
     "release": "npm run ci && npm publish \"./$(cat dist/TARBALL.txt)\" --access public",
     "check:reproducibility": "node scripts/checks/reproducibility.ts",
-    "prepare": "lefthook install >/dev/null 2>&1 || true",
+    "prepare": "lefthook install",
     "spell": "cspell --no-progress --no-summary \"**/*.ts\" \".dependency-cruiser.ts\"",
     "spell:staged": "cspell --no-progress --no-summary",
     "layers": "depcruise --config .dependency-cruiser.ts bin hooks lib scripts evals/runner tests",
     "ls-lint": "ls-lint --config standards/ls-lint.yml --config .ls-lint.yml",
     "standards:verify": "node standards/verify-hash.ts",
     "unused": "knip --no-progress",
-    "copies": "jscpd --config standards/jscpd.json --min-lines 9 --format typescript --reporters console bin hooks lib scripts evals/runner tests",
+    "copies": "jscpd --config standards/jscpd.json --format typescript --reporters console bin hooks lib scripts evals/runner tests",
     "hooks:install": "lefthook install"
   },
   "devDependencies": {

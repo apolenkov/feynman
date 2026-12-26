@@ -16,14 +16,7 @@ export interface ASTNode {
   readonly indent: number;
 }
 
-export interface IssueSpec {
-  readonly rule: string;
-  readonly severity: 'error' | 'warn';
-  readonly line: number;
-  readonly column: number;
-  readonly message: string;
-  readonly suggestion?: string;
-}
+export type IssueSpec = Omit<Issue, 'token'>;
 
 /**
  * Create an issue object from a diagnostic specification.

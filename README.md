@@ -47,17 +47,19 @@ remains experimental.
 
 ## Install
 
-Lint a Markdown file with Node.js 22.18 or newer:
+Lint any existing Markdown file with Node.js 22.18 or newer (replace the path with your own file):
 
 ```bash
-npx @albinocrabs/feynman@2.1.1 lint README.md
+npx @albinocrabs/feynman@2.1.1 lint /path/to/document.md
 ```
 
 No output means that no problems were found.
 
-From the repository root, run the demo’s broken-box example:
+To run the demo’s broken-box example, clone this repository and enter it:
 
 ```bash
+git clone https://github.com/apolenkov/feynman.git
+cd feynman
 node bin/feynman.ts lint tests/fixtures/invalid-l01-unclosed-box.md
 ```
 
@@ -185,9 +187,12 @@ To install or update in OpenCode without `npx skills`, copy the skill contents
 from a local clone into `.opencode/skills/feynman/` (or
 `.agents/skills/feynman/`):
 
+Run these commands from the target workspace; set `FEYNMAN_REPO` to the absolute path of the existing Feynman clone.
+
 ```bash
+FEYNMAN_REPO="$HOME/src/feynman" # replace with your clone location
 mkdir -p .opencode/skills/feynman
-cp -R ./feynman/plugins/feynman/skills/feynman/. .opencode/skills/feynman/
+cp -R "$FEYNMAN_REPO/plugins/feynman/skills/feynman/." .opencode/skills/feynman/
 ```
 
 To uninstall, remove only a directory that you installed manually yourself:
@@ -204,9 +209,12 @@ shared skill contents from a local clone into your workspace (or into
 [Antigravity skills documentation](https://antigravity.google/docs/skills), and
 re-run the same commands from a newer revision to update:
 
+Run these commands from the target workspace; set `FEYNMAN_REPO` to your clone location.
+
 ```bash
+FEYNMAN_REPO="$HOME/src/feynman" # replace with your clone location
 mkdir -p .agents/skills/feynman
-cp -R ./feynman/plugins/feynman/skills/feynman/. .agents/skills/feynman/
+cp -R "$FEYNMAN_REPO/plugins/feynman/skills/feynman/." .agents/skills/feynman/
 ```
 
 To uninstall, remove only a directory that you installed manually yourself:
@@ -301,7 +309,8 @@ language tag, such as `ts` or `bash`. On `main`, `lint` checks several files
 and `--fix` skips tagged blocks; both changes ship with the next release.
 On `main` too, `--fix` changes only `.md` and `.markdown` files: for any other
 file it leaves the bytes untouched, notes the skip on stderr and finishes with
-exit code 0.
+exit code 0. Use stdin or file paths, not both. Run `--fix` separately from
+`--json`, `--strict` and `--explain`; combining these modes is a usage error.
 
 The CLI has zero third-party runtime dependencies and requires Node.js 22.18 or
 newer. Standalone skill explanations do not need Node.js; Codex settings

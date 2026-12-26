@@ -80,3 +80,16 @@ export function assertReleaseBytes(root: string, expected: ReadonlyMap<string, B
     assert.deepEqual(fs.readFileSync(path.join(root, relativePath)), expected.get(relativePath));
   });
 }
+
+export function writeReleaseText(root: string, files: Readonly<Record<string, string>>): void {
+  for (const [file, bytes] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), bytes);
+  }
+}
+
+export function readReleaseText(root: string, files: readonly string[]): Record<string, string> {
+  return Object.fromEntries(
+    files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]),
+  );
+}

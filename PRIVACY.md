@@ -18,8 +18,8 @@ The Codex hook reads its packaged rules and the following user-owned files:
 | `~/.codex/.feynman/state.json` | enabled state, Intensity, style, local counter |
 | `~/.codex/.feynman-active`     | active flag and current Intensity              |
 
-The `injections` counter never leaves the machine. `feynman lint <file>` reads
-only the file explicitly passed to it.
+The `injections` counter never leaves the machine. `feynman lint` reads only
+files explicitly passed to it or standard input.
 
 Uninstall removes feynman's hook registration and active flag while preserving
 `state.json`; it does not alter unrelated Codex settings.

@@ -21,6 +21,7 @@ import {
   runDocsCheck,
 } from '../../scripts/checks/docs.ts';
 import { assertDefined } from '../helpers/assertions.ts';
+import { docsResult } from '../helpers/docs-check.ts';
 import { gitFixtureEnvironment, withGitFixtureEnvironment } from '../helpers/git-environment.ts';
 import { makeTempDir } from '../helpers/test-utils.ts';
 
@@ -29,15 +30,8 @@ if (phrase === undefined) throw new Error('FORBIDDEN_PHRASES must not be empty')
 const withPhrase = `intro text ${phrase} trailing text`;
 
 function assertDocsCheckPasses(root: string): void {
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  assert.equal(
-    runDocsCheck(root, {
-      stdout: (text) => stdout.push(text),
-      stderr: (text) => stderr.push(text),
-    }),
-    0,
-  );
+  const { status, stdout, stderr } = docsResult(root);
+  assert.equal(status, 0);
   assert.deepEqual(stdout, ['docs lint OK (6 files)\n']);
   assert.deepEqual(stderr, []);
 }
@@ -246,15 +240,8 @@ for (const [description, rel, replacement] of [
         fs.rmSync(file);
         if (replacement === 'directory') fs.mkdirSync(file);
         if (replacement === 'symlink') fs.symlinkSync('missing.md', file);
-        const stdout: string[] = [];
-        const stderr: string[] = [];
-        assert.equal(
-          runDocsCheck(root, {
-            stdout: (text) => stdout.push(text),
-            stderr: (text) => stderr.push(text),
-          }),
-          1,
-        );
+        const { status, stdout, stderr } = docsResult(root);
+        assert.equal(status, 1);
         assert.deepEqual(stdout, []);
         const message = stderr.join('');
         assert.deepEqual(message.trim().split('\n'), [`doc-drift guard: cannot read ${rel}`]);

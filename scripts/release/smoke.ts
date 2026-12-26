@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import { extractHookScriptPath } from '../../bin/adapters/codex-config.ts';
-import { errorFromUnknown, errorMessage, finishCleanup } from '../lib/cleanup-error.ts';
+import { attemptCli, errorFromUnknown, errorMessage, finishCleanup } from '../lib/cleanup-error.ts';
 import {
   commandDidFail,
   formatCommandFailure,
@@ -293,12 +293,12 @@ export function releaseSmoke(options: Readonly<ReleaseSmokeOptions> = {}): void 
 }
 
 export function releaseSmokeMain(options: Readonly<ReleaseSmokeOptions> = {}): void {
-  try {
-    releaseSmoke(options);
-  } catch (error) {
-    process.stderr.write(`${errorMessage(error)}\n`);
+  if (
+    !attemptCli(() => {
+      releaseSmoke(options);
+    })
+  )
     process.exitCode = 1;
-  }
 }
 
 const invokedPath = process.argv[1];

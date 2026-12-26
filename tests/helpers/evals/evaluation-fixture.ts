@@ -8,7 +8,8 @@ import {
   runEvaluation,
 } from '../../../evals/runner/evaluate.ts';
 
-interface EvaluationFixture {
+export interface FixtureWorkspace {
+  readonly base: string;
   readonly root: string;
   readonly output: string;
   readonly temporaryRoot: string;
@@ -16,14 +17,9 @@ interface EvaluationFixture {
   readonly dispose: () => void;
 }
 
-export function createFixtureWorkspace(prefix: string): Readonly<{
-  base: string;
-  root: string;
-  output: string;
-  temporaryRoot: string;
-  authSource: string;
-  dispose: () => void;
-}> {
+type EvaluationFixture = Omit<FixtureWorkspace, 'base'>;
+
+export function createFixtureWorkspace(prefix: string): FixtureWorkspace {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const root = path.join(base, 'repo');
   const output = path.join(base, 'output');

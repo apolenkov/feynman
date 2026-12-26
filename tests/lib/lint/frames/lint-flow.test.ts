@@ -123,6 +123,13 @@ test('L05 flow integrity — unit tests: [A] -->> [B] is not flagged (return seq
 // ---------------------------------------------------------------------------
 // L06 — Priority scale: ▲/▼ pairing
 // ---------------------------------------------------------------------------
+function assertPriorityWarning(md: string): void {
+  const result = lint(md);
+  const l06 = result.issues.filter((i) => i.rule === 'L06');
+  assert.ok(l06.length >= 1);
+  assert.equal(required(l06).severity, 'warn');
+}
+
 test('L06 priority scale — unit tests: both ▲ and ▼ passes', () => {
   const md = '```\n▲ high\n  item\n▼ low\n  item\n```';
   const result = lint(md);
@@ -131,18 +138,12 @@ test('L06 priority scale — unit tests: both ▲ and ▼ passes', () => {
 
 test('L06 priority scale — unit tests: ▲ without ▼ flagged as warn', () => {
   const md = '```\n▲ high priority\n  critical\n```';
-  const result = lint(md);
-  const l06 = result.issues.filter((i) => i.rule === 'L06');
-  assert.ok(l06.length >= 1);
-  assert.equal(required(l06).severity, 'warn');
+  assertPriorityWarning(md);
 });
 
 test('L06 priority scale — unit tests: ▼ without ▲ flagged as warn', () => {
   const md = '```\n▼ low priority\n  cosmetic\n```';
-  const result = lint(md);
-  const l06 = result.issues.filter((i) => i.rule === 'L06');
-  assert.ok(l06.length >= 1);
-  assert.equal(required(l06).severity, 'warn');
+  assertPriorityWarning(md);
 });
 
 test('L06 priority scale — unit tests: neither ▲ nor ▼ passes', () => {

@@ -135,3 +135,12 @@ test('package metadata: ships a native Codex marketplace plugin without hook dec
   assertPluginManifest(pkg);
   assertPluginSkillAndSettings();
 });
+
+test('package metadata: uses the shared duplicate threshold without overriding it', () => {
+  const scripts = readJson('package.json').scripts;
+  assertRecord(scripts);
+  assertString(scripts.copies);
+  assert.match(scripts.copies, /^jscpd --config standards\/jscpd\.json /u);
+  assert.doesNotMatch(scripts.copies, /--(?:min-lines|min-tokens|threshold|ignore)(?:[ =]|$)/u);
+  assert.deepEqual(readJson('standards/jscpd.json'), { minLines: 8, minTokens: 30, threshold: 0 });
+});

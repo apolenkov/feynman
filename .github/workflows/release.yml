@@ -263,6 +263,25 @@ jobs:
           echo "❌ npm publish verification failed for ${PACKAGE_NAME}@${PACKAGE_VERSION}."
           exit 1
 
+  # Runnable registry content is isolated from publishing credentials.
+  verify-published:
+    name: Verify published package
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
       - name: Verify release package from npm registry
         env:
           PACKAGE_NAME: ${{ needs.build.outputs.package_name }}

@@ -31,7 +31,7 @@ import {
   writeBumpFixtures,
 } from '../helpers/bump-fixture.ts';
 import { gitFixtureEnvironment } from '../helpers/git-environment.ts';
-import { withSavedExitCode } from '../helpers/test-utils.ts';
+import { ownedTempDirectory, withSavedExitCode } from '../helpers/test-utils.ts';
 
 function tempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bump-maintenance-'));
@@ -405,59 +405,46 @@ test('feynman-bump: restores every release file when changelog generation fails 
   }
 });
 
-test('feynman-bump: validates every planned transform before the first release write', () => {
-  const root = tempRoot();
-  try {
-    writeBumpFixtures(root);
-    fs.writeFileSync(path.join(root, 'package-lock.json'), '{"version":"1.2.3"}\n');
-    const before = releaseBytes(root);
-    const writes: string[] = [];
-    const base = bumpEnvironment(root, []);
-    assert.throws(() => {
-      executeBump(
-        { ...RELEASE_OPTIONS, commit: false, tag: false, push: false },
-        {
-          ...base,
-          writeFile: (relativePath, contents) => {
-            writes.push(relativePath);
-            base.writeFile(relativePath, contents);
-          },
-        },
-      );
-    }, /package-lock.json does not have a root package version/);
-    assert.deepEqual(writes, []);
-    assertReleaseBytes(root, before);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+function prepareOnly(base: BumpEnvironment, writeFile: BumpEnvironment['writeFile']): void {
+  executeBump(
+    { ...RELEASE_OPTIONS, commit: false, tag: false, push: false },
+    { ...base, writeFile },
+  );
+}
+
+test('feynman-bump: validates every planned transform before the first release write', (t) => {
+  const root = ownedTempDirectory(t, 'feynman-bump-maintenance-');
+  writeBumpFixtures(root);
+  fs.writeFileSync(path.join(root, 'package-lock.json'), '{"version":"1.2.3"}\n');
+  const before = releaseBytes(root);
+  const writes: string[] = [];
+  const base = bumpEnvironment(root, []);
+  assert.throws(() => {
+    prepareOnly(base, (relativePath, contents) => {
+      writes.push(relativePath);
+      base.writeFile(relativePath, contents);
+    });
+  }, /package-lock.json does not have a root package version/);
+  assert.deepEqual(writes, []);
+  assertReleaseBytes(root, before);
 });
 
-test('feynman-bump: restores exact bytes after a preparation write partially succeeds and throws', () => {
-  const root = tempRoot();
-  try {
-    writeBumpFixtures(root);
-    const before = releaseBytes(root);
-    const base = bumpEnvironment(root, []);
-    let failOnce = true;
-    assert.throws(() => {
-      executeBump(
-        { ...RELEASE_OPTIONS, commit: false, tag: false, push: false },
-        {
-          ...base,
-          writeFile: (relativePath, contents) => {
-            base.writeFile(relativePath, contents);
-            if (relativePath.endsWith('plugin.json') && failOnce) {
-              failOnce = false;
-              throw new Error('simulated partial write');
-            }
-          },
-        },
-      );
-    }, /simulated partial write/);
-    assertReleaseBytes(root, before);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+test('feynman-bump: restores exact bytes after a preparation write partially succeeds and throws', (t) => {
+  const root = ownedTempDirectory(t, 'feynman-bump-maintenance-');
+  writeBumpFixtures(root);
+  const before = releaseBytes(root);
+  const base = bumpEnvironment(root, []);
+  let failOnce = true;
+  assert.throws(() => {
+    prepareOnly(base, (relativePath, contents) => {
+      base.writeFile(relativePath, contents);
+      if (relativePath.endsWith('plugin.json') && failOnce) {
+        failOnce = false;
+        throw new Error('simulated partial write');
+      }
+    });
+  }, /simulated partial write/);
+  assertReleaseBytes(root, before);
 });
 
 test('feynman-bump: continues restoring all snapshots and reports restoration failures', (t) => {
@@ -470,22 +457,15 @@ test('feynman-bump: continues restoring all snapshots and reports restoration fa
   const writes: string[] = [];
   const counts = new Map<string, number>();
   assert.throws(() => {
-    executeBump(
-      { ...RELEASE_OPTIONS, commit: false, tag: false, push: false },
-      {
-        ...base,
-        writeFile: (relativePath, contents) => {
-          writes.push(relativePath);
-          const count = (counts.get(relativePath) ?? 0) + 1;
-          counts.set(relativePath, count);
-          if (relativePath === 'package-lock.json' && count === 1)
-            throw new Error('preparation write failed');
-          if (relativePath.endsWith('plugin.json') && count === 2)
-            throw new Error('restore denied');
-          base.writeFile(relativePath, contents);
-        },
-      },
-    );
+    prepareOnly(base, (relativePath, contents) => {
+      writes.push(relativePath);
+      const count = (counts.get(relativePath) ?? 0) + 1;
+      counts.set(relativePath, count);
+      if (relativePath === 'package-lock.json' && count === 1)
+        throw new Error('preparation write failed');
+      if (relativePath.endsWith('plugin.json') && count === 2) throw new Error('restore denied');
+      base.writeFile(relativePath, contents);
+    });
   }, /preparation write failed; restoration failures: .*plugin\.json: restore denied/);
   assert.deepEqual(writes.slice(-RELEASE_PATHS.length), RELEASE_PATHS);
 });

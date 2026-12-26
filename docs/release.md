@@ -10,11 +10,12 @@ requires one status check, CodeQL `Analyze`.
 ```bash
 git status --short --branch
 npm ci
-npm run ci
+npm ci --prefix tools/codex --ignore-scripts
+PATH="$PWD/tools/codex/node_modules/.bin:$PATH" npm run ci
 ```
 
 Use Node.js 22.18 or newer. The working tree must be clean before the version
-bump.
+bump. The pre-push hook checks that every outgoing ref resolves to the checked-out commit and checks the raw tracked file bytes, both before and after the ordered local gates. It refuses dirty trees and hidden index flags rather than building a second copy. Do not edit the working tree during the checks.
 
 Native integration checks also need the Codex CLI version pinned in
 [tools/codex/package.json](../tools/codex/package.json) on `PATH`. CI, release rehearsal
@@ -87,8 +88,7 @@ gh release create v<version> --title "<version>" --target main \
 
 The release workflow checks out the tag. Its build job runs the full CI/build
 gate and uploads the package artifact; its publish job downloads that artifact
-and publishes it through npm Trusted Publishing (GitHub OIDC). It then verifies
-registry propagation and runs the published-package smoke test. The workflow
+and publishes it through npm Trusted Publishing (GitHub OIDC). It then verifies registry propagation; a separate read-only job without OIDC access runs the published-package smoke test. The workflow
 does not receive an npm publish token. Every job reads its exact Node.js version from
 [.node-version](../.node-version) and check that its bundled npm meets the Trusted
 Publishing minimum of 11.5.1 before proceeding.

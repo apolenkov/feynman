@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -13,7 +12,7 @@ import {
   assertUnknownArray,
   parseJsonObject,
 } from '../helpers/assertions.ts';
-import { normalizeSpawnResult, REPO_ROOT as ROOT } from '../helpers/test-utils.ts';
+import { makeTempDir, normalizeSpawnResult, REPO_ROOT as ROOT } from '../helpers/test-utils.ts';
 
 const FEYNMAN = path.join(ROOT, 'bin', 'feynman.ts');
 
@@ -70,7 +69,7 @@ function findSessionHook(config: Record<string, unknown>): string {
 }
 
 test('installed Codex hook integration: runs the generated SessionStart command end-to-end', () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-runtime-int-'));
+  const home = makeTempDir('feynman-runtime-int-');
   try {
     const install = run(home, ['install', '--force']);
     assert.equal(install.status, 0, install.stderr);
@@ -94,7 +93,7 @@ test('installed Codex hook integration: runs the generated SessionStart command 
 });
 
 test('installed Codex hook integration: runs silently when disabled', () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-runtime-int-'));
+  const home = makeTempDir('feynman-runtime-int-');
   try {
     assert.equal(run(home, ['install', '--force']).status, 0);
     const codexHome = path.join(home, '.codex');

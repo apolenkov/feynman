@@ -27,8 +27,16 @@ for (const [argv, status, stdout, stderr] of [
   });
 }
 
-test('feynman-lint argument output: reads stdin in preference to a file and accepts repeated flags', () => {
+test('feynman-lint argument output: rejects stdin mixed with a file', () => {
   assert.deepEqual(run(['--json', 'unused.md', '-', '--explain', '--json'], 'prose\n'), {
+    status: 2,
+    stdout: '',
+    stderr: 'feynman-lint: stdin cannot be combined with file paths\n',
+  });
+});
+
+test('feynman-lint argument output: accepts repeated flags with stdin alone', () => {
+  assert.deepEqual(run(['--json', '-', '--explain', '--json'], 'prose\n'), {
     status: 0,
     stdout: '{\n  "file": "<stdin>",\n  "passed": true,\n  "issues": [],\n  "explain": []\n}\n',
     stderr: '',
@@ -53,4 +61,22 @@ test('feynman-lint argument output: writes the converted bytes silently when --f
   copyFileSync(new URL('mixed-input.txt', fixtures), file);
   assert.deepEqual(run([file, '--fix']), { status: 0, stdout: '', stderr: '' });
   assert.deepEqual(readFileSync(file), readFileSync(new URL('converted.txt', fixtures)));
+});
+
+test('feynman-lint argument output: rejects fix with reporting options before touching the file', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'feynman-fix-flag-'));
+  t.after(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const file = path.join(dir, 'mixed.md');
+  copyFileSync(new URL('mixed-input.txt', fixtures), file);
+  const bytes = readFileSync(file);
+  for (const flag of ['--json', '--strict', '--explain']) {
+    assert.deepEqual(run(['--fix', flag, file]), {
+      status: 2,
+      stdout: '',
+      stderr: 'feynman-lint: --fix cannot be combined with --json, --strict or --explain\n',
+    });
+    assert.deepEqual(readFileSync(file), bytes);
+  }
 });

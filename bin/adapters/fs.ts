@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const FILE_PERMISSION_MASK = 0o777;
 const DEFAULT_FILE_MODE = 0o600;
+const MAX_STDIN_BYTES = 16_777_216;
 
 function readFileBytes(fd: number, limit: number, tooLarge: () => never): Buffer {
   if (fs.fstatSync(fd).size > limit) return tooLarge();
@@ -72,8 +73,14 @@ export function errorCode(error: unknown): string | undefined {
 
 export function readStdin(onEnd: (contents: string) => void): void {
   let inputBuffer = '';
+  let received = 0;
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', (chunk: string) => {
+    received += Buffer.byteLength(chunk, 'utf8');
+    if (received > MAX_STDIN_BYTES) {
+      process.stderr.write('feynman: stdin exceeds the 16 MiB limit\n');
+      process.exit(2);
+    }
     inputBuffer += chunk;
   });
   process.stdin.on('end', () => {

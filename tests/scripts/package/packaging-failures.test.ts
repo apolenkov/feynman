@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -15,11 +14,12 @@ import {
   type PublishedCommandRunner,
   verifyPublishedPackage,
 } from '../../../scripts/release/verify-published-package.ts';
+import { makeTempDir } from '../../helpers/test-utils.ts';
 
 const PLUGIN_BRAND_COLOR = '#2563EB';
 
 function temporaryDirectory(prefix: string): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  return makeTempDir(prefix);
 }
 
 function caughtError(action: () => void): unknown {

@@ -40,11 +40,15 @@ test('feynman-lint argument parsing: collects several files in argument order', 
   });
 });
 
-test('feynman-lint argument parsing: preserves stdin precedence and rejects --fix with stdin after the full scan', () => {
-  const stdin = parseArguments(['diagram.md', '-', '--json']);
-  assert.equal(stdin.kind, 'lint');
-  assert.deepEqual(stdin.input, { kind: 'stdin' });
-  assert.equal(stdin.useJson, true);
+test('feynman-lint argument parsing: refuses stdin mixed with files and incompatible fix flags', () => {
+  for (const argv of [
+    ['diagram.md', '-', '--json'],
+    ['-', 'diagram.md'],
+    ['--fix', '--json', 'diagram.md'],
+    ['--strict', '--fix', 'diagram.md'],
+    ['--fix', 'diagram.md', '--explain'],
+  ])
+    assert.equal(parseArguments(argv).kind, 'error', argv.join(' '));
 
   assert.deepEqual(parseArguments(['--fix', '-', 'diagram.md']), {
     kind: 'error',

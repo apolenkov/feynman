@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { attemptCli } from '../../../scripts/lib/cleanup-error.ts';
 import { prepareJudgePackets } from './packets.ts';
 import { finishJudgeScores } from './results.ts';
 
@@ -53,13 +54,12 @@ function dispatchCommand(args: readonly string[]): void {
 }
 
 function main(args: readonly string[]): void {
-  try {
-    dispatchCommand(args);
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    // CLI failure is surfaced through Node's exit status. Test: tests/evals/comparison/ascii-judge.test.ts.
+  if (
+    !attemptCli(() => {
+      dispatchCommand(args);
+    })
+  )
     process.exitCode = 1;
-  }
 }
 
 if (import.meta.main) {

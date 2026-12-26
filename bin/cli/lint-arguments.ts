@@ -15,7 +15,8 @@ Options:
   --help     Show this help message
 
 Several files are checked in one run, in argument order; a file that cannot be
-read is reported and the others are still checked.
+read is reported and the others are still checked. Do not mix stdin with files.
+--fix cannot be combined with --json, --strict or --explain.
 
 Exit codes:
   0   No errors (or no issues in default mode)
@@ -106,7 +107,14 @@ function scanArgument(current: ScanResult, arg: string): ScanResult {
 }
 
 function finalizeFixArguments(scanned: LintArguments): ArgumentParseResult {
-  return scanned.useStdin ? FIX_STDIN_ERROR : { kind: 'fix', filePaths: scanned.filePaths };
+  if (scanned.useStdin) return FIX_STDIN_ERROR;
+  if (scanned.useJson || scanned.useStrict || scanned.useExplain) {
+    return {
+      kind: 'error',
+      message: 'feynman-lint: --fix cannot be combined with --json, --strict or --explain\n',
+    };
+  }
+  return { kind: 'fix', filePaths: scanned.filePaths };
 }
 
 function toLintResult(scanned: LintArguments): ParsedLintArguments {
@@ -123,7 +131,11 @@ function finalizeLintArguments(scanned: LintArguments): ArgumentParseResult {
   if (scanned.filePaths.length === 0 && !scanned.useStdin) {
     return { kind: 'error', message: USAGE };
   }
-  return scanned.useFix ? finalizeFixArguments(scanned) : toLintResult(scanned);
+  if (scanned.useFix) return finalizeFixArguments(scanned);
+  if (scanned.useStdin && scanned.filePaths.length > 0) {
+    return { kind: 'error', message: 'feynman-lint: stdin cannot be combined with file paths\n' };
+  }
+  return toLintResult(scanned);
 }
 
 export function parseArguments(argv: readonly string[]): ArgumentParseResult {

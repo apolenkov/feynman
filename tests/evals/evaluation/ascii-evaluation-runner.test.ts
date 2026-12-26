@@ -10,7 +10,8 @@ import {
   parseAsciiEvaluationArguments,
   runAsciiEvaluation,
 } from '../../../evals/runner/generation/evaluate-ascii.ts';
-import { fixture, isRecord, readJsonRecord } from '../../helpers/evals/ascii-fixture.ts';
+import { isRecord } from '../../helpers/assertions.ts';
+import { fixture, readJsonRecord } from '../../helpers/evals/ascii-fixture.ts';
 import {
   assertPendingAcceptance,
   EXPECTED_SAMPLE_PROBE,
@@ -19,6 +20,7 @@ import {
   SAMPLE_PROBE_ARGS,
   STANDARD_NATIVE_ACTIVATION,
 } from '../../helpers/evals/ascii-transport.ts';
+import { ownedFixture } from '../../helpers/test-utils.ts';
 
 test('ASCII evaluation runner: parses the bounded plural transport-probe filters', () => {
   assert.deepEqual(parseAsciiEvaluationArguments(SAMPLE_PROBE_ARGS), EXPECTED_SAMPLE_PROBE);
@@ -67,50 +69,39 @@ function assertFrozenTarballImmutable(
   }
 }
 
-test('ASCII evaluation runner: freezes the verified tarball bytes before extraction', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: freezes the verified tarball bytes before extraction', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx);
   const builtTarball = path.join(fx.root, 'dist', 'feynman-fixture.tgz');
   const builtBytes = fs.readFileSync(builtTarball);
-  try {
-    await run(fx, transport, { taskIds: ['A01'], arms: ['native'] });
-    const frozenTarball = path.join(fx.output, 'candidate-package.tgz');
-    assert.deepEqual(transport.extractedTarballs, [frozenTarball]);
-    assertFrozenTarballImmutable(frozenTarball, builtTarball, builtBytes);
-    const manifest = readJsonRecord(path.join(fx.output, 'manifest.json'));
-    assert.equal(
-      manifest.packageTarballHash,
-      createHash('sha256').update(builtBytes).digest('hex'),
-    );
-  } finally {
-    fx.dispose();
-  }
+  await run(fx, transport, { taskIds: ['A01'], arms: ['native'] });
+  const frozenTarball = path.join(fx.output, 'candidate-package.tgz');
+  assert.deepEqual(transport.extractedTarballs, [frozenTarball]);
+  assertFrozenTarballImmutable(frozenTarball, builtTarball, builtBytes);
+  const manifest = readJsonRecord(path.join(fx.output, 'manifest.json'));
+  assert.equal(manifest.packageTarballHash, createHash('sha256').update(builtBytes).digest('hex'));
 });
 
-test('ASCII evaluation runner: never sends evaluator gold and freezes explicit versus automatic native activation', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: never sends evaluator gold and freezes explicit versus automatic native activation', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx);
-  try {
-    await run(fx, transport, { taskIds: ['A01', 'A11'], arms: ['native'] });
-    assert.equal(transport.execCalls(), 2);
-    const [explicitPrompt, automaticPrompt] = transport.execPrompts;
-    assert.equal(
-      explicitPrompt?.startsWith('Use $feynman for this request.\n\nTransform A01.'),
-      true,
-    );
-    assert.equal(automaticPrompt?.includes('$feynman'), false);
-    const generatorText = [
-      ...transport.execPrompts,
-      fs.readFileSync(path.join(fx.output, 'generation-inputs.json'), 'utf8'),
-    ].join('\n');
-    assert.doesNotMatch(generatorText, /SECRET_(?:FACT|QUESTION|ANSWER)/);
-    assert.match(generatorText, /Maximum diagram width: 80 display columns\./);
-    const manifest = readJsonRecord(path.join(fx.output, 'manifest.json'));
-    assert.equal(manifest.acceptanceComplete, false);
-    assert.deepEqual(manifest.nativeActivation, STANDARD_NATIVE_ACTIVATION);
-  } finally {
-    fx.dispose();
-  }
+  await run(fx, transport, { taskIds: ['A01', 'A11'], arms: ['native'] });
+  assert.equal(transport.execCalls(), 2);
+  const [explicitPrompt, automaticPrompt] = transport.execPrompts;
+  assert.equal(
+    explicitPrompt?.startsWith('Use $feynman for this request.\n\nTransform A01.'),
+    true,
+  );
+  assert.equal(automaticPrompt?.includes('$feynman'), false);
+  const generatorText = [
+    ...transport.execPrompts,
+    fs.readFileSync(path.join(fx.output, 'generation-inputs.json'), 'utf8'),
+  ].join('\n');
+  assert.doesNotMatch(generatorText, /SECRET_(?:FACT|QUESTION|ANSWER)/);
+  assert.match(generatorText, /Maximum diagram width: 80 display columns\./);
+  const manifest = readJsonRecord(path.join(fx.output, 'manifest.json'));
+  assert.equal(manifest.acceptanceComplete, false);
+  assert.deepEqual(manifest.nativeActivation, STANDARD_NATIVE_ACTIVATION);
 });
 
 function assertFullGenerationPlanArtifacts(output: string): void {
@@ -136,53 +127,41 @@ function assertFullGenerationPlanArtifacts(output: string): void {
   assertPendingAcceptance(manifest);
 }
 
-test('ASCII evaluation runner: executes the frozen 67-call plan once with rotated main and suppression arms', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: executes the frozen 67-call plan once with rotated main and suppression arms', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx);
-  try {
-    await run(fx, transport, { development: false, taskIds: [], arms: [] });
-    assert.equal(transport.execCalls(), 67);
-    assertFullGenerationPlanArtifacts(fx.output);
-  } finally {
-    fx.dispose();
-  }
+  await run(fx, transport, { development: false, taskIds: [], arms: [] });
+  assert.equal(transport.execCalls(), 67);
+  assertFullGenerationPlanArtifacts(fx.output);
 });
 
-test('ASCII evaluation runner: rejects a dirty source in final mode before build or model execution', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: rejects a dirty source in final mode before build or model execution', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { dirty: true });
-  try {
-    await assert.rejects(
-      run(fx, transport, { development: false, taskIds: [], arms: [] }),
-      /requires a clean source revision/,
-    );
-    assert.equal(transport.execCalls(), 0);
-    assert.equal(fs.existsSync(fx.output), false);
-    assert.deepEqual(fs.readdirSync(fx.temporaryRoot), []);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { development: false, taskIds: [], arms: [] }),
+    /requires a clean source revision/,
+  );
+  assert.equal(transport.execCalls(), 0);
+  assert.equal(fs.existsSync(fx.output), false);
+  assert.deepEqual(fs.readdirSync(fx.temporaryRoot), []);
 });
 
-test('ASCII evaluation runner: retains native setup failure evidence and removes the isolated home', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: retains native setup failure evidence and removes the isolated home', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { pluginFailure: true });
-  try {
-    await assert.rejects(
-      run(fx, transport, { taskIds: ['A01'], arms: ['native'] }),
-      /native-plugin-add failed/,
-    );
-    assert.equal(transport.execCalls(), 0);
-    assert.match(
-      fs.readFileSync(path.join(fx.output, 'native-plugin-add.stderr.txt'), 'utf8'),
-      /synthetic plugin failure/,
-    );
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-    const finalText = fs.readFileSync(path.join(fx.output, 'filesystem-final.json'), 'utf8');
-    assert.match(finalText, /"exists": false/);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { taskIds: ['A01'], arms: ['native'] }),
+    /native-plugin-add failed/,
+  );
+  assert.equal(transport.execCalls(), 0);
+  assert.match(
+    fs.readFileSync(path.join(fx.output, 'native-plugin-add.stderr.txt'), 'utf8'),
+    /synthetic plugin failure/,
+  );
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
+  const finalText = fs.readFileSync(path.join(fx.output, 'filesystem-final.json'), 'utf8');
+  assert.match(finalText, /"exists": false/);
 });
 
 test('ASCII evaluation runner: preserves an auth setup failure when early home cleanup also fails', async (t) => {
@@ -228,8 +207,7 @@ function assertRecursiveCleanupFailure(error: unknown, primaryFailure: Error): b
 }
 
 test('ASCII evaluation runner: attempts every earlier home cleanup and preserves all recursive creation errors', async (t) => {
-  const fx = fixture();
-  t.after(fx.dispose);
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx);
   const originalCopyFileSync = fs.copyFileSync.bind(fs);
   const primaryFailure = new Error('PRIMARY_LATER_HOME_CREATION_FAILURE');

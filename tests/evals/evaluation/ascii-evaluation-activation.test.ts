@@ -5,13 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { fixture, isRecord, readJsonRecord } from '../../helpers/evals/ascii-fixture.ts';
+import { isRecord } from '../../helpers/assertions.ts';
+import { fixture, readJsonRecord } from '../../helpers/evals/ascii-fixture.ts';
 import {
   assertPendingAcceptance,
   fakeTransport,
   run,
   runNativeSkillScenario,
 } from '../../helpers/evals/ascii-transport.ts';
+import { ownedFixture } from '../../helpers/test-utils.ts';
 
 function readManifestRecord(outputDir: string): Record<string, unknown> {
   const manifest: unknown = JSON.parse(
@@ -21,54 +23,46 @@ function readManifestRecord(outputDir: string): Record<string, unknown> {
   return manifest;
 }
 
-test('ASCII evaluation runner: activation and evidence: rejects a failed native skill read as activation proof', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: rejects a failed native skill read as activation proof', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { failedSkillRead: true });
-  try {
-    await assert.rejects(
-      run(fx, transport, { taskIds: ['A01'], arms: ['native'] }),
-      /Model attempt A01-native failed/,
-    );
-    assert.equal(transport.execCalls(), 1);
-    const result: unknown = JSON.parse(
-      fs.readFileSync(path.join(fx.output, 'A01-native.json'), 'utf8'),
-    );
-    assert.ok(isRecord(result));
-    assert.equal(result.nativeSkillRead, false);
-    const executions = result.commandExecutions;
-    assert.ok(Array.isArray(executions));
-    assert.equal(executions.length, 1);
-    const execution: unknown = executions[0];
-    assert.ok(isRecord(execution));
-    assert.match(String(execution.command), /SKILL\.md/);
-    assert.equal(execution.aggregatedOutput, '');
-    assert.equal(execution.exitCode, 1);
-    assert.equal(execution.status, 'failed');
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { taskIds: ['A01'], arms: ['native'] }),
+    /Model attempt A01-native failed/,
+  );
+  assert.equal(transport.execCalls(), 1);
+  const result: unknown = JSON.parse(
+    fs.readFileSync(path.join(fx.output, 'A01-native.json'), 'utf8'),
+  );
+  assert.ok(isRecord(result));
+  assert.equal(result.nativeSkillRead, false);
+  const executions = result.commandExecutions;
+  assert.ok(Array.isArray(executions));
+  assert.equal(executions.length, 1);
+  const execution: unknown = executions[0];
+  assert.ok(isRecord(execution));
+  assert.match(String(execution.command), /SKILL\.md/);
+  assert.equal(execution.aggregatedOutput, '');
+  assert.equal(execution.exitCode, 1);
+  assert.equal(execution.status, 'failed');
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
 });
 
-test('ASCII evaluation runner: activation and evidence: rejects a partial native skill read as activation proof', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: rejects a partial native skill read as activation proof', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { partialSkillRead: true });
-  try {
-    await assert.rejects(
-      run(fx, transport, { taskIds: ['A01'], arms: ['native'] }),
-      /Model attempt A01-native failed/,
-    );
-    const result: unknown = JSON.parse(
-      fs.readFileSync(path.join(fx.output, 'A01-native.json'), 'utf8'),
-    );
-    assert.ok(isRecord(result));
-    assert.equal(result.nativeSkillRead, false);
-    assert.equal(result.success, false);
-    assert.equal(result.externalToolReview, 'missing');
-    assert.equal(result.noUnexpectedTools, false);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { taskIds: ['A01'], arms: ['native'] }),
+    /Model attempt A01-native failed/,
+  );
+  const result: unknown = JSON.parse(
+    fs.readFileSync(path.join(fx.output, 'A01-native.json'), 'utf8'),
+  );
+  assert.ok(isRecord(result));
+  assert.equal(result.nativeSkillRead, false);
+  assert.equal(result.success, false);
+  assert.equal(result.externalToolReview, 'missing');
+  assert.equal(result.noUnexpectedTools, false);
 });
 
 function assertComputationExecution(result: Record<string, unknown>): void {
@@ -87,18 +81,14 @@ function assertComputationExecution(result: Record<string, unknown>): void {
   assert.equal(executions[1].status, 'completed');
 }
 
-test('ASCII evaluation runner: activation and evidence: completes generation after an exact native skill read plus a computation', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: completes generation after an exact native skill read plus a computation', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { computationCommand: true });
-  try {
-    await run(fx, transport, { taskIds: ['A13'], arms: ['native'] });
-    const result = readJsonRecord(path.join(fx.output, 'A13-native.json'));
-    assertComputationExecution(result);
-    assert.equal(result.success, true);
-    assertPendingAcceptance(readManifestRecord(fx.output));
-  } finally {
-    fx.dispose();
-  }
+  await run(fx, transport, { taskIds: ['A13'], arms: ['native'] });
+  const result = readJsonRecord(path.join(fx.output, 'A13-native.json'));
+  assertComputationExecution(result);
+  assert.equal(result.success, true);
+  assertPendingAcceptance(readManifestRecord(fx.output));
 });
 
 async function runExtraCommandGeneration(
@@ -166,23 +156,19 @@ test('ASCII evaluation runner: activation and evidence: accepts the original abs
   });
 });
 
-test('ASCII evaluation runner: activation and evidence: rejects an exact skill payload read from a different relative path', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: rejects an exact skill payload read from a different relative path', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { wrongRelativeSkillRead: true });
-  try {
-    await assert.rejects(
-      run(fx, transport, { taskIds: ['A03'], arms: ['native'] }),
-      /Model attempt A03-native failed/,
-    );
-    const result: unknown = JSON.parse(
-      fs.readFileSync(path.join(fx.output, 'A03-native.json'), 'utf8'),
-    );
-    assert.ok(isRecord(result));
-    assert.equal(result.nativeSkillRead, false);
-    assert.equal(result.success, false);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { taskIds: ['A03'], arms: ['native'] }),
+    /Model attempt A03-native failed/,
+  );
+  const result: unknown = JSON.parse(
+    fs.readFileSync(path.join(fx.output, 'A03-native.json'), 'utf8'),
+  );
+  assert.ok(isRecord(result));
+  assert.equal(result.nativeSkillRead, false);
+  assert.equal(result.success, false);
 });
 
 function assertHookCaptureArtifacts(output: string): void {
@@ -200,126 +186,102 @@ function assertHookCaptureArtifacts(output: string): void {
   );
 }
 
-test('ASCII evaluation runner: activation and evidence: proves hook delivery while preserving preferences and always cleans its home', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: proves hook delivery while preserving preferences and always cleans its home', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx);
-  try {
-    await run(fx, transport, { taskIds: ['A01'], arms: ['hook'] });
-    const result = readJsonRecord(path.join(fx.output, 'A01-hook.json'));
-    assert.equal(result.hookDeliveryProven, true);
-    assert.equal(result.hookEmissionProven, true);
-    assert.equal(result.hookPreferencesUnchanged, true);
-    assert.equal(transport.trustCalls(), 1);
-    assert.deepEqual(transport.callOrder, ['trust', 'exec']);
-    assertHookCaptureArtifacts(fx.output);
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-  } finally {
-    fx.dispose();
-  }
+  await run(fx, transport, { taskIds: ['A01'], arms: ['hook'] });
+  const result = readJsonRecord(path.join(fx.output, 'A01-hook.json'));
+  assert.equal(result.hookDeliveryProven, true);
+  assert.equal(result.hookEmissionProven, true);
+  assert.equal(result.hookPreferencesUnchanged, true);
+  assert.equal(transport.trustCalls(), 1);
+  assert.deepEqual(transport.callOrder, ['trust', 'exec']);
+  assertHookCaptureArtifacts(fx.output);
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
 });
 
-test('ASCII evaluation runner: activation and evidence: does not treat an advanced hook counter or runtime events as emission proof', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: does not treat an advanced hook counter or runtime events as emission proof', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { hookCaptureFailure: true });
-  try {
-    await assert.rejects(
-      run(fx, transport, { taskIds: ['A01'], arms: ['hook'] }),
-      /Model attempt A01-hook failed/,
-    );
-    assert.equal(transport.execCalls(), 1);
-    const result: unknown = JSON.parse(
-      fs.readFileSync(path.join(fx.output, 'A01-hook.json'), 'utf8'),
-    );
-    assert.ok(isRecord(result));
-    assert.equal(result.hookInvocationCounterAdvanced, true);
-    assert.equal(result.hookInvocationProven, true);
-    assert.equal(result.hookEmissionProven, false);
-    assert.equal(result.hookDeliveryProven, false);
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { taskIds: ['A01'], arms: ['hook'] }),
+    /Model attempt A01-hook failed/,
+  );
+  assert.equal(transport.execCalls(), 1);
+  const result: unknown = JSON.parse(
+    fs.readFileSync(path.join(fx.output, 'A01-hook.json'), 'utf8'),
+  );
+  assert.ok(isRecord(result));
+  assert.equal(result.hookInvocationCounterAdvanced, true);
+  assert.equal(result.hookInvocationProven, true);
+  assert.equal(result.hookEmissionProven, false);
+  assert.equal(result.hookDeliveryProven, false);
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
 });
 
-test('ASCII evaluation runner: activation and evidence: retains hook trust failure evidence and does not start a model call', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: retains hook trust failure evidence and does not start a model call', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { hookTrustFailure: true });
-  try {
-    await assert.rejects(
-      run(fx, transport, { taskIds: ['A01'], arms: ['hook'] }),
-      /Hook trust failed: synthetic hook trust failure/,
-    );
-    assert.equal(transport.trustCalls(), 1);
-    assert.equal(transport.execCalls(), 0);
-    assert.match(
-      fs.readFileSync(path.join(fx.output, 'hook-trust.stderr.txt'), 'utf8'),
-      /synthetic hook trust failure/,
-    );
-    assert.match(
-      fs.readFileSync(path.join(fx.output, 'manifest.json'), 'utf8'),
-      /"attemptsRecorded": 0/,
-    );
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { taskIds: ['A01'], arms: ['hook'] }),
+    /Hook trust failed: synthetic hook trust failure/,
+  );
+  assert.equal(transport.trustCalls(), 1);
+  assert.equal(transport.execCalls(), 0);
+  assert.match(
+    fs.readFileSync(path.join(fx.output, 'hook-trust.stderr.txt'), 'utf8'),
+    /synthetic hook trust failure/,
+  );
+  assert.match(
+    fs.readFileSync(path.join(fx.output, 'manifest.json'), 'utf8'),
+    /"attemptsRecorded": 0/,
+  );
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
 });
 
-test('ASCII evaluation runner: activation and evidence: cleans isolated homes when completion evidence cannot be written', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: cleans isolated homes when completion evidence cannot be written', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { completionWriteFailure: true });
-  try {
-    await assert.rejects(run(fx, transport), /completion\.json/);
-    assert.equal(transport.execCalls(), 1);
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-    const manifest = readManifestRecord(fx.output);
-    assert.equal(manifest.generationComplete, true);
-    assert.equal(manifest.acceptanceComplete, false);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(run(fx, transport), /completion\.json/);
+  assert.equal(transport.execCalls(), 1);
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
+  const manifest = readManifestRecord(fx.output);
+  assert.equal(manifest.generationComplete, true);
+  assert.equal(manifest.acceptanceComplete, false);
 });
 
-test('ASCII evaluation runner: activation and evidence: preserves prior attempt count when a later settings change fails', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: preserves prior attempt count when a later settings change fails', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { settingFailureAfterCalls: 58 });
-  try {
-    await assert.rejects(
-      run(fx, transport, { development: false, taskIds: [], arms: [] }),
-      /SET-lite-short-set-intensity failed/,
-    );
-    assert.equal(transport.execCalls(), 58);
-    const manifest: unknown = JSON.parse(
-      fs.readFileSync(path.join(fx.output, 'manifest.json'), 'utf8'),
-    );
-    assert.ok(isRecord(manifest));
-    assert.equal(manifest.attemptsRecorded, 58);
-    assert.equal(manifest.generationComplete, false);
-    assert.equal(manifest.acceptanceComplete, false);
-    assert.equal(fs.existsSync(path.join(fx.output, 'completion.json')), false);
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(
+    run(fx, transport, { development: false, taskIds: [], arms: [] }),
+    /SET-lite-short-set-intensity failed/,
+  );
+  assert.equal(transport.execCalls(), 58);
+  const manifest: unknown = JSON.parse(
+    fs.readFileSync(path.join(fx.output, 'manifest.json'), 'utf8'),
+  );
+  assert.ok(isRecord(manifest));
+  assert.equal(manifest.attemptsRecorded, 58);
+  assert.equal(manifest.generationComplete, false);
+  assert.equal(manifest.acceptanceComplete, false);
+  assert.equal(fs.existsSync(path.join(fx.output, 'completion.json')), false);
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
 });
 
-test('ASCII evaluation runner: activation and evidence: retains a failed model attempt and does not retry or mark it complete', async () => {
-  const fx = fixture();
+test('ASCII evaluation runner: activation and evidence: retains a failed model attempt and does not retry or mark it complete', async (t) => {
+  const fx = ownedFixture(t, fixture);
   const transport = fakeTransport(fx, { modelFailure: true });
-  try {
-    await assert.rejects(run(fx, transport), /failed; evidence retained/);
-    assert.equal(transport.execCalls(), 1);
-    assert.match(
-      fs.readFileSync(path.join(fx.output, 'A01-baseline.stderr.txt'), 'utf8'),
-      /synthetic model failure/,
-    );
-    const manifestText = fs.readFileSync(path.join(fx.output, 'manifest.json'), 'utf8');
-    assert.match(manifestText, /"attemptsRecorded": 1/);
-    assert.match(manifestText, /"stoppedAfterFailure": true/);
-    assert.match(manifestText, /"acceptanceComplete": false/);
-    assert.equal(fs.existsSync(path.join(fx.output, 'completion.json')), false);
-    assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
-  } finally {
-    fx.dispose();
-  }
+  await assert.rejects(run(fx, transport), /failed; evidence retained/);
+  assert.equal(transport.execCalls(), 1);
+  assert.match(
+    fs.readFileSync(path.join(fx.output, 'A01-baseline.stderr.txt'), 'utf8'),
+    /synthetic model failure/,
+  );
+  const manifestText = fs.readFileSync(path.join(fx.output, 'manifest.json'), 'utf8');
+  assert.match(manifestText, /"attemptsRecorded": 1/);
+  assert.match(manifestText, /"stoppedAfterFailure": true/);
+  assert.match(manifestText, /"acceptanceComplete": false/);
+  assert.equal(fs.existsSync(path.join(fx.output, 'completion.json')), false);
+  assert.equal(fs.readdirSync(fx.temporaryRoot).length, 0);
 });

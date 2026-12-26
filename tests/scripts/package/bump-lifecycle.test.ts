@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { it, type TestContext } from 'node:test';
 
 import {
@@ -9,6 +6,8 @@ import {
   createBumpEnvironment,
   executeBump,
 } from '../../../scripts/release/version-bump.ts';
+import { readReleaseText, writeReleaseText } from '../../helpers/bump-fixture.ts';
+import { ownedTempDirectory } from '../../helpers/test-utils.ts';
 
 const plugin = 'plugins/feynman/.codex-plugin/plugin.json';
 const originals = {
@@ -66,13 +65,12 @@ function createFakeBumpRunner(
   calls: string[][],
   interrupt?: 'changelog' | 'ci' | 'tag',
 ): BumpRunner {
-  const readFiles = () =>
-    Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
+  const readFiles = () => readReleaseText(root, files);
   return (command, args, cwd) => {
     assert.equal(cwd, root);
     calls.push([command, ...args]);
     const action = command === 'git' ? args[0] : args.at(-1);
-    if (action === 'changelog') fs.writeFileSync(path.join(root, 'CHANGELOG.md'), generated);
+    if (action === 'changelog') writeReleaseText(root, { 'CHANGELOG.md': generated });
     if (action === 'ci' || action === 'changelog') assert.deepEqual(readFiles(), prepared);
     if (interrupt !== undefined && action === interrupt) {
       return {
@@ -88,17 +86,11 @@ function createFakeBumpRunner(
 }
 
 function releaseFixture(t: TestContext, interrupt?: 'changelog' | 'ci' | 'tag') {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feynman-bump-trace-'));
-  t.after(() => {
-    fs.rmSync(root, { recursive: true, force: true });
-  });
-  fs.mkdirSync(path.dirname(path.join(root, plugin)), { recursive: true });
-  for (const [file, bytes] of Object.entries(originals))
-    fs.writeFileSync(path.join(root, file), bytes);
+  const root = ownedTempDirectory(t, 'feynman-bump-trace-');
+  writeReleaseText(root, originals);
   const calls: string[][] = [];
   const errors: string[] = [];
-  const readFiles = () =>
-    Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
+  const readFiles = () => readReleaseText(root, files);
   const env = {
     ...createBumpEnvironment(root, createFakeBumpRunner(root, calls, interrupt)),
     log: () => undefined,

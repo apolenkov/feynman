@@ -22,6 +22,12 @@ current executable sources and compare them with the measured LCOV records, run
 `npm run coverage && npm run check:coverage`. The checker prints each expected
 path, the LCOV record count and any missing or unexpected paths.
 
+The same test-result gate checks a minimum of 953 passing fast tests, three
+passing native tests, and 956 passing tests in the combined coverage lane. Any
+failed, skipped, todo or cancelled test, missing summary, or incomplete count
+fails the command. Coverage emits TAP diagnostics and retains the LCOV file;
+its line, branch and function thresholds are unchanged.
+
 ## Meaning of the evidence
 
 The aggregate is a floor, not proof of correctness. Negative tests separately

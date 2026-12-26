@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { attemptCli } from '../../../scripts/lib/cleanup-error.ts';
 import { REASONING } from '../generation/evidence.ts';
 import { sha256 } from '../generation/evidence-manifest.ts';
 import { PROMPT_TEMPLATE } from './call-plan.ts';
@@ -189,12 +190,12 @@ function dispatchFreezeAction(args: readonly string[]): void {
 }
 
 function freezeCliMain(argv: readonly string[]): void {
-  try {
-    dispatchFreezeAction(argv);
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  if (
+    !attemptCli(() => {
+      dispatchFreezeAction(argv);
+    })
+  )
     process.exitCode = 1;
-  }
 }
 
 if (import.meta.main) freezeCliMain(process.argv.slice(2));

@@ -143,16 +143,21 @@ function comparisonPlan() {
   );
 }
 
-test('unseen comparison fixture: parses the ordered U01-U12 schema and keeps facts/questions off prompts', () => {
-  const tasks = parseUnseenFixture(
-    fixtureText(UNSEEN_TASK_IDS.map((_, index) => unseenTask(index))),
-  );
+function assertOrderedUnseen(tasks: ReturnType<typeof parseUnseenFixture>) {
   assert.deepEqual(
     tasks.map((task) => task.id),
     [...UNSEEN_TASK_IDS],
   );
   const first = tasks[0];
   assert.ok(first);
+  return first;
+}
+
+test('unseen comparison fixture: parses the ordered U01-U12 schema and keeps facts/questions off prompts', () => {
+  const tasks = parseUnseenFixture(
+    fixtureText(UNSEEN_TASK_IDS.map((_, index) => unseenTask(index))),
+  );
+  const first = assertOrderedUnseen(tasks);
   assert.equal(first.maxColumns, 60);
   assert.deepEqual(first.facts, [
     { id: 'F1', text: 'Fact U01a' },
@@ -167,12 +172,7 @@ test('unseen comparison fixture: parses the ordered U01-U12 schema and keeps fac
 test('unseen comparison fixture: accepts the real ASCII fixture schema re-identified as U01-U12', () => {
   const tasks = parseUnseenFixture(fixtureText(realAsciiTasksAsUnseen()));
   assert.equal(tasks.length, 12);
-  assert.deepEqual(
-    tasks.map((task) => task.id),
-    [...UNSEEN_TASK_IDS],
-  );
-  const first = tasks[0];
-  assert.ok(first);
+  const first = assertOrderedUnseen(tasks);
   assert.deepEqual(
     first.facts.map((fact) => fact.id),
     ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'],

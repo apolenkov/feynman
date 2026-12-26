@@ -13,7 +13,8 @@ import {
   runAsciiEvaluation,
   type SkillDiscoveryRunner,
 } from '../../../evals/runner/generation/evaluate-ascii.ts';
-import { fixture, isRecord, type TestFixture, write } from './ascii-fixture.ts';
+import { isRecord } from '../assertions.ts';
+import { fixture, type TestFixture, write } from './ascii-fixture.ts';
 import {
   HOOKS_FILE,
   originalCommandFromWrapper,

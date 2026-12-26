@@ -29,11 +29,15 @@ commit-msg:
   jobs:
     - name: commitlint
       run: npx commitlint --edit {1}
-# A constant file keeps each job enabled when lefthook sees no push files (an empty commit, a branch
-# deletion, a branch that is not checked out); the command ignores it.
+# Constant files keep the jobs enabled even when Lefthook sees no push files.
+# Both guards receive the original ref stream, before and after the ordered checks.
 pre-push:
-  parallel: true
+  piped: true
   jobs:
+    - name: push-source-before
+      files: echo package.json
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts'
     - name: format
       files: echo package.json
       run: ': {files} && node --run format'
@@ -67,3 +71,7 @@ pre-push:
     - name: test
       files: echo package.json
       run: ': {files} && node --run test && node --run test:native'
+    - name: push-source-after
+      files: echo package.json
+      use_stdin: true
+      run: ': {files} && node scripts/checks/push-source.ts'
