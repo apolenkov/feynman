@@ -270,3 +270,17 @@ Every lint rule and autofix pass that pairs the opening and closing rows of a fr
 
 - **WHEN** a `┌` has no `└` below it in the same column
 - **THEN** L01 reports it; L08 and L09 do not
+
+### Requirement: verify repairs before writing
+
+The CLI SHALL refuse to write the entire file if a second pass would change it or if the repair changes Markdown fences or HTML block openers. It SHALL ignore whitespace differences within existing HTML opener lines. It SHALL report the file and reason on stderr, continue with the remaining files and exit with code 2.
+
+#### Scenario: unwrapping a frame would hide the next section
+
+- **WHEN** removing a frame exposes a fence, an HTML comment, a script, style, pre or textarea block, a processing instruction, a declaration or a CDATA section
+- **THEN** the CLI SHALL keep the original bytes and report the opening line of the unsafe frame in the original file
+
+#### Scenario: a literal marker inside a plain fence
+
+- **WHEN** unwrapping a frame inside a plain code fence exposes a marker that does not close that fence
+- **THEN** the CLI SHALL treat the marker as code and allow the otherwise safe repair

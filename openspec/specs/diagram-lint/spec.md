@@ -382,7 +382,7 @@ Severity: **warn**.
 `feynman-lint` SHALL accept one or more Markdown paths or `-` for stdin, and report in
 gcc-compatible format by default or as JSON with `--json` (an object for one file, an
 array for several). Exit status SHALL be 0 without errors, 1 for errors (any issue with
-`--strict`), or 2 for usage errors or an unreadable file. `--fix` SHALL apply autofix
+`--strict`), or 2 for usage errors, file read or write failures or unsafe repairs. `--fix` SHALL apply autofix
 in-place and requires file paths; it rewrites only files named `.md` or `.markdown`
 and leaves every other file byte-for-byte unchanged, reporting the skip on stderr.
 `--explain` SHALL annotate each frame with its token-cost breakdown without modifying
@@ -406,7 +406,7 @@ the input.
 
 #### Scenario: --fix repairs frames in-place
 
-- **WHEN** `feynman-lint --fix file.md` is run
+- **WHEN** `feynman-lint --fix file.md` is run on a safely repairable file
 - **THEN** misaligned ASCII frames are repaired and the file is written back; exit 0
 
 #### Scenario: --fix leaves a non-Markdown file unchanged

@@ -54,6 +54,12 @@ function containerLine(line: string): ContainerLine {
   return { text: rest.trim(), levels: indentLevels(markers + whitespace) };
 }
 
+export function opensHtmlBlock(line: string): boolean {
+  return /^<(?:!--|(?:script|style|pre|textarea)(?=[ \t>]|$)|\?|![a-z]|!\[CDATA\[)/iu.test(
+    containerLine(line).text,
+  );
+}
+
 function openFence(line: ContainerLine, endedContainer = false): FenceStep {
   const match = OPEN_FENCE.exec(line.text);
   const [, run = '', rawInfo = ''] = match ?? [];

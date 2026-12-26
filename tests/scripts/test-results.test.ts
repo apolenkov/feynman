@@ -53,6 +53,15 @@ test('the package test lane fails on a skipped or todo result instead of silentl
   }
 });
 
+test('a runtime skip fails even when three other native checks pass', (t) => {
+  const result = runNativeFixture(t, [
+    ...['one', 'two', 'three'].map((name) => PASS.replace('%s', name)),
+    'test("offline", (t) => { const online = () => false; if (!online()) t.skip("offline"); });',
+  ]);
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stderr, /observed 4\/3\/0\/0\/1\/0/u);
+});
+
 test('the package test lane refuses a smaller count and accepts its complete count', (t) => {
   const passing = ['one', 'two', 'three'].map((name) => PASS.replace('%s', name));
   assert.notEqual(runNativeFixture(t, passing.slice(0, 2)).status, 0);

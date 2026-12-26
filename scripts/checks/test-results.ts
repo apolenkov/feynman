@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// Floor measured from a complete fast lane; native has three registered cases.
-const FAST_MINIMUM = 953;
+// 977 measured fast tests plus six CLI regressions. Native has three cases.
+const FAST_MINIMUM = 983;
 const NATIVE_MINIMUM = 3;
 const SUMMARY =
   /(?:^|\n)# tests (\d+)\n# suites \d+\n# pass (\d+)\n# fail (\d+)\n# cancelled (\d+)\n# skipped (\d+)\n# todo (\d+)\n# duration_ms [\d.]+\n?$/u;

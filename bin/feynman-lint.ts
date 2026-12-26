@@ -2,10 +2,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { autofix } from '../lib/lint/autofix.ts';
+import { autofix, autofixWithFrames } from '../lib/lint/autofix.ts';
 import { iterateFrames } from '../lib/lint/frames.ts';
 import { format, lint } from '../lib/lint/index.ts';
 import { estimateFrameCost, type FrameCost } from '../lib/lint/rules.ts';
+import {
+  advanceFence,
+  type FenceState,
+  opensHtmlBlock,
+  OUTSIDE_FENCE,
+  splitLines,
+} from '../lib/lint/syntax/fences.ts';
 import { atomicWrite, readStdin } from './adapters/fs.ts';
 import { parseArguments, USAGE } from './cli/lint-arguments.ts';
 export type { ArgumentParseResult } from './cli/lint-arguments.ts';
@@ -169,7 +176,49 @@ function isMarkdownFile(filePath: string): boolean {
   return MARKDOWN_EXTENSIONS.has(path.extname(filePath).toLowerCase());
 }
 
-// --fix mode: read the file, run autofix, write back. Returns 0 on success, 2 on an I/O error.
+// A marker inside code is literal unless it closes the current fence.
+function blockLines(text: string, initial: FenceState): { fences: string; html: string } {
+  return splitLines(text).reduce(
+    (markers, line) => {
+      const step = advanceFence(markers.fence, line);
+      const fence = step.state;
+      if (step.fenceLine) return { ...markers, fence, fences: markers.fences + '\n' + line };
+      if (fence.ticks === 0 && opensHtmlBlock(line)) {
+        // Arrow alignment can change spacing inside an existing HTML comment.
+        return { ...markers, fence, html: markers.html + '\n' + line.replaceAll(/\s/gu, '') };
+      }
+      return { ...markers, fence };
+    },
+    { fence: initial, fences: '', html: '' },
+  );
+}
+
+function blockChange(before: string, after: string, fence: FenceState): string | undefined {
+  const original = blockLines(before, fence);
+  const candidate = blockLines(after, fence);
+  if (original.fences !== candidate.fences) return 'Markdown fences';
+  if (original.html !== candidate.html) return 'HTML blocks';
+  return undefined;
+}
+
+function verifiedFix(before: string): string {
+  const options = { processFenced: true, convertL11: true, convertL15: true };
+  const { after, frames } = autofixWithFrames(before, options);
+  const risk = frames
+    .map(({ line, fence, original, replacement }) => ({
+      line,
+      reason: blockChange(original, replacement, fence),
+    }))
+    .find(({ reason }) => reason !== undefined);
+  const location = risk === undefined ? '' : ` at line ${String(risk.line)}`;
+  if (after === before) return before;
+  if (autofix(after, options) !== after)
+    throw new Error('a second pass would change the file' + location);
+  const change = risk?.reason ?? blockChange(before, after, OUTSIDE_FENCE);
+  if (change !== undefined) throw new Error('the fix would change ' + change + location);
+  return after;
+}
+
 function fixFile(filePath: string): 0 | 2 {
   const read = readTextFile(filePath);
   if (read.kind === 'error') {
@@ -180,14 +229,9 @@ function fixFile(filePath: string): 0 | 2 {
     process.stderr.write(`feynman-lint: --fix skipped a non-Markdown file: ${filePath}\n`);
     return 0;
   }
-  const before = read.text;
-  const after = autofix(before, {
-    processFenced: true,
-    convertL11: true,
-    convertL15: true,
-  });
-  if (after === before) return 0;
   try {
+    const after = verifiedFix(read.text);
+    if (after === read.text) return 0;
     atomicWrite(filePath, after);
   } catch (error) {
     process.stderr.write(`feynman-lint: cannot write ${filePath}: ${getErrorMessage(error)}\n`);
