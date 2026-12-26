@@ -312,6 +312,11 @@ file it leaves the bytes untouched, notes the skip on stderr and finishes with
 exit code 0. Use stdin or file paths, not both. Run `--fix` separately from
 `--json`, `--strict` and `--explain`; combining these modes is a usage error.
 
+On `main`, `--fix` leaves the entire file untouched if a repair would change
+Markdown fences, expose an HTML block or need another pass. It reports the
+file and reason on stderr, including the original opening line of an unsafe
+frame. It continues with the other files and exits with code 2.
+
 The CLI has zero third-party runtime dependencies and requires Node.js 22.18 or
 newer. Standalone skill explanations do not need Node.js; Codex settings
 prompts and bare `/feynman` invoke the optional local CLI when installed.

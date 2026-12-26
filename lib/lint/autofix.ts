@@ -22,6 +22,13 @@ import { visualWidth } from './width.ts';
 export type { FrameNodeFull };
 export { autofixFrame, autofixFrameToDotLeader, autofixFrameToPlain, visualWidth };
 
+interface FrameRewrite {
+  readonly line: number;
+  readonly fence: FenceState;
+  readonly original: string;
+  readonly replacement: string;
+}
+
 export interface AutofixOptions {
   readonly processFenced?: boolean;
   readonly convertL11?: boolean;
@@ -157,10 +164,13 @@ interface WalkContext {
   readonly reader: FrameReader;
 }
 
-function advanceWalkCursor(
-  ctx: WalkContext,
-  cursor: WalkCursor,
-): { readonly cursor: WalkCursor; readonly emitted: readonly string[] } {
+interface WalkStep {
+  readonly cursor: WalkCursor;
+  readonly emitted: readonly string[];
+  readonly frame?: FrameRewrite;
+}
+
+function advanceWalkCursor(ctx: WalkContext, cursor: WalkCursor): WalkStep {
   const line = ctx.lines[cursor.index] ?? '';
   const step = advanceFence(cursor.fence, line);
   if (step.endedContainer) ctx.reader.reset();
@@ -180,22 +190,40 @@ function advanceWalkCursor(
     { index: cursor.index, segmentStart, frame },
     ctx.flags,
   );
+
   return {
     cursor: { index: rewrite.nextIndex, fence: step.state },
     emitted: rewrite.emitted,
+    frame: describeFrame(ctx, { index: cursor.index, fence: step.state }, rewrite),
   };
 }
 
-function rewriteDocumentFrames(lines: readonly string[], flags: FrameFixFlags): string {
-  const out: string[] = [];
+function describeFrame(
+  ctx: WalkContext,
+  cursor: WalkCursor,
+  rewrite: FrameRewriteStep,
+): FrameRewrite {
+  return {
+    line: cursor.index + 1,
+    fence: cursor.fence,
+    original: ctx.lines.slice(cursor.index, rewrite.nextIndex).join('\n'),
+    replacement: rewrite.emitted.join('\n'),
+  };
+}
+
+function rewriteDocumentFrames(
+  lines: readonly string[],
+  flags: FrameFixFlags,
+): readonly WalkStep[] {
+  const out: WalkStep[] = [];
   const ctx: WalkContext = { lines, flags, reader: createFrameReader(lines) };
   let cursor: WalkCursor = { index: 0, fence: OUTSIDE_FENCE };
   while (cursor.index < lines.length) {
     const next = advanceWalkCursor(ctx, cursor);
-    for (const row of next.emitted) out.push(row);
+    out.push(next);
     cursor = next.cursor;
   }
-  return out.join('\n');
+  return out;
 }
 
 // Walk text, locate frame regions (sequence of lines starting with ┌ … ending
@@ -207,20 +235,30 @@ function rewriteDocumentFrames(lines: readonly string[], flags: FrameFixFlags): 
 //   - opts.convertL11 — for L11-eligible frames (1-5 inner lines, no nested
 //     tree, no embedded table column), convert to dot-leader list.
 export function autofix(text: string, opts?: AutofixOptions): string {
+  return autofixWithFrames(text, opts).after;
+}
+
+export function autofixWithFrames(
+  text: string,
+  opts?: AutofixOptions,
+): { after: string; frames: readonly FrameRewrite[] } {
   // Lines split at LF below, so a CRLF or CR file is fixed as LF and keeps its ending.
   const ending = soleCrEnding(text);
   if (ending !== undefined) {
-    return autofix(splitLines(text).join('\n'), opts).replaceAll('\n', ending);
+    const result = autofixWithFrames(splitLines(text).join('\n'), opts);
+    return { ...result, after: result.after.replaceAll('\n', ending) };
   }
-  if (!text || !hasFixableSyntax(text)) return text;
+  if (!text || !hasFixableSyntax(text)) return { after: text, frames: [] };
 
   const flags: FrameFixFlags = {
     processFenced: opts?.processFenced === true,
     convertL11: opts?.convertL11 === true,
     convertL15: opts?.convertL15 === true,
   };
-  const framesFixed = rewriteDocumentFrames(text.split('\n'), flags);
+  const steps = rewriteDocumentFrames(text.split('\n'), flags);
+  const framesFixed = steps.flatMap((step) => step.emitted).join('\n');
+  const frames = steps.flatMap((step) => step.frame ?? []);
   const arrowsFixed = detectAndFixArrows(framesFixed, flags.processFenced);
   const junctionsFixed = detectAndFixJunctions(arrowsFixed, flags.processFenced);
-  return detectAndFixSeparators(junctionsFixed, flags.processFenced);
+  return { after: detectAndFixSeparators(junctionsFixed, flags.processFenced), frames };
 }

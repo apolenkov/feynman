@@ -21,7 +21,7 @@ read is reported and the others are still checked. Do not mix stdin with files.
 Exit codes:
   0   No errors (or no issues in default mode)
   1   Lint failure in at least one file (errors found, or warnings in --strict mode)
-  2   Usage error (bad arguments, file not found or not readable)
+  2   Usage error, file read or write failure, or unsafe --fix (file unchanged)
 `;
 
 interface LintArguments {
