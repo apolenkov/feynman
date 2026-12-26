@@ -5,7 +5,9 @@ import path from 'node:path';
 import { autofix } from '../lib/lint/autofix.ts';
 import { iterateFrames } from '../lib/lint/frames.ts';
 import { format, lint } from '../lib/lint/index.ts';
+import { parse } from '../lib/lint/parser.ts';
 import { estimateFrameCost, type FrameCost } from '../lib/lint/rules.ts';
+import { fenceOpening, splitLines } from '../lib/lint/syntax/fences.ts';
 import { atomicWrite, readStdin } from './adapters/fs.ts';
 import { parseArguments, USAGE } from './cli/lint-arguments.ts';
 export type { ArgumentParseResult } from './cli/lint-arguments.ts';
@@ -169,7 +171,26 @@ function isMarkdownFile(filePath: string): boolean {
   return MARKDOWN_EXTENSIONS.has(path.extname(filePath).toLowerCase());
 }
 
-// --fix mode: read the file, run autofix, write back. Returns 0 on success, 2 on an I/O error.
+// Markdown accepts an unclosed fence. A marker exposed by unwrapping a frame
+// can silently turn the rest of the document into code even after a stable fix.
+function fenceLines(text: string): string {
+  return splitLines(text)
+    .filter((line) => fenceOpening(line) !== undefined)
+    .join('\n');
+}
+
+function verifiedFix(before: string): string {
+  const options = { processFenced: true, convertL11: true, convertL15: true };
+  const after = autofix(before, options);
+  if (after === before) return before;
+  parse(after);
+  if (autofix(after, options) !== after) throw new Error('a second pass would change the file');
+  if (fenceLines(before) !== fenceLines(after)) {
+    throw new Error('the fix would change Markdown fences');
+  }
+  return after;
+}
+
 function fixFile(filePath: string): 0 | 2 {
   const read = readTextFile(filePath);
   if (read.kind === 'error') {
@@ -180,14 +201,9 @@ function fixFile(filePath: string): 0 | 2 {
     process.stderr.write(`feynman-lint: --fix skipped a non-Markdown file: ${filePath}\n`);
     return 0;
   }
-  const before = read.text;
-  const after = autofix(before, {
-    processFenced: true,
-    convertL11: true,
-    convertL15: true,
-  });
-  if (after === before) return 0;
   try {
+    const after = verifiedFix(read.text);
+    if (after === read.text) return 0;
     atomicWrite(filePath, after);
   } catch (error) {
     process.stderr.write(`feynman-lint: cannot write ${filePath}: ${getErrorMessage(error)}\n`);

@@ -66,3 +66,33 @@ test('--fix repairs Markdown paths of every spelling in the same run as a skip',
   }
   assert.equal(readFileSync(code, 'utf8'), CODE_PAYLOAD);
 });
+
+test('--fix refuses a frame that would turn the following prose into code', (t) => {
+  const file = join(tempDir(t), 'guide.md');
+  const before = '┌─────────┐\n│ ~~~js   │\n│ example │\n└─────────┘\n\n# Next section\n';
+  const candidate = autofix(before, CLI_OPTIONS);
+  assert.equal(candidate, '~~~js\nexample\n\n# Next section\n');
+  assert.equal(autofix(candidate, CLI_OPTIONS), candidate);
+  writeFileSync(file, before);
+  const result = runFix([file]);
+  assert.equal(readFileSync(file, 'utf8'), before);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /guide\.md.*fence/u);
+});
+
+test('--fix rejects a second rewrite and still repairs the next file', (t) => {
+  const dir = tempDir(t);
+  const file = join(dir, 'unstable.md');
+  const other = join(dir, 'other.md');
+  const before =
+    '┌─────────┐\n│ ~~~     │\n│ example │\n└─────────┘\n\n```js\n' + BROKEN_FRAME + '```\n';
+  const candidate = autofix(before, CLI_OPTIONS);
+  assert.notEqual(autofix(candidate, CLI_OPTIONS), candidate);
+  writeFileSync(file, before);
+  writeFileSync(other, BROKEN_FRAME);
+  const result = runFix([file, other]);
+  assert.equal(readFileSync(file, 'utf8'), before);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /unstable\.md.*second pass/u);
+  assert.equal(readFileSync(other, 'utf8'), BROKEN_FRAME_FIXED);
+});
