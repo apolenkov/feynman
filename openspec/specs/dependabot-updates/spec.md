@@ -2,18 +2,18 @@
 
 ## Purpose
 
-Keep dependency updates predictable: Dependabot raises version updates on the 1st and 15th in one grouped pull request with a small open pull request limit, while security updates stay separate.
+Keep dependency updates predictable: Dependabot raises version updates on the 1st of each month in one grouped pull request with at most one open version pull request, while security updates stay separate.
 
 ## Requirements
 
-### Requirement: Twice-monthly dependency version updates
+### Requirement: Monthly dependency version updates
 
-Dependabot version updates SHALL run on the 1st and 15th of each month for every configured package ecosystem and for every multi-ecosystem group.
+Dependabot version updates SHALL run on the 1st of each month for every configured package ecosystem and for every multi-ecosystem group.
 
 #### Scenario: Schedule declared for each entry
 
 - **WHEN** `.github/dependabot.yml` is parsed
-- **THEN** every update entry and the multi-ecosystem group declare `schedule.interval: cron` with `cronjob: '0 9 1,15 * *'`
+- **THEN** every update entry and the multi-ecosystem group declare `schedule.interval: cron` with `cronjob: '0 9 1 * *'`
 
 ### Requirement: One version pull request per repository
 
@@ -26,9 +26,18 @@ Version updates for the members of the shared multi-ecosystem group SHALL be rai
 
 ### Requirement: Bounded open pull requests
 
-Each version update entry and the multi-ecosystem group SHALL allow at most 2 open version pull requests.
+Each version update entry and the multi-ecosystem group SHALL allow at most one open version pull request.
 
 #### Scenario: Limit value checked
 
 - **WHEN** `.github/dependabot.yml` is validated
-- **THEN** every `open-pull-requests-limit` value is 2 or less
+- **THEN** every `open-pull-requests-limit` value is 1 or less
+
+### Requirement: Cooldown and security updates
+
+Version updates SHALL keep a seven-day cooldown. Security updates SHALL remain separate from the version schedule and grouped for each ecosystem.
+
+#### Scenario: Security updates stay independent
+
+- **WHEN** `.github/dependabot.yml` is validated
+- **THEN** each update entry retains `cooldown.default-days: 7` and a `security-updates` group applying to security updates with pattern `'*'`

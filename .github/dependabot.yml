@@ -1,4 +1,4 @@
-# Version updates on days 1 and 15: members of all-dependencies share one open version PR (limit 2).
+# Version updates on the first day of each month: members of all-dependencies share at most one open version PR.
 # A 7-day cooldown delays new releases; it does not guarantee their safety.
 # Dependabot security updates are separate from this schedule and PR limit.
 version: 2
@@ -8,8 +8,8 @@ multi-ecosystem-groups:
   all-dependencies:
     schedule:
       interval: cron
-      cronjob: '0 9 1,15 * *'
-    open-pull-requests-limit: 2
+      cronjob: '0 9 1 * *'
+    open-pull-requests-limit: 1
     commit-message:
       prefix: chore
       include: scope
@@ -28,7 +28,7 @@ updates:
           - '>=7.0.0'
     schedule:
       interval: cron
-      cronjob: '0 9 1,15 * *'
+      cronjob: '0 9 1 * *'
     cooldown:
       default-days: 7
     groups:
@@ -46,7 +46,7 @@ updates:
       - '*'
     schedule:
       interval: cron
-      cronjob: '0 9 1,15 * *'
+      cronjob: '0 9 1 * *'
     cooldown:
       default-days: 7
     groups:
@@ -64,7 +64,7 @@ updates:
       - '*'
     schedule:
       interval: cron
-      cronjob: '0 9 1,15 * *'
+      cronjob: '0 9 1 * *'
     cooldown:
       default-days: 7
     groups:
