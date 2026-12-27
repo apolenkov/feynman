@@ -20,8 +20,8 @@ updates:
     multi-ecosystem-group: all-dependencies
     patterns:
       - '*'
-    # TypeScript 7.0.2 fails strict peer resolution (2026-10-16):
-    # typescript-eslint 8.71.2 requires TypeScript <6.1.0; keep compatible 6.0.3.
+    # TypeScript 7 fails strict peer resolution:
+    # typescript-eslint 8.76.0 requires TypeScript <6.1.0; keep compatible 6.0.3.
     ignore:
       - dependency-name: typescript
         versions:
