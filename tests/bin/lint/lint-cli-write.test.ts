@@ -108,6 +108,41 @@ const DANGEROUS_FRAMES = [
   { name: 'Setext heading', rows: ['Title', '=====', 'text'], reason: HEADING_REASON },
   { name: 'short underline', rows: ['Title', '--'], reason: HEADING_REASON },
   { name: 'reference', rows: ['[id]: https://example.com', 'text'], reason: /definition/iu },
+  {
+    name: 'nonbreaking space in destination',
+    rows: ['[WARN]: disk\u00a0full', 'next line'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'GitHub footnote',
+    rows: ['[^1]: see the appendix', 'next line'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'nonbreaking space in footnote label',
+    rows: ['[^a\u00a0b]: see the appendix', 'next line'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'reference with a single-word destination',
+    rows: ['[name]: address', 'text'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'warning label with an actual destination',
+    rows: ['[WARN]: address', 'text'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'reference with a title',
+    rows: ['[name]: address "title words"', 'text'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'reference with an angle destination',
+    rows: ['[name]: <some path>', 'text'],
+    reason: /definition/iu,
+  },
   { name: 'pipe table', rows: ['a | b', '--- | ---'], reason: /table/iu },
   { name: 'custom tag', rows: ['<my-tag>', 'text'], reason: HTML_REASON },
   { name: 'inline tag alone', rows: ['<span>', 'text'], reason: HTML_REASON },
@@ -157,6 +192,16 @@ it('still fixes another Markdown file in the same invocation', (t) => {
 const PLAIN_FENCE = `\`\`\`\n${literalFrame(['<details>', 'hello', '</details>', '# Example', '---'])}\`\`\`\n`;
 const TAGGED_FENCE = `\`\`\`md\n${literalFrame(['<details>', 'hello', '</details>'])}\`\`\`\n`;
 const SAFE_FRAMES = [
+  {
+    name: 'literal warning with prose after its label',
+    input: literalFrame(['[WARN]: disk is full', 'Check the quota']),
+    output: '[WARN]: disk is full\nCheck the quota\n',
+  },
+  {
+    name: 'other literal label with prose',
+    input: literalFrame(['[Info]: path is missing', 'Check the location']),
+    output: '[Info]: path is missing\nCheck the location\n',
+  },
   {
     name: 'prose after an existing heading',
     input: `# Existing heading\n\n${literalFrame(['hello', 'world'])}`,

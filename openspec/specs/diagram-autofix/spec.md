@@ -294,3 +294,8 @@ The CLI SHALL refuse to write the entire file if a second pass would change it o
 
 - **WHEN** a frame outside fenced code exposes a link definition, a standalone HTML tag or a pipe table header and delimiter row
 - **THEN** the CLI SHALL refuse the write and identify the frame and the kind of block
+
+#### Scenario: a literal label followed by prose
+
+- **WHEN** a frame exposes a literal label with multiword prose such as `[WARN]: disk is full`, rather than a link destination and optional title
+- **THEN** the CLI SHALL allow the otherwise safe repair and preserve the literal text

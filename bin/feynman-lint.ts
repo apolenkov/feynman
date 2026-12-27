@@ -212,11 +212,16 @@ function continuation(previous: string, text: string): string | undefined {
   return undefined;
 }
 
+// Only ASCII spaces and tabs separate Markdown fields here. A GitHub footnote
+// can contain prose after the colon, unlike a bare reference destination.
+const LINK_DEFINITION =
+  /^\[(?:\^[^\] \t]+\]:|(?:\\.|[^\]\\[])+\]:[ \t]*(?:$|<|[^ \t]+(?:$|[ \t]+["'(])))/u;
+
 function blockKind(line: string, text: string, previous: string): string | undefined {
   if (opensHtmlBlock(text)) return 'HTML blocks';
   if (/^#{1,6}(?:[ \t]|$)/u.test(text)) return 'Markdown headings';
   if (thematicBreak(line, text)) return 'Markdown thematic breaks';
-  if (/^\[(?:\\.|[^\]\\[])+\]:/u.test(text)) return 'link definitions';
+  if (LINK_DEFINITION.test(text)) return 'link definitions';
   return continuation(previous, text);
 }
 
