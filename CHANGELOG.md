@@ -2,98 +2,37 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## 2.2.0 - 2026-12-27
+
+Run `feynman lint a.md b.md` to check several files at once.
+Use `--fix` to align diagrams without rewriting code blocks with a language tag.
+If a repair would change Markdown structure, the file stays untouched.
+Review any frames you padded by hand around emoji.
 
 ### Added
 
-- Claude Code plugin: install from this repository with
-  `/plugin marketplace add apolenkov/feynman` and
-  `/plugin install feynman@feynman` (#38). The CLI and session hook stay
-  Codex-only.
+- Use `--json` with several files to get an array of reports.
+- Install the experimental skill in Claude Code with `/plugin marketplace add apolenkov/feynman`, then `/plugin install feynman@feynman`. The session hook still requires Codex.
+- The npm package includes TypeScript declarations.
 
 ### Fixed
 
-- The pre-push source guard skips local file checks only when no commit is sent,
-  such as an up-to-date push or deletion. A push containing any outgoing commit
-  must match the checked-out clean source, without hidden index flags.
-- `feynman-lint` writes complete JSON, GCC and explanation output when stdout
-  is a pipe; before, the process could exit before the output drained (#19).
-- A failed read of the preferences file no longer resets it, so a disabled
-  session hook stays disabled (#19).
-- `install` and `uninstall` keep unrelated hooks, including empty groups and
-  events, and an ordinary reinstall repairs a stale hook path (#19).
-- `bootstrap` assembles the export in a staging directory next to the
-  destination: a failed first export leaves no partial directory there, and
-  `--force` keeps the previous export until the new one is complete and
-  restores it if the replacement fails. Before, a failed copy left a partial
-  directory that a retry did not repair (#19, #31).
-- `examples --random` help says that it prints a preview; `examples --name`
-  prints the full example (#19).
-- `feynman lint --fix` leaves fenced blocks with a language tag, such as `ts`,
-  `bash`, `mermaid` or `text`, unchanged; untagged fences are repaired as
-  before (#44).
-- The `install`, `bootstrap` and `doctor` banners print closed frames of equal
-  width, and `feynman examples` prints one dash before the question (#45).
-- `feynman-lint` counts `⌛` and the other characters with East Asian Width W
-  or F in Unicode 17, such as `✅` and `🚀`, as two columns, as terminals draw
-  them. A character followed by U+FE0F counts as two columns, so `😀️` and
-  keycaps such as `1️⃣` are no longer three. A frame that is level on screen no
-  longer gets L01, L08 or L09 errors, and `--fix` aligns it correctly. Frames
-  padded for the old count now get the same errors and need realigning (#49).
-- L02 reports a last `├──` at depth 2 or deeper that should be `└──`; before,
-  another branch below with the same prefix hid it (#49).
-- `feynman lint --fix` no longer inserts spaces inside a long junction shaft or
-  splits `-→`, `--→` and `+-->`, and it keeps junction corners that already
-  share a column. It no longer shifts the arrows of neighbouring one-arrow rows when it
-  lines up junctions (#67).
-- `feynman lint --fix` lines up fans with output arrows on two neighbouring rows,
-  with arrows a space away from their junctions, and with an output row next to an
-  unrelated arrow row. This includes arrows already level after uneven junctions,
-  left as written since #67: their corners move and the arrows stay in place.
-  Fans without room before an arrow, with output arrows on every row, or two fans
-  sharing their arrow rows can stay uneven (#69).
-- `feynman lint --fix` checks the repaired text again and refuses changes that
-  would alter Markdown markup, keeping the whole file unchanged on refusal (#133).
-- A repaired frame cannot turn literal text into headings, thematic breaks,
-  reference definitions, tables or HTML blocks, including in nested lists
-  and block quotes (#134).
-- `feynman lint --fix` now accepts a literal warning such as
-  `[WARN]: disk is full` inside a frame while still refusing actual Markdown
-  reference definitions.
+- Repairs keep arrow shafts intact and align more branching diagrams.
+- Reinstalling repairs stale hook paths and preserves unrelated hooks.
+- Piped reports now reach the reader in full, even for large files.
+- A failed settings read leaves your preferences alone.
+- If a bootstrap export fails, you can retry without cleaning up a partial copy.
+- A frame can contain literal text such as `[WARN]: disk is full` without blocking repair.
 
 ### Changed
 
-- `feynman-lint` refuses `-` together with file paths, and `--fix` together
-  with `--json`, `--strict` or `--explain`, with exit code 2.
-- `feynman-lint -` refuses input larger than 16 MiB.
-- Lint and autofix read `~~~` fences like backtick ones. Fences inside quotes
-  or inside lists are left as written, even without a language tag. An
-  unfinished nested fence cannot absorb unrelated text outside its container.
-- The inventory, function and module registers of the 2026-12-06 quality audit are now
-  assets of the `media-v1` release.
-- Bounded-work regressions cover long bracket labels, flow arrows, frame
-  enumeration, labeled connections and continuous prose (#14, #19).
-- Lint rules are split into rule-family modules behind the same lint interface (#23).
-- The shared TypeScript standard counts blank lines and comments toward the
-  30-line function limit. This repository excludes both from its 300-line
-  limit for implementation files.
-- CI is disabled. The workflow runs the full suite on Ubuntu with Node 22
-  and on macOS for manual runs. Node 24 and 26 on Ubuntu run types,
-  build, tests, native checks and package smoke tests. Dependabot groups version
-  updates on days 1 and 15, and handles security updates separately.
-- Development dependencies are updated, including security fixes for fast-uri,
-  minimatch and cross-spawn (#7, #34). The package still has no runtime
-  dependencies.
-- `docs/lint-rules.md` describes the L14 and L15 checks as the code runs
-  them, and the public docs no longer name private paths or removed
-  commands (#47).
-- The showcase examples `service-migration` and `bug-isolation` use only the
-  facts in their question and in the answer without feynman, and their notes
-  are in English (#48).
-- The README, the banner and the npm package description present feynman as an
-  ASCII diagram linter. The explanation skill and the Codex session hook are
-  marked experimental. Four documented comparisons with ordinary answers have
-  not established an improvement under the stated acceptance gates.
+- **Run lint again.** Files that passed 2.1.1 can now fail in CI. For L01, add the missing top border above unmatched bottom corners. For L02, use `└──` instead of `├──` for the last child in a deep tree.
+- **Check fenced diagrams.** Lint no longer checks or repairs them in block quotes or when the opening fence shares a line with a list marker. Lint still checks diagrams indented below a list item, and `--fix` can rewrite them.
+- **Check your scripts.** Use stdin (`-`, up to 16 MiB) or paths. Mixing them gives exit code 2. Run `--fix` separately from `--json`, `--strict` and `--explain` to avoid the same error.
+- **Check repairs.** Only `.md` and `.markdown` files are edited. For other extensions, `--fix` prints a warning and skips the file without failing. If a repair is unsafe, lint skips that file, finishes the others and exits with code 2.
+- **Check alignment.** Emoji such as ✅ and 🚀 now count as two columns. A keycap such as 1️⃣ takes two instead of three. Run lint again and review the diff after `--fix`.
+- The linter recognizes tilde fences as well as backticks.
+- The experimental skill now asks the agent to list the facts before drafting an answer.
 
 ## 2.1.1 - 2026-09-08
 
