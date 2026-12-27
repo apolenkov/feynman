@@ -203,9 +203,14 @@ function published(t: TestContext, trace = false): { root: string; remote: strin
     fs.rmSync(remote, { recursive: true, force: true });
   });
   git(remote, 'init', '--bare', '-q');
-  execFileSync(LEFTHOOK, ['install', 'pre-push'], { cwd: root, env: ENVIRONMENT });
-  git(root, 'push', remote, 'HEAD:refs/heads/topic');
+  // Seed only the disposable remote's existing history; every push under test
+  // still executes the genuine installed hook with the actual ref stream.
+  git(remote, 'fetch', root, 'HEAD:refs/heads/topic');
   assert.equal(git(remote, 'rev-parse', 'refs/heads/topic'), sha);
+  assert.equal(git(remote, 'cat-file', '-t', sha), 'commit');
+  git(root, 'merge-base', '--is-ancestor', sha, 'HEAD');
+  execFileSync(LEFTHOOK, ['install', 'pre-push'], { cwd: root, env: ENVIRONMENT });
+  assert.equal(fs.existsSync(path.join(root, '.git/checks')), false);
   return { root, remote, sha };
 }
 

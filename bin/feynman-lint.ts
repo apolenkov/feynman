@@ -212,11 +212,15 @@ function continuation(previous: string, text: string): string | undefined {
   return undefined;
 }
 
+// A bare reference destination cannot contain spaces. Keep conservative protection
+// for an empty destination, angle destinations and a possible multiline title.
+const LINK_DEFINITION = /^\[(?:\\.|[^\]\\[])+\]:[ \t]*(?:$|<|\S+(?:$|[ \t]+["'(]))/u;
+
 function blockKind(line: string, text: string, previous: string): string | undefined {
   if (opensHtmlBlock(text)) return 'HTML blocks';
   if (/^#{1,6}(?:[ \t]|$)/u.test(text)) return 'Markdown headings';
   if (thematicBreak(line, text)) return 'Markdown thematic breaks';
-  if (/^\[(?:\\.|[^\]\\[])+\]:/u.test(text)) return 'link definitions';
+  if (LINK_DEFINITION.test(text)) return 'link definitions';
   return continuation(previous, text);
 }
 

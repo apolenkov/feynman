@@ -13,7 +13,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
-- The pre-push source guard accepts up-to-date pushes and deletions without checking local files. Mixed pushes still verify every outgoing commit.
+- The pre-push source guard skips local file checks only when no commit is sent,
+  such as an up-to-date push or deletion. A push containing any outgoing commit
+  must match the checked-out clean source, without hidden index flags.
 - `feynman-lint` writes complete JSON, GCC and explanation output when stdout
   is a pipe; before, the process could exit before the output drained (#19).
 - A failed read of the preferences file no longer resets it, so a disabled
@@ -50,6 +52,14 @@ All notable changes to this project are documented here.
   left as written since #67: their corners move and the arrows stay in place.
   Fans without room before an arrow, with output arrows on every row, or two fans
   sharing their arrow rows can stay uneven (#69).
+- `feynman lint --fix` checks the repaired text again and refuses changes that
+  would alter Markdown markup, keeping the whole file unchanged on refusal (#133).
+- A repaired frame cannot turn literal text into headings, thematic breaks,
+  reference definitions, tables or HTML blocks, including in nested lists
+  and block quotes (#134).
+- `feynman lint --fix` now accepts a literal warning such as
+  `[WARN]: disk is full` inside a frame while still refusing actual Markdown
+  reference definitions.
 
 ### Changed
 
@@ -57,20 +67,19 @@ All notable changes to this project are documented here.
   with `--json`, `--strict` or `--explain`, with exit code 2.
 - `feynman-lint -` refuses input larger than 16 MiB.
 - Lint and autofix read `~~~` fences like backtick ones. Fences inside quotes
-  or right after a list marker are left as written, even without a language tag.
+  or inside lists are left as written, even without a language tag. An
+  unfinished nested fence cannot absorb unrelated text outside its container.
 - The inventory, function and module registers of the 2026-12-06 quality audit are now
-  assets of the `media-v1` release. Revision 8e94146 is the last one that held
-  them in the tree.
-- Lint work on long input no longer grows quadratically or faster:
-  bracket-label and flow-arrow matching (#14), frame enumeration, labeled
-  connections and continuous prose (#19). Parse, lint and autofix results are
-  unchanged on 280,000 generated inputs (#14).
-- Lint rules are split into rule-family modules; output is unchanged (#23).
-- Implementation functions are limited to 50 lines and files to 300. Each
-  exception is an ESLint directive with its reason next to the code (#29, #62).
-- CI runs the full gate on Node 22, 24 and 26 on Ubuntu and on Node 22 on
-  macOS (#40). Dependabot checks monthly and opens one grouped pull request
-  (#11, #17).
+  assets of the `media-v1` release.
+- Bounded-work regressions cover long bracket labels, flow arrows, frame
+  enumeration, labeled connections and continuous prose (#14, #19).
+- Lint rules are split into rule-family modules behind the same lint interface (#23).
+- The shared TypeScript standard limits functions to 30 lines and
+  implementation files to 300 lines, excluding blank lines and comments.
+- The disabled CI workflow, when enabled, runs the full gate on Node 22 on
+  Ubuntu, and on macOS on manual dispatch. Node 24 and 26 on Ubuntu run types,
+  build, tests, native checks and package smoke tests. Dependabot groups version
+  updates on days 1 and 15, and handles security updates separately.
 - Development dependencies are updated, including security fixes for fast-uri,
   minimatch and cross-spawn (#7, #34). The package still has no runtime
   dependencies.
@@ -82,8 +91,8 @@ All notable changes to this project are documented here.
   are in English (#48).
 - The README, the banner and the npm package description present feynman as an
   ASCII diagram linter. The explanation skill and the Codex session hook are
-  marked experimental, with the results of three comparisons with ordinary
-  answers (#51).
+  marked experimental. Four documented comparisons with ordinary answers have
+  not established an improvement under the stated acceptance gates.
 
 ## 2.1.1 - 2026-09-08
 
