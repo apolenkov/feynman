@@ -74,10 +74,11 @@ All notable changes to this project are documented here.
 - Bounded-work regressions cover long bracket labels, flow arrows, frame
   enumeration, labeled connections and continuous prose (#14, #19).
 - Lint rules are split into rule-family modules behind the same lint interface (#23).
-- The shared TypeScript standard limits functions to 30 lines and
-  implementation files to 300 lines, excluding blank lines and comments.
-- The disabled CI workflow, when enabled, runs the full gate on Node 22 on
-  Ubuntu, and on macOS on manual dispatch. Node 24 and 26 on Ubuntu run types,
+- The shared TypeScript standard counts blank lines and comments toward the
+  30-line function limit. This repository excludes both from its 300-line
+  limit for implementation files.
+- CI is disabled. The workflow runs the full suite on Ubuntu with Node 22
+  and on macOS for manual runs. Node 24 and 26 on Ubuntu run types,
   build, tests, native checks and package smoke tests. Dependabot groups version
   updates on days 1 and 15, and handles security updates separately.
 - Development dependencies are updated, including security fixes for fast-uri,

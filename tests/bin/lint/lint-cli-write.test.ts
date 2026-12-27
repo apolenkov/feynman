@@ -109,6 +109,21 @@ const DANGEROUS_FRAMES = [
   { name: 'short underline', rows: ['Title', '--'], reason: HEADING_REASON },
   { name: 'reference', rows: ['[id]: https://example.com', 'text'], reason: /definition/iu },
   {
+    name: 'nonbreaking space in destination',
+    rows: ['[WARN]: disk\u00a0full', 'next line'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'GitHub footnote',
+    rows: ['[^1]: see the appendix', 'next line'],
+    reason: /definition/iu,
+  },
+  {
+    name: 'nonbreaking space in footnote label',
+    rows: ['[^a\u00a0b]: see the appendix', 'next line'],
+    reason: /definition/iu,
+  },
+  {
     name: 'reference with a single-word destination',
     rows: ['[name]: address', 'text'],
     reason: /definition/iu,

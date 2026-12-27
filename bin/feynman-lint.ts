@@ -212,9 +212,10 @@ function continuation(previous: string, text: string): string | undefined {
   return undefined;
 }
 
-// A bare reference destination cannot contain spaces. Keep conservative protection
-// for an empty destination, angle destinations and a possible multiline title.
-const LINK_DEFINITION = /^\[(?:\\.|[^\]\\[])+\]:[ \t]*(?:$|<|\S+(?:$|[ \t]+["'(]))/u;
+// Only ASCII spaces and tabs separate Markdown fields here. A GitHub footnote
+// can contain prose after the colon, unlike a bare reference destination.
+const LINK_DEFINITION =
+  /^\[(?:\^[^\] \t]+\]:|(?:\\.|[^\]\\[])+\]:[ \t]*(?:$|<|[^ \t]+(?:$|[ \t]+["'(])))/u;
 
 function blockKind(line: string, text: string, previous: string): string | undefined {
   if (opensHtmlBlock(text)) return 'HTML blocks';
