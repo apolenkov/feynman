@@ -50,7 +50,7 @@ remains experimental.
 Lint any existing Markdown file with Node.js 22.18 or newer (replace the path with your own file):
 
 ```bash
-npx @albinocrabs/feynman@2.1.1 lint /path/to/document.md
+npx @albinocrabs/feynman@2.2.0 lint /path/to/document.md
 ```
 
 No output means that no problems were found.
@@ -98,9 +98,7 @@ the Codex in-app installer, and the local hook and CLI.
   rule: borders, arrow heads and junction corners, evens separators, and
   turns over-decorated or homogeneous frames into dot-leader lists or plain
   text (L11, L15). Review its diff before you commit.
-  See [lint rules](docs/lint-rules.md). This describes `main`; the published
-  2.1.1 checks one file per run and its `--fix` can change tagged code blocks,
-  see [CLI](#cli).
+  See [lint rules](docs/lint-rules.md).
 - **Local only.** The CLI has zero third-party runtime dependencies, and the
   hook writes no telemetry.
 - **Visual explanation skill (experimental).** Asks the agent to extract
@@ -226,7 +224,7 @@ rm -rf .agents/skills/feynman
 ### Local hook and CLI
 
 ```bash
-npm install --global --ignore-scripts @albinocrabs/feynman@2.1.1
+npm install --global --ignore-scripts @albinocrabs/feynman@2.2.0
 feynman install
 feynman doctor
 ```
@@ -252,7 +250,7 @@ hook. For a Codex settings request, the skill uses an existing `feynman`
 executable from `PATH` or an absolute executable path you provide. The npm
 package `@albinocrabs/feynman` is built from `apolenkov/feynman`.
 Get the attestation URL with
-`npm view @albinocrabs/feynman@2.1.1 dist.attestations.url`. Open that URL and
+`npm view @albinocrabs/feynman@2.2.0 dist.attestations.url`. Open that URL and
 decode the SLSA attestation's base64 `bundle.dsseEnvelope.payload`; its
 `predicate.buildDefinition` identifies the repository, release workflow and
 source commit. Check these against the intended GitHub release. Provenance
@@ -288,7 +286,7 @@ prose-only requests remain prose. Model compliance is not guaranteed.
 
 ```bash
 feynman lint README.md      # lint ASCII visuals in a file
-feynman lint docs/*.md      # several files in one run (next release)
+feynman lint docs/*.md      # several files in one run
 feynman lint --strict FILE  # treat warnings as errors
 feynman lint --json FILE    # print issues as JSON
 feynman lint --fix FILE     # rewrite diagrams in place
@@ -303,16 +301,15 @@ feynman bootstrap --out DIR # export an operable local Codex bundle
 feynman version
 ```
 
-In the published 2.1.1, `lint` accepts one file (a second one fails with
-`too many file arguments`), and `--fix` also rewrites fenced blocks with a
-language tag, such as `ts` or `bash`. On `main`, `lint` checks several files
-and `--fix` skips tagged blocks; both changes ship with the next release.
-On `main` too, `--fix` changes only `.md` and `.markdown` files: for any other
+In 2.2.0, `lint` checks several files in one run. With several files, `--json`
+returns an array. `--fix` skips fenced blocks with a language tag such as
+`ts` or `bash`. It changes only `.md` and `.markdown` files. For any other
 file it leaves the bytes untouched, notes the skip on stderr and finishes with
-exit code 0. Use stdin or file paths, not both. Run `--fix` separately from
-`--json`, `--strict` and `--explain`; combining these modes is a usage error.
+exit code 0. Use stdin (up to 16 MiB) or file paths. Mixing them exits with code 2.
+Run `--fix` separately from
+`--json`, `--strict` and `--explain`. Combining these modes also exits with code 2.
 
-On `main`, `--fix` leaves the entire file untouched if a repair would change
+`--fix` leaves the entire file untouched if a repair would change
 Markdown fences, expose an HTML block, heading, thematic break, link
 definition or table, or need another pass. It reports the
 file and reason on stderr, including the original opening line of an unsafe

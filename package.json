@@ -1,6 +1,6 @@
 {
   "name": "@albinocrabs/feynman",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "ASCII diagram linter for Markdown, with an experimental visual-explanation skill and Codex session hook",
   "license": "MIT",
   "author": "apolenkov",
