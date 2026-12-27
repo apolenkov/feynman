@@ -197,3 +197,99 @@ test('registry smoke runs in a separate read-only job after publication', () => 
   assert.match(verify, /PACKAGE_VERSION: \$\{\{ needs\.build\.outputs\.package_version \}\}/u);
   assert.match(verify, /npm run test:published/u);
 });
+
+function publishVerificationScript(): string {
+  const step = workflow.split('      - name: Verify npm publish result\n')[1]?.split('\n  # ')[0];
+  if (step === undefined) throw new Error('Missing publish verification step');
+  assert.match(step, /if: steps\.npm_version\.outputs\.published != 'true'/u);
+  const script = step.split('        run: |\n')[1];
+  if (script === undefined) throw new Error('Missing publish verification script');
+  return script;
+}
+
+function runPublishVerification(visibleAt: number, queryTime: number) {
+  const cwd = makeTempDir('feynman-publish-verification-');
+  try {
+    const stub = path.join(cwd, 'stub');
+    fs.writeFileSync(
+      stub,
+      `#!/bin/bash
+set -eu
+read -r now < clock
+case "\${0##*/}" in
+  awk)
+    [[ $# == 2 && $2 == /proc/uptime ]]
+    echo "$now" ;;
+  sleep)
+    echo "$1" >> sleeps
+    echo "$((now + $1))" > clock ;;
+  timeout)
+    [[ $1 == --signal=KILL && $2 == *s ]]
+    export QUERY_BUDGET="\${2%s}"
+    shift 2
+    exec "$@" ;;
+  npm)
+    [[ $# == 3 && $1 == view && $2 == @example/synthetic@3.4.5 && $3 == version ]]
+    echo "$now \${QUERY_BUDGET:-300}" >> queries
+    if (( QUERY_TIME >= \${QUERY_BUDGET:-300} )); then
+      echo "$((now + QUERY_BUDGET))" > clock
+      exit 137
+    fi
+    echo "$((now + QUERY_TIME))" > clock
+    (( now + QUERY_TIME >= VISIBLE_AT )) ;;
+  *) exit 2 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    for (const name of ['awk', 'sleep', 'timeout', 'npm']) {
+      fs.symlinkSync(stub, path.join(cwd, name));
+    }
+    for (const name of ['clock', 'queries', 'sleeps']) {
+      fs.writeFileSync(path.join(cwd, name), name === 'clock' ? '0\n' : '');
+    }
+    const result = spawnSync('bash', ['-eu', '-o', 'pipefail', '-c', publishVerificationScript()], {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        PATH: [cwd, '/usr/bin', '/bin'].join(path.delimiter),
+        PACKAGE_NAME: '@example/synthetic',
+        PACKAGE_VERSION: '3.4.5',
+        VISIBLE_AT: String(visibleAt),
+        QUERY_TIME: String(queryTime),
+      },
+    });
+    const read = (name: string): string => fs.readFileSync(path.join(cwd, name), 'utf8').trim();
+    return {
+      status: result.status,
+      output: result.stdout + result.stderr,
+      elapsed: Number(read('clock')),
+      queries: read('queries'),
+      sleeps: read('sleeps'),
+    };
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+test('publish verification accepts registry propagation later than the old five attempts', () => {
+  const result = runPublishVerification(180, 0);
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /npm publish verified/u);
+  assert.deepEqual(result.sleeps.split('\n').map(Number).slice(0, 5), [5, 10, 20, 40, 60]);
+  assert.ok(result.elapsed >= 180 && result.elapsed <= 300);
+});
+
+test('publish verification rejects a permanently absent version within five minutes', () => {
+  const result = runPublishVerification(999, 0);
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /npm publish verification failed/u);
+  assert.ok(result.elapsed >= 299 && result.elapsed <= 300);
+});
+
+test('publish verification includes slow npm queries in its five-minute deadline', () => {
+  const result = runPublishVerification(999, 100);
+  assert.equal(result.status, 1, result.output);
+  assert.equal(result.elapsed, 300);
+  assert.equal(result.queries, '0 300\n105 195\n215 85');
+});

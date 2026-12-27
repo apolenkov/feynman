@@ -255,13 +255,26 @@ jobs:
           PACKAGE_NAME: ${{ needs.build.outputs.package_name }}
           PACKAGE_VERSION: ${{ needs.build.outputs.package_version }}
         run: |
-          for attempt in 1 2 3 4 5; do
-            if npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" version >/dev/null 2>&1; then
+          # Ubuntu's monotonic uptime avoids clock adjustments extending the deadline.
+          started=$(awk '{print int($1)}' /proc/uptime)
+          deadline=$((started + 300))
+          delay=5
+          while true; do
+            now=$(awk '{print int($1)}' /proc/uptime)
+            remaining=$((deadline - now))
+            if (( remaining <= 0 )); then break; fi
+            if timeout --signal=KILL "${remaining}s" npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" version >/dev/null 2>&1; then
               echo "✅ npm publish verified: ${PACKAGE_NAME}@${PACKAGE_VERSION} is available."
               exit 0
             fi
-            echo "⏳ waiting for npm metadata propagation (attempt ${attempt}/5)"
-            sleep 5
+
+            now=$(awk '{print int($1)}' /proc/uptime)
+            remaining=$((deadline - now))
+            if (( remaining <= 1 )); then break; fi
+            pause=$((delay < remaining - 1 ? delay : remaining - 1))
+            echo "⏳ waiting for npm metadata propagation (next attempt in ${pause}s)"
+            sleep "$pause"
+            delay=$((delay < 30 ? delay * 2 : 60))
           done
 
           echo "❌ npm publish verification failed for ${PACKAGE_NAME}@${PACKAGE_VERSION}."
