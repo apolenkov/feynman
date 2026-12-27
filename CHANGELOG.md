@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 ## 2.2.0 - 2026-12-27
 
 Run `feynman lint a.md b.md` to check several files at once.
-Use `--fix` to align diagrams without rewriting tagged code blocks.
+Use `--fix` to align diagrams without rewriting code blocks with a language tag.
 If a repair would change Markdown structure, the file stays untouched.
 Review any frames you padded by hand around emoji.
 
@@ -18,7 +18,6 @@ Review any frames you padded by hand around emoji.
 ### Fixed
 
 - Repairs keep arrow shafts intact and align more branching diagrams.
-- The linter flags bottom corners without a matching top border and incorrect final branches in deep trees.
 - Reinstalling repairs stale hook paths and preserves unrelated hooks.
 - Piped reports now reach the reader in full, even for large files.
 - A failed settings read leaves your preferences alone.
@@ -27,10 +26,13 @@ Review any frames you padded by hand around emoji.
 
 ### Changed
 
+- **Run lint again.** Files that passed 2.1.1 can now fail in CI. For L01, add the missing top border above unmatched bottom corners. For L02, use `└──` instead of `├──` for the last child in a deep tree.
+- **Check fenced diagrams.** Lint no longer checks or repairs them in block quotes or when the opening fence shares a line with a list marker. Lint still checks diagrams indented below a list item, and `--fix` can rewrite them.
 - **Check your scripts.** Use stdin (`-`, up to 16 MiB) or paths. Mixing them gives exit code 2. Run `--fix` separately from `--json`, `--strict` and `--explain` to avoid the same error.
-- **Check repairs.** Only `.md` and `.markdown` files are edited. If a repair is unsafe, lint skips that file, finishes the others and exits with code 2.
+- **Check repairs.** Only `.md` and `.markdown` files are edited. For other extensions, `--fix` prints a warning and skips the file without failing. If a repair is unsafe, lint skips that file, finishes the others and exits with code 2.
 - **Check alignment.** Emoji such as ✅ and 🚀 now count as two columns. A keycap such as 1️⃣ takes two instead of three. Run lint again and review the diff after `--fix`.
-- The linter recognizes tilde fences as well as backticks. Repairs skip fences inside lists and block quotes.
+- The linter recognizes tilde fences as well as backticks.
+- The experimental skill now asks the agent to list the facts before drafting an answer.
 
 ## 2.1.1 - 2026-09-08
 
