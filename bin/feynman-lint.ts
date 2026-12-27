@@ -177,19 +177,25 @@ function isMarkdownFile(filePath: string): boolean {
 }
 
 // A marker inside code is literal unless it closes the current fence.
-function blockLines(text: string, initial: FenceState): { fences: string; html: string } {
+function blockLines(text: string, initial: FenceState) {
   return splitLines(text).reduce(
     (markers, line) => {
       const step = advanceFence(markers.fence, line);
       const fence = step.state;
       if (step.fenceLine) return { ...markers, fence, fences: markers.fences + '\n' + line };
-      if (fence.ticks === 0 && opensHtmlBlock(line)) {
+      if (fence.ticks !== 0) return { ...markers, fence };
+      return {
+        fence,
+        fences: markers.fences,
         // Arrow alignment can change spacing inside an existing HTML comment.
-        return { ...markers, fence, html: markers.html + '\n' + line.replaceAll(/\s/gu, '') };
-      }
-      return { ...markers, fence };
+        html: markers.html + (opensHtmlBlock(line) ? '\n' + line.replaceAll(/\s/gu, '') : ''),
+        headings: markers.headings + Number(/^ {0,3}#{1,6}(?:[ \t]|$)/u.test(line)),
+        thematic:
+          markers.thematic +
+          Number(/^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/u.test(line)),
+      };
     },
-    { fence: initial, fences: '', html: '' },
+    { fence: initial, fences: '', html: '', headings: 0, thematic: 0 },
   );
 }
 
@@ -198,6 +204,8 @@ function blockChange(before: string, after: string, fence: FenceState): string |
   const candidate = blockLines(after, fence);
   if (original.fences !== candidate.fences) return 'Markdown fences';
   if (original.html !== candidate.html) return 'HTML blocks';
+  if (original.headings !== candidate.headings) return 'Markdown headings';
+  if (original.thematic !== candidate.thematic) return 'Markdown thematic breaks';
   return undefined;
 }
 
