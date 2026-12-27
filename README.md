@@ -313,7 +313,8 @@ exit code 0. Use stdin or file paths, not both. Run `--fix` separately from
 `--json`, `--strict` and `--explain`; combining these modes is a usage error.
 
 On `main`, `--fix` leaves the entire file untouched if a repair would change
-Markdown fences, expose an HTML block or need another pass. It reports the
+Markdown fences, expose an HTML block, heading, thematic break, link
+definition or table, or need another pass. It reports the
 file and reason on stderr, including the original opening line of an unsafe
 frame. It continues with the other files and exits with code 2.
 

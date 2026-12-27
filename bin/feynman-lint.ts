@@ -8,6 +8,8 @@ import { format, lint } from '../lib/lint/index.ts';
 import { estimateFrameCost, type FrameCost } from '../lib/lint/rules.ts';
 import {
   advanceFence,
+  containerLine,
+  fenceOpening,
   type FenceState,
   opensHtmlBlock,
   OUTSIDE_FENCE,
@@ -176,42 +178,98 @@ function isMarkdownFile(filePath: string): boolean {
   return MARKDOWN_EXTENSIONS.has(path.extname(filePath).toLowerCase());
 }
 
-// A marker inside code is literal unless it closes the current fence.
-function blockLines(text: string, initial: FenceState): { fences: string; html: string } {
-  return splitLines(text).reduce(
-    (markers, line) => {
-      const step = advanceFence(markers.fence, line);
-      const fence = step.state;
-      if (step.fenceLine) return { ...markers, fence, fences: markers.fences + '\n' + line };
-      if (fence.ticks === 0 && opensHtmlBlock(line)) {
-        // Arrow alignment can change spacing inside an existing HTML comment.
-        return { ...markers, fence, html: markers.html + '\n' + line.replaceAll(/\s/gu, '') };
-      }
-      return { ...markers, fence };
-    },
-    { fence: initial, fences: '', html: '' },
+const THEMATIC = /^(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/u;
+
+function tableCells(text: string): readonly string[] {
+  return text
+    .replace(/^\|/u, '')
+    .replace(/\|$/u, '')
+    .split(/(?<!\\)\|/u);
+}
+
+function startsTable(previous: string, text: string): boolean {
+  if (!previous.includes('|') || !text.includes('-')) return false;
+  const cells = tableCells(text);
+  return (
+    cells.length === tableCells(previous).length &&
+    cells.every((cell) => /^:?-+:?$/u.test(cell.trim()))
   );
+}
+
+// A spaced rule looks like nested bullets. Inspect the last run of markers
+// together with the content left after removing the containers.
+function thematicBreak(line: string, text: string): boolean {
+  if (THEMATIC.test(text)) return true;
+  if (!/^(?:-{1,2}|\*{1,2})$/u.test(text)) return false;
+  const markers = line.replaceAll(/[ \t]/gu, '');
+  return markers.endsWith('***') || markers.endsWith('---');
+}
+
+function continuation(previous: string, text: string): string | undefined {
+  if (previous === '') return undefined;
+  if (/^(?:=+|--)$/u.test(text)) return 'Setext headings';
+  if (startsTable(previous, text)) return 'Markdown tables';
+  return undefined;
+}
+
+function blockKind(line: string, text: string, previous: string): string | undefined {
+  if (opensHtmlBlock(text)) return 'HTML blocks';
+  if (/^#{1,6}(?:[ \t]|$)/u.test(text)) return 'Markdown headings';
+  if (thematicBreak(line, text)) return 'Markdown thematic breaks';
+  if (/^\[(?:\\.|[^\]\\[])+\]:/u.test(text)) return 'link definitions';
+  return continuation(previous, text);
+}
+
+interface BlockScan {
+  readonly fence: FenceState;
+  readonly previous: string;
+  readonly blocks: string;
+}
+
+// Keep the order of block markers, ignoring literal lines inside fences.
+function scanLine({ fence, previous, blocks }: BlockScan, line: string): BlockScan {
+  const step = advanceFence(fence, line);
+  if (step.fenceLine) {
+    return { fence: step.state, previous: '', blocks: blocks + '\nMarkdown fences:' + line };
+  }
+  if (step.state.ticks !== 0) return { fence: step.state, previous: '', blocks };
+  const { text } = containerLine(line);
+  const kind = blockKind(line, text, previous);
+  if (kind === undefined) return { fence: step.state, previous: text, blocks };
+  const marker = kind + ':' + line.replaceAll(/\s/gu, '');
+  return { fence: step.state, previous: '', blocks: blocks + '\n' + marker };
+}
+
+function blockLines(text: string, fence: FenceState): readonly string[] {
+  return splitLines(text)
+    .reduce<BlockScan>(scanLine, { fence, previous: '', blocks: '' })
+    .blocks.split('\n');
 }
 
 function blockChange(before: string, after: string, fence: FenceState): string | undefined {
   const original = blockLines(before, fence);
   const candidate = blockLines(after, fence);
-  if (original.fences !== candidate.fences) return 'Markdown fences';
-  if (original.html !== candidate.html) return 'HTML blocks';
-  return undefined;
+  const index = candidate.findIndex((block, i) => block !== original[i]);
+  const changed = index < 0 ? original[candidate.length] : candidate[index];
+  return changed?.split(':')[0];
 }
 
 function verifiedFix(before: string): string {
   const options = { processFenced: true, convertL11: true, convertL15: true };
   const { after, frames } = autofixWithFrames(before, options);
+  if (after === before) return before;
+  const lines = splitLines(before);
   const risk = frames
-    .map(({ line, fence, original, replacement }) => ({
-      line,
-      reason: blockChange(original, replacement, fence),
-    }))
+    .map(({ line, fence, original, replacement }) => {
+      // A two-line block can straddle either edge of the frame.
+      const prior = lines[line - 2] ?? '';
+      const above = fenceOpening(prior) === undefined ? prior : '';
+      const below = lines[line - 1 + splitLines(original).length] ?? '';
+      const context = (body: string) => [above, body, below].join('\n');
+      return { line, reason: blockChange(context(original), context(replacement), fence) };
+    })
     .find(({ reason }) => reason !== undefined);
   const location = risk === undefined ? '' : ` at line ${String(risk.line)}`;
-  if (after === before) return before;
   if (autofix(after, options) !== after)
     throw new Error('a second pass would change the file' + location);
   const change = risk?.reason ?? blockChange(before, after, OUTSIDE_FENCE);

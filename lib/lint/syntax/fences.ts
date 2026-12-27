@@ -47,17 +47,30 @@ function indentLevels(prefix: string): readonly string[] {
     .map((part, depth) => (depth > 0 && part.startsWith(' ') ? part.slice(1) : part));
 }
 
-function containerLine(line: string): ContainerLine {
+export function containerLine(line: string): ContainerLine {
   const markers = CONTAINER_MARKERS.exec(line)?.[0] ?? '';
   const rest = line.slice(markers.length);
   const whitespace = /^[ \t]*/u.exec(rest)?.[0] ?? '';
   return { text: rest.trim(), levels: indentLevels(markers + whitespace) };
 }
 
-export function opensHtmlBlock(line: string): boolean {
-  return /^<(?:!--|(?:script|style|pre|textarea)(?=[ \t>]|$)|\?|![a-z]|!\[CDATA\[)/iu.test(
-    containerLine(line).text,
-  );
+// CommonMark block-level HTML tags can start a block even without a closing angle bracket.
+const HTML_BLOCK_TAGS = new Set(
+  (
+    'address article aside base basefont blockquote body caption center col colgroup dd details ' +
+    'dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 ' +
+    'head header hr html iframe legend li link main menu menuitem nav noframes ol optgroup option ' +
+    'p param search section summary table tbody td tfoot th thead title tr track ul'
+  ).split(' '),
+);
+
+export function opensHtmlBlock(text: string): boolean {
+  // A complete tag on its own line can also start a type 7 HTML block.
+  if (/^<\/?[a-z][a-z0-9-]*(?:[ \t]+[^<>]*)?\/?>$/iu.test(text)) return true;
+  if (/^<(?:!--|(?:script|style|pre|textarea)(?=[ \t>]|$)|\?|![a-z]|!\[CDATA\[)/iu.test(text))
+    return true;
+  const tag = /^<\/?([a-z][a-z0-9-]*)(?=[ \t]|\/?>|$)/iu.exec(text)?.[1];
+  return tag !== undefined && HTML_BLOCK_TAGS.has(tag.toLowerCase());
 }
 
 function openFence(line: ContainerLine, endedContainer = false): FenceStep {
