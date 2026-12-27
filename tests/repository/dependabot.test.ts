@@ -8,8 +8,8 @@ import { readRepoText } from '../helpers/test-utils.ts';
 
 const CONFIG_PATH = '.github/dependabot.yml';
 const SHARED_GROUP = 'all-dependencies';
-const MAX_OPEN_PULL_REQUESTS = 2;
-const SCHEDULE_PATTERN = /schedule:\n {6}interval: cron\n {6}cronjob: '0 9 1,15 \* \*'/;
+const MAX_OPEN_PULL_REQUESTS = 1;
+const SCHEDULE_PATTERN = /schedule:\n {6}interval: cron\n {6}cronjob: '0 9 1 \* \*'/;
 
 function configText(): string {
   return readRepoText(CONFIG_PATH);
@@ -36,7 +36,7 @@ function limitValues(text: string): readonly number[] {
   );
 }
 
-test('dependabot config: declares version 2 and the twice-monthly schedule', () => {
+test('dependabot config: declares version 2 and the monthly schedule', () => {
   const text = configText();
   assert.match(text, /^version: 2$/m);
   assert.match(groupsSection(text), SCHEDULE_PATTERN);
@@ -52,7 +52,11 @@ test('dependabot config: every member joins the shared group on the same schedul
   for (const entry of entries) {
     assert.match(entry, new RegExp(`multi-ecosystem-group: ${SHARED_GROUP}`));
     assert.match(entry, SCHEDULE_PATTERN);
-    assert.match(entry, /groups:\n {6}security-updates:/);
+    assert.match(entry, /cooldown:\n {6}default-days: 7(?:\n|$)/);
+    assert.match(
+      entry,
+      /groups:\n {6}security-updates:\n {8}applies-to: security-updates\n {8}patterns:\n {10}- '\*'/,
+    );
   }
 });
 
