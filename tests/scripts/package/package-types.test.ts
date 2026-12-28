@@ -72,6 +72,8 @@ function writeConsumerTsconfig(consumer: string): void {
         moduleResolution: 'NodeNext',
         strict: true,
         noEmit: true,
+        incremental: true,
+        tsBuildInfoFile: '.consumer.tsbuildinfo',
         skipLibCheck: false,
         types: [],
       },
@@ -87,6 +89,8 @@ function assertConsumerTypecheck(consumer: string): void {
     "import { lint } from 'feynman';\nexport const issues: number = lint('x').issues.length;\n",
   );
   assert.equal(compile(consumer, ['-p', 'tsconfig.json']).status, 0);
+  // The second real compiler invocation reuses the unchanged package declarations.
+  assert.ok(fs.existsSync(path.join(consumer, '.consumer.tsbuildinfo')));
   fs.writeFileSync(
     path.join(consumer, 'ok.ts'),
     "import { lint } from 'feynman';\nexport const issues: string = lint('x').issues.length;\n",

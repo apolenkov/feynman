@@ -61,12 +61,16 @@ function launchFailure(error: NodeJS.ErrnoException | undefined): number {
     return fail('Gitleaks report is too large (64 MiB limit). Stage fewer files and retry.');
   }
   const reason = error?.code ?? scan.signal ?? 'unknown error';
-  return fail(`Gitleaks failed (${reason}). Check .gitleaks.toml and retry.`);
+  return fail(
+    `Gitleaks failed (${reason}). See CONTRIBUTING.md and check any custom Gitleaks configuration before retrying.`,
+  );
 }
 
 function exitFailure(status: number): number {
   const reason = status === 0 ? 'Invalid Gitleaks report' : 'Gitleaks failed';
-  return fail(`${reason} (exit ${String(status)}). Check .gitleaks.toml and retry.`);
+  return fail(
+    `${reason} (exit ${String(status)}). See CONTRIBUTING.md and check any custom Gitleaks configuration before retrying.`,
+  );
 }
 
 function parseReport(status: number): number {

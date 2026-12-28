@@ -86,11 +86,11 @@ function installHook(cwd: string): void {
 // Exercise the actual CLI boundary, including env's exit code when PATH is empty.
 const failures = [
   ['not installed', '', /Gitleaks is not installed.*CONTRIBUTING\.md/u],
-  ['broken config', 'config', /Gitleaks failed.*exit [1-9]\d{0,2}.*\.gitleaks\.toml/u],
-  ['signal', 'kill -TERM $$', /SIGTERM.*\.gitleaks\.toml/u],
-  ['empty findings', "echo '[]'; exit 126", /exit 126.*\.gitleaks\.toml/u],
-  ['invalid JSON', 'echo invalid', /Invalid Gitleaks report.*exit 0.*\.gitleaks\.toml/u],
-  ['non-array', "echo '{}'", /Invalid Gitleaks report.*exit 0.*\.gitleaks\.toml/u],
+  ['broken config', 'config', /Gitleaks failed.*exit [1-9]\d{0,2}.*CONTRIBUTING\.md/u],
+  ['signal', 'kill -TERM $$', /SIGTERM.*CONTRIBUTING\.md/u],
+  ['empty findings', "echo '[]'; exit 126", /exit 126.*CONTRIBUTING\.md/u],
+  ['invalid JSON', 'echo invalid', /Invalid Gitleaks report.*exit 0.*CONTRIBUTING\.md/u],
+  ['non-array', "echo '{}'", /Invalid Gitleaks report.*exit 0.*CONTRIBUTING\.md/u],
   [
     'large report',
     `printf '[{"RuleID":"sample","StartLine":7,"Match":"%1100000s"}]' x; exit 1`,
@@ -130,6 +130,10 @@ for (const [name, command, reason] of failures) {
     try {
       const output = failureOutput(cwd, command);
       assert.ok(!output.includes('raw-diagnostic'));
+      assert.ok(
+        !output.includes('.gitleaks.toml'),
+        'advice must not name an absent repository file',
+      );
       assert.ok(reason.test(output), 'missing safe failure reason');
     } finally {
       rmSync(cwd, { recursive: true, force: true });

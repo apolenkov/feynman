@@ -2,19 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { autofix, autofixWithFrames } from '../lib/lint/autofix.ts';
 import { iterateFrames } from '../lib/lint/frames.ts';
 import { format, lint } from '../lib/lint/index.ts';
 import { estimateFrameCost, type FrameCost } from '../lib/lint/rules.ts';
-import {
-  advanceFence,
-  containerLine,
-  fenceOpening,
-  type FenceState,
-  opensHtmlBlock,
-  OUTSIDE_FENCE,
-  splitLines,
-} from '../lib/lint/syntax/fences.ts';
+import { verifiedFix } from '../lib/lint/verified-fix.ts';
 import { atomicWrite, readStdin } from './adapters/fs.ts';
 import { parseArguments, USAGE } from './cli/lint-arguments.ts';
 export type { ArgumentParseResult } from './cli/lint-arguments.ts';
@@ -176,110 +167,6 @@ const MARKDOWN_EXTENSIONS = new Set(['.md', '.markdown']);
 
 function isMarkdownFile(filePath: string): boolean {
   return MARKDOWN_EXTENSIONS.has(path.extname(filePath).toLowerCase());
-}
-
-const THEMATIC = /^(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/u;
-
-function tableCells(text: string): readonly string[] {
-  return text
-    .replace(/^\|/u, '')
-    .replace(/\|$/u, '')
-    .split(/(?<!\\)\|/u);
-}
-
-function startsTable(previous: string, text: string): boolean {
-  if (!previous.includes('|') || !text.includes('-')) return false;
-  const cells = tableCells(text);
-  return (
-    cells.length === tableCells(previous).length &&
-    cells.every((cell) => /^:?-+:?$/u.test(cell.trim()))
-  );
-}
-
-// A spaced rule looks like nested bullets. Inspect the last run of markers
-// together with the content left after removing the containers.
-function thematicBreak(line: string, text: string): boolean {
-  if (THEMATIC.test(text)) return true;
-  if (!/^(?:-{1,2}|\*{1,2})$/u.test(text)) return false;
-  const markers = line.replaceAll(/[ \t]/gu, '');
-  return markers.endsWith('***') || markers.endsWith('---');
-}
-
-function continuation(previous: string, text: string): string | undefined {
-  if (previous === '') return undefined;
-  if (/^(?:=+|--)$/u.test(text)) return 'Setext headings';
-  if (startsTable(previous, text)) return 'Markdown tables';
-  return undefined;
-}
-
-// Only ASCII spaces and tabs separate Markdown fields here. A GitHub footnote
-// can contain prose after the colon, unlike a bare reference destination.
-const LINK_DEFINITION =
-  /^\[(?:\^[^\] \t]+\]:|(?:\\.|[^\]\\[])+\]:[ \t]*(?:$|<|[^ \t]+(?:$|[ \t]+["'(])))/u;
-
-function blockKind(line: string, text: string, previous: string): string | undefined {
-  if (opensHtmlBlock(text)) return 'HTML blocks';
-  if (/^#{1,6}(?:[ \t]|$)/u.test(text)) return 'Markdown headings';
-  if (thematicBreak(line, text)) return 'Markdown thematic breaks';
-  if (LINK_DEFINITION.test(text)) return 'link definitions';
-  return continuation(previous, text);
-}
-
-interface BlockScan {
-  readonly fence: FenceState;
-  readonly previous: string;
-  readonly blocks: string;
-}
-
-// Keep the order of block markers, ignoring literal lines inside fences.
-function scanLine({ fence, previous, blocks }: BlockScan, line: string): BlockScan {
-  const step = advanceFence(fence, line);
-  if (step.fenceLine) {
-    return { fence: step.state, previous: '', blocks: blocks + '\nMarkdown fences:' + line };
-  }
-  if (step.state.ticks !== 0) return { fence: step.state, previous: '', blocks };
-  const { text } = containerLine(line);
-  const kind = blockKind(line, text, previous);
-  if (kind === undefined) return { fence: step.state, previous: text, blocks };
-  const marker = kind + ':' + line.replaceAll(/\s/gu, '');
-  return { fence: step.state, previous: '', blocks: blocks + '\n' + marker };
-}
-
-function blockLines(text: string, fence: FenceState): readonly string[] {
-  return splitLines(text)
-    .reduce<BlockScan>(scanLine, { fence, previous: '', blocks: '' })
-    .blocks.split('\n');
-}
-
-function blockChange(before: string, after: string, fence: FenceState): string | undefined {
-  const original = blockLines(before, fence);
-  const candidate = blockLines(after, fence);
-  const index = candidate.findIndex((block, i) => block !== original[i]);
-  const changed = index < 0 ? original[candidate.length] : candidate[index];
-  return changed?.split(':')[0];
-}
-
-function verifiedFix(before: string): string {
-  const options = { processFenced: true, convertL11: true, convertL15: true };
-  const { after, frames } = autofixWithFrames(before, options);
-  if (after === before) return before;
-  const lines = splitLines(before);
-  const risk = frames
-    .map(({ line, fence, original, replacement }) => {
-      // A two-line block can straddle either edge of the frame.
-      const prior = lines[line - 2] ?? '';
-      const above = fenceOpening(prior) === undefined ? prior : '';
-      const below = lines[line - 1 + splitLines(original).length] ?? '';
-      const context = (body: string) => [above, body, below].join('\n');
-      return { line, reason: blockChange(context(original), context(replacement), fence) };
-    })
-    .find(({ reason }) => reason !== undefined);
-  const location = risk === undefined ? '' : ` at line ${String(risk.line)}`;
-  if (autofix(after, options) !== after)
-    throw new Error('a second pass would change the file' + location);
-  const change = risk?.reason ?? blockChange(before, after, OUTSIDE_FENCE);
-  if (change !== undefined) throw new Error('the fix would change ' + change + location);
-  return after;
 }
 
 function fixFile(filePath: string): 0 | 2 {
