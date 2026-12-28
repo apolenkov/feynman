@@ -316,7 +316,11 @@ In 2.2.0, `lint` checks several files in one run. With several files, `--json`
 returns an array. `--fix` skips fenced blocks with a language tag such as
 `ts` or `bash`. It changes only `.md` and `.markdown` files. For any other
 file it leaves the bytes untouched, notes the skip on stderr and finishes with
-exit code 0. Use stdin (up to 16 MiB) or file paths. Mixing them exits with code 2.
+exit code 0. Files checked by `lint` or repaired by `--fix` must be valid UTF-8.
+An invalid file is reported on stderr, remains byte-for-byte unchanged and
+causes exit code 2; other requested files are still processed. The UTF-8 byte
+order mark (BOM) is preserved during repair. Use stdin (up to 16 MiB) or file
+paths. Mixing them exits with code 2.
 Run `--fix` separately from
 `--json`, `--strict` and `--explain`. Combining these modes also exits with code 2.
 

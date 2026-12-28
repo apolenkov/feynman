@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- Reject non-UTF-8 files without rewriting their bytes; preserve the UTF-8 BOM during repair.
+
 ## 2.2.0 - 2026-12-27
 
 Run `feynman lint a.md b.md` to check several files at once.

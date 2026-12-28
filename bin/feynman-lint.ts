@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -38,9 +39,13 @@ type TextFileRead =
   | { readonly kind: 'contents'; readonly text: string }
   | { readonly kind: 'error'; readonly message: string };
 
-function readTextFile(filePath: string): TextFileRead {
+function readTextFile(filePath: string, requireUtf8 = true): TextFileRead {
   try {
-    return { kind: 'contents', text: fs.readFileSync(filePath, 'utf8') };
+    const bytes = fs.readFileSync(filePath);
+    // Validate before decoding: Buffer.toString otherwise silently replaces invalid bytes.
+    if (requireUtf8 && !isUtf8(bytes))
+      return { kind: 'error', message: 'file is not valid UTF-8; file was not changed' };
+    return { kind: 'contents', text: bytes.toString('utf8') };
   } catch (error) {
     return { kind: 'error', message: getErrorMessage(error) };
   }
@@ -170,12 +175,14 @@ function isMarkdownFile(filePath: string): boolean {
 }
 
 function fixFile(filePath: string): 0 | 2 {
-  const read = readTextFile(filePath);
+  const markdown = isMarkdownFile(filePath);
+  // Non-Markdown files are skipped regardless of their encoding.
+  const read = readTextFile(filePath, markdown);
   if (read.kind === 'error') {
     process.stderr.write(`feynman-lint: cannot read ${filePath}: ${read.message}\n`);
     return 2;
   }
-  if (!isMarkdownFile(filePath)) {
+  if (!markdown) {
     process.stderr.write(`feynman-lint: --fix skipped a non-Markdown file: ${filePath}\n`);
     return 0;
   }

@@ -409,6 +409,17 @@ the input.
 - **WHEN** `feynman-lint --fix file.md` is run on a safely repairable file
 - **THEN** misaligned ASCII frames are repaired and the file is written back; exit 0
 
+#### Scenario: invalid UTF-8 input
+
+- **WHEN** a file checked by `lint` or a Markdown file repaired by `--fix` is not valid UTF-8
+- **THEN** the CLI reports the file and encoding error, preserves its exact bytes and exits with code 2
+- **AND** any other requested files are still processed
+
+#### Scenario: UTF-8 byte order mark
+
+- **WHEN** `--fix` repairs valid UTF-8 containing a leading byte order mark
+- **THEN** the original byte order mark is preserved
+
 #### Scenario: --fix leaves a non-Markdown file unchanged
 
 - **WHEN** `feynman-lint --fix notes.txt` is run on a file not named `.md` or `.markdown`
