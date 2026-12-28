@@ -47,13 +47,17 @@ remains experimental.
 
 ## Install
 
-Lint any existing Markdown file with Node.js 22.18 or newer (replace the path with your own file):
+From your own project directory (not a Feynman source clone), lint an existing
+Markdown file with Node.js 22.18 or newer. Replace the path with your own file:
 
 ```bash
 npx @albinocrabs/feynman@2.2.0 lint /path/to/document.md
 ```
 
-No output means that no problems were found.
+Exit code 0 with no lint diagnostics means that no problems were found. Warnings
+alone also exit with code 0; lint errors exit with code 1 and unreadable input
+exits with code 2. On the first use, npx may separately print a package-install
+notice.
 
 To run the demo’s broken-box example, clone this repository and enter it:
 
@@ -63,15 +67,22 @@ cd feynman
 node bin/feynman.ts lint tests/fixtures/invalid-l01-unclosed-box.md
 ```
 
-The first diagnostic points to the missing bottom-left corner:
+The broken-box example intentionally exits with code 1. Its first diagnostic
+points to the missing bottom-left corner:
 
 ```text
 tests/fixtures/invalid-l01-unclosed-box.md:6:1: L01 error Unclosed box: '┌' at line 6, col 1 has no matching '└' at same column
 ```
 
 Close the frame and align both edges as in the [valid frame](tests/fixtures/valid-frame.md).
-The demo reruns the check on the corrected frame. The CLI reports no errors and
-offers style suggestions. See also the [clean flow diagram](tests/fixtures/valid-flow.md).
+Rerun the check on the corrected fixture:
+
+```bash
+node bin/feynman.ts lint tests/fixtures/valid-frame.md
+```
+
+It exits with code 0 and offers a style suggestion. To see a run with no
+diagnostics, check the [clean flow diagram](tests/fixtures/valid-flow.md).
 
 ### Experimental skill
 
@@ -374,6 +385,9 @@ reports stay published, the latest is the
 More: [how it was built](docs/how-it-was-built.md).
 
 ## Development
+
+Install Node.js 22.18 or newer and Gitleaks 8.30.1 first, as described in
+[contributor setup](CONTRIBUTING.md#setup).
 
 ```bash
 git clone https://github.com/apolenkov/feynman.git
