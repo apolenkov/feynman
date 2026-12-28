@@ -6,7 +6,8 @@ requests are welcome.
 
 ## Setup
 
-Install Gitleaks before committing. Download the archive for your system from the
+Use Node.js 22.18 or newer. Install Gitleaks before running tests or committing.
+Download the archive for your system from the
 [pinned Gitleaks 8.30.1 release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1)
 and compare the SHA-256 digest with its release manifest and the table below.
 Use `shasum -a 256 <archive>` on macOS or `sha256sum <archive>` on Linux. Extract
@@ -46,7 +47,7 @@ again after the checks. Run the full `npm run ci` separately before requesting
 review: it additionally checks dependencies, workflow syntax, coverage, package
 reproducibility and release packaging. Do not edit the worktree during checks.
 
-Use Node.js 22.18 or newer. Tests use Node's built-in `node:test` runner.
+Tests use Node's built-in `node:test` runner.
 Lint changed documentation with `npm run lint:diagrams -- <files>`.
 The repository language is English: `tests/repository/cyrillic-exceptions.test.ts` fails when a
 tracked file carries Cyrillic outside `*.ru.md` translations and the exception list of data
