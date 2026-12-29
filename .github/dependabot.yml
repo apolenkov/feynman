@@ -8,7 +8,8 @@ multi-ecosystem-groups:
   all-dependencies:
     schedule:
       interval: cron
-      cronjob: '0 9 1 * *'
+      cronjob: '0 9 1,15 * *'
+      timezone: UTC
     open-pull-requests-limit: 1
     commit-message:
       prefix: chore
@@ -28,7 +29,8 @@ updates:
           - '>=7.0.0'
     schedule:
       interval: cron
-      cronjob: '0 9 1 * *'
+      cronjob: '0 9 1,15 * *'
+      timezone: UTC
     cooldown:
       default-days: 7
     groups:
@@ -46,7 +48,8 @@ updates:
       - '*'
     schedule:
       interval: cron
-      cronjob: '0 9 1 * *'
+      cronjob: '0 9 1,15 * *'
+      timezone: UTC
     cooldown:
       default-days: 7
     groups:
@@ -64,7 +67,8 @@ updates:
       - '*'
     schedule:
       interval: cron
-      cronjob: '0 9 1 * *'
+      cronjob: '0 9 1,15 * *'
+      timezone: UTC
     cooldown:
       default-days: 7
     groups:
