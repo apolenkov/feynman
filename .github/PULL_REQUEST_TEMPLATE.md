@@ -22,12 +22,12 @@ Closes #
 
 ## How it was verified
 
-<!-- Commands run and what you saw. For UI or docs media, attach a screenshot. -->
+<!-- Commands run and their results; list checks not run and why. Use synthetic examples and screenshots without private data. -->
 
 ## Tests
 
-- [ ] Added tests covering the change
-- [ ] All existing tests pass (`npm test`)
+- [ ] Focused tests cover changed behavior (if applicable)
+- [ ] Full `npm run ci` passes using the [contribution guide](https://github.com/apolenkov/feynman/blob/main/CONTRIBUTING.md)
 
 ## Lint
 
