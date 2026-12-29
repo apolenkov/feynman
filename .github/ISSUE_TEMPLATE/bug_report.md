@@ -4,6 +4,8 @@ about: Report a problem with feynman
 labels: bug
 ---
 
+For vulnerabilities, follow the [security policy](https://github.com/apolenkov/feynman/blob/main/SECURITY.md) instead of opening a public issue.
+
 ## Reproduction
 
 Steps to reproduce the behavior:
@@ -12,8 +14,8 @@ Steps to reproduce the behavior:
 2.
 3.
 
-If the bug involves a specific markdown file, paste the relevant section here
-(or attach the file).
+If the bug involves a Markdown file, include only the smallest synthetic example
+that reproduces it. Do not attach private documents or conversation transcripts.
 
 ## Expected Behavior
 
@@ -21,7 +23,7 @@ What should happen.
 
 ## Actual Behavior
 
-What actually happens. If there is an error message, paste it verbatim:
+What actually happens. If there is an error message, include a sanitized excerpt:
 
 ```
 <error output here>
@@ -29,12 +31,12 @@ What actually happens. If there is an error message, paste it verbatim:
 
 ## Environment
 
-- **feynman version:** `npx @albinocrabs/feynman version`
+- **feynman version:** `feynman version` (use the installed CLI; if unavailable, say which skill or plugin you installed)
 - **Node.js version:** `node --version`
 - **OS:** (macOS 14 / Ubuntu 22.04 / etc.)
-- **Codex version:** (for example, `codex --version`)
+- **Codex version:** (for example, `codex --version`, if applicable)
 
 ## Additional Context
 
-Any other context that might be relevant (settings.json excerpt, state.json
-content, etc.). Redact any personal information before pasting.
+Include only relevant synthetic settings or state values. Do not paste complete
+configuration or state files, credentials, personal information, or local paths.
