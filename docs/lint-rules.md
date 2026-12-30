@@ -14,6 +14,12 @@ The research behind the structural rules is in
 
 Run: `npx @albinocrabs/feynman lint <file.md>` or `feynman lint <file.md>`
 
+For multiple files, `lint` returns the highest exit code across all files.
+
+- `0` — No errors (warnings alone pass by default), or `--fix` succeeded.
+- `1` — At least one error, or any warning with `--strict`.
+- `2` — Invalid usage, a file read or write failure, or an unsafe `--fix`.
+
 In 2.2.0, run `feynman lint a.md b.md` to check several files at once.
 `--fix` skips fenced blocks with a language tag such as `ts` or `bash`.
 
