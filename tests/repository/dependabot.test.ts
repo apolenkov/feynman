@@ -9,7 +9,8 @@ import { readRepoText } from '../helpers/test-utils.ts';
 const CONFIG_PATH = '.github/dependabot.yml';
 const SHARED_GROUP = 'all-dependencies';
 const MAX_OPEN_PULL_REQUESTS = 1;
-const SCHEDULE_PATTERN = /schedule:\n {6}interval: cron\n {6}cronjob: '0 9 1 \* \*'/;
+const SCHEDULE_PATTERN =
+  /^ {4}schedule:\n {6}interval: cron\n {6}cronjob: '0 9 1,15 \* \*'\n {6}timezone: UTC$/m;
 
 function configText(): string {
   return readRepoText(CONFIG_PATH);
@@ -36,7 +37,7 @@ function limitValues(text: string): readonly number[] {
   );
 }
 
-test('dependabot config: declares version 2 and the monthly schedule', () => {
+test('dependabot config: declares version 2 and the twice-monthly UTC schedule', () => {
   const text = configText();
   assert.match(text, /^version: 2$/m);
   assert.match(groupsSection(text), SCHEDULE_PATTERN);
