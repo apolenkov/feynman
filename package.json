@@ -111,7 +111,7 @@
     "prettier": "3.10.3",
     "scslre": "0.3.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.77.0"
   },
   "overrides": {
     "deepmerge-ts": "8.0.3",
